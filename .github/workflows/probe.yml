@@ -15,7 +15,7 @@ jobs:
           [ -f server-ids.env ] || exit 0
           . ./server-ids.env
           U="https://script.google.com/macros/s/$DEPLOY_ID/exec"
-          for no in $(grep -oE '[A-Z0-9]{10,20}' tools/probe.txt); do
+          for no in $(grep -oE '^[A-Z0-9]{3,20}' tools/probe.txt); do
             R=$(curl -sL -m 280 -H 'Content-Type: text/plain;charset=utf-8' --data "{\"action\":\"probeDocs\",\"no\":\"$no\"}" "$U" || true)
             echo "::notice::$no $(echo "$R" | head -c 900 | tr '\n' ' ')"
           done
