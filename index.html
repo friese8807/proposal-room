@@ -782,7 +782,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796150053';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796150270';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1807,7 +1807,9 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (d.delp) { if (!AppKit.sure(t, '정말 삭제할까요? (평가·체크 모두)')) return; sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요'); }
+  if (d.delp) { const p = db.proposals.find(x => x.id === d.delp);   // 제안 삭제는 이름을 보여 주는 확인 창으로 한 번 더 묻는다
+    if (!p || !confirm(`'${p.name}' 제안을 지울까요?\n평가항목·요구사항·제출 체크·할 일도 함께 지워져요.`)) return;
+    sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요. 관리자는 시트 휴지통에서 되살릴 수 있어요'); }
   if (d.setstage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.setstage } }, `${STAGES[+d.setstage]} 단계로 바꿨어요`); return detailSheet(p.id); }
   if (d.result) { await save('put', { table: 'proposals', row: { id: S.cur, result: d.result } }, '결과를 적었어요'); return detailSheet(S.cur); }
   if (d.install != null) { const ev = installEv; installEv = null; if (ev) { ev.prompt(); try { await ev.userChoice; } catch (er) {} } return draw(); }
