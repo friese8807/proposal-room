@@ -12,7 +12,12 @@ const SHEETS = {
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
-  'RFP본문': ['no', 'at', 'name', 'text'],
+  'RFP본문': ['no', 'at', 'name', 'text'],   // 긴 RFP는 4만5천 자씩 나눠 no, no#2, no#3 … 줄로
+  // 전략 탭: Claude 예약 작업이 경쟁사·우리 강점·지난 사업을 보고 채운다(JSON 글). 할 일은 팀이 체크·추가한다
+  '전략': ['pid', 'at', 'go', 'goWhy', 'themes', 'rivals', 'fits', 'price', 'risks'],
+  '할일': ['id', 'pid', 'due', 'task', 'who', 'done', 'by', 'at', 'src', 'updBy', 'updAt'],
+  // 회사 정보: 제약사항 자동 점검의 기준(면허·직접생산 품목·인증·규모·신용등급·자격증·근무 거점·강점·대표 실적)
+  '회사': ['id', 'kind', 'name', 'note', 'updBy', 'updAt'],
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt'],
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
@@ -20,7 +25,7 @@ const SHEETS = {
   '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt'],
   '접속': ['at', 'who', 'action', 'dev', 'via'],
 };
-const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표' };
+const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표', acts: '할일', company: '회사' };
 const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1, year: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
 const BOOL = { done: 1 };
 
@@ -53,6 +58,7 @@ function handle_(req) {
     if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
     if (a === 'docsSync') return docsSync_(String(req.pid || ''));
     if (a === 'refNow') return refNow_(String(req.pid || ''), me);
+    if (a === 'riskCheck') return riskCheck_(String(req.pid || ''), !!req.force);
     if (a === 'routineSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm');
       const t = String(req.token || '').trim(); if (!/^sk-ant-[\w-]{20,}$/.test(t)) return fail_('열쇠 모양이 아니에요(sk-ant-… 로 시작)');
       PropertiesService.getScriptProperties().setProperty('ROUTINE_TOKEN', t); return { ok: true, data: {} }; }
@@ -144,6 +150,7 @@ function load_(me) {
   const J = (v, d0) => { try { const x = JSON.parse(v); return x == null ? d0 : x; } catch (e) { return v ? String(v).split('\n') : d0; } };
   d.refs = rows_('참고').map(typed_);
   d.rfpa = rows_('RFP분석').filter(r => r.pid).map(r => ({ id: r.pid, pid: r.pid, at: r.at, summary: J(r.summary, []), similar: J(r.similar, []) }));
+  d.strat = rows_('전략').filter(r => r.pid).map(r => ({ id: r.pid, pid: r.pid, at: r.at, go: r.go, goWhy: r.goWhy, themes: J(r.themes, []), rivals: J(r.rivals, []), fits: J(r.fits, []), price: r.price, risks: J(r.risks, []) }));
   return d;
 }
 const pub_ = u => ({ id: u.id, name: u.name, team: u.team, role: u.role });   // 비밀번호 해시·열쇠는 절대 보내지 않는다
@@ -171,7 +178,7 @@ function put_(table, list, me) {
 function del_(table, id) {
   const name = TABLE[table]; if (!name) throw new Error('모르는 표: ' + table);
   writeAll_(name, rows_(name).filter(r => r.id !== id));
-  if (table === 'proposals') Object.keys(TABLE).slice(1).forEach(t => {   // 제안을 지우면 딸린 자료도 함께
+  if (table === 'proposals') Object.keys(TABLE).slice(1).filter(t => t !== 'company').forEach(t => {   // 제안을 지우면 딸린 자료도 함께
     const n = TABLE[t], all = rows_(n), keep = all.filter(r => r.pid !== id);
     if (keep.length !== all.length) writeAll_(n, keep);
   });
@@ -292,7 +299,7 @@ function g2bConn_(req) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs12:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs13:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
@@ -331,11 +338,14 @@ function noticeDocs_(no) {
       got.reqs.forEach(q => { if (!out.reqs.some(x => x.rid === q.rid)) out.reqs.push(q); });
       got.checks.forEach(c => { if (out.checks.indexOf(c) < 0) out.checks.push(c); });
       if (!out.pt && got.pt) out.pt = got.pt;
-      if (!out.text && rank(f.name) <= 1 && doc.paras.length > 20) { out.text = doc.paras.filter(Boolean).join('\n').slice(0, 45000); out.textName = f.name; }
+      if (!out.text && rank(f.name) <= 1 && doc.paras.length > 20) { out.text = doc.paras.filter(Boolean).join('\n').slice(0, 225000); out.textName = f.name; }
     } catch (e) { rec.why = '읽다가 멈췄어요: ' + String(e.message || e).slice(0, 200); }
   });
   out.checks = out.checks.slice(0, 15);
-  if (out.text) { try { withLock_(() => { const R = rows_('RFP본문').filter(x => x.no !== no); R.push({ no, at: now_(), name: out.textName, text: out.text }); writeAll_('RFP본문', R); return {}; }); } catch (e) { console.warn('RFP 본문 저장', e); } }
+  if (out.text) { try { withLock_(() => {   // 칸 하나에 5만 자까지라 4만5천 자씩 나눠 no, no#2 … 줄로
+    const R = rows_('RFP본문').filter(x => x.no !== no && String(x.no).indexOf(no + '#') !== 0), at = now_();
+    for (let i = 0; i * 45000 < out.text.length; i++) R.push({ no: i ? no + '#' + (i + 1) : no, at, name: out.textName, text: out.text.slice(i * 45000, (i + 1) * 45000) });
+    writeAll_('RFP본문', R); return {}; }); } catch (e) { console.warn('RFP 본문 저장', e); } }
   delete out.text; delete out.textName;
   try { C.put(ck, JSON.stringify(out), 21600); } catch (e) {}
   return out;
@@ -465,10 +475,125 @@ function autoSync_() {
   rows_('제안').forEach(p => {
     if (!p.notice || Number(p.stage) >= 5) return;
     const need = I.some(r => r.pid === p.id && !r.desc) || R.some(r => r.pid === p.id && !r.detail);
-    if (!need || C.get('synced:' + p.id) || !C.get('docs12:' + String(p.notice).toUpperCase())) return;
+    if (!need || C.get('synced:' + p.id) || !C.get('docs13:' + String(p.notice).toUpperCase())) return;
     C.put('synced:' + p.id, '1', 21600);   // 6시간에 한 번만 시도
     docsSync_(p.id);
   });
+}
+/* ── 제약사항 점검 ── RFP 본문(시트 'RFP본문')을 줄마다 읽어 참가자격·인력·근무지·보안·비용 부담 조항을 찾고,
+   '회사' 시트(면허·직접생산 품목·인증·규모·자격증)와 맞춰 본다. 결과: 안 돼요(no)·확인 필요(chk)·부담(warn)·충족(ok).
+   예전에 앞부분만 저장된 RFP는 한 번 다시 읽어 끝까지 본다. 같은 RFP·같은 회사 정보면 6시간 기억 */
+function rfpText_(no) {
+  const R = rows_('RFP본문').filter(r => r.no === no || String(r.no).indexOf(no + '#') === 0)
+    .sort((a, b) => (+(String(a.no).split('#')[1]) || 1) - (+(String(b.no).split('#')[1]) || 1));
+  const text = R.map(r => r.text).join('');
+  return { text, name: R.length ? R[0].name : '', cut: R.length === 1 && text.length >= 44990 };
+}
+function riskCheck_(pid, force) {
+  const p = rows_('제안').find(r => r.id === pid);
+  if (!p) return fail_('제안을 찾지 못했어요');
+  const no = String(p.notice || '').trim().toUpperCase();
+  if (!no) return { ok: true, data: { list: [], note: '나라장터 공고에서 만든 제안만 RFP를 점검할 수 있어요' } };
+  const C = CacheService.getScriptCache();
+  let T = rfpText_(no);
+  if ((!T.text || T.cut) && !C.get('reread:' + no)) { C.put('reread:' + no, '1', 21600); C.remove('docs13:' + no); noticeDocs_(no); T = rfpText_(no); }
+  if (!T.text) return { ok: true, data: { list: [], note: 'RFP 본문을 아직 읽지 못했어요. 제안 정보 고치기에서 공고를 다시 읽어 주세요' } };
+  const co = rows_('회사'), key = 'risk1:' + pid + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(co.map(c => [c.kind, c.name])) + T.text.length));
+  const hit = !force && C.get(key);
+  if (hit) return { ok: true, data: JSON.parse(hit) };
+  const d = { list: riskScan_(T.text, co), n: T.text.length, name: T.name, cut: T.cut, at: now_(), co: co.length, note: '' };
+  try { C.put(key, JSON.stringify(d), 21600); } catch (e) {}
+  return { ok: true, data: d };
+}
+const LIC_ = [['소프트웨어사업자', /소프트웨어\s*사업자|컴퓨터\s*관련\s*서비스/], ['정보통신공사업', /정보통신\s*공사업/], ['엔지니어링사업자', /엔지니어링\s*(사업자|활동\s*주체)/],
+  ['측량업', /측량업/], ['해양조사업', /해양조사\s*(업|업자|사업자)|수로조사\s*업/], ['정보보호 전문서비스 기업', /정보보호\s*전문\s*서비스/],
+  ['전기공사업', /전기\s*공사업/], ['소방시설업', /소방시설\s*(공사|설계|관리)\s*업/], ['학술연구용역 등록', /학술\s*연구\s*용역.{0,10}(등록|자격)/]];
+const CERT_ = ['정보관리기술사', '컴퓨터시스템응용기술사', '정보통신기술사', '측량및지형공간정보기술사', '정보처리기사', '정보처리산업기사', '정보보안기사', '정보통신기사', '전자계산기조직응용기사',
+  '측량및지형공간정보기사', '지적기사', '빅데이터분석기사', 'CISA', 'CISSP', 'CISM', 'PMP', 'VCP', 'CCIE', 'CCNP', 'CCNA', 'OCP', 'RHCE', 'ITIL', 'SQLP', 'SQLD', 'ISMS-P'];
+const ISO_ = [['ISO 9001', /ISO\s*9001|품질경영\s*시스템/], ['ISO 27001', /ISO\s*(\/\s*IEC\s*)?27001|정보보호\s*경영/], ['ISO 20000', /ISO\s*(\/\s*IEC\s*)?20000/], ['ISO 14001', /ISO\s*14001/],
+  ['ISO 45001', /ISO\s*45001/], ['GS 인증', /GS\s*인증/], ['CMMI', /CMMI/], ['SP 인증', /SP\s*인증|프로세스\s*품질\s*인증/], ['ISMS', /ISMS/], ['기업부설연구소', /기업\s*부설\s*연구소/],
+  ['벤처기업', /벤처\s*기업/], ['이노비즈', /이노비즈|기술혁신형\s*중소기업/], ['메인비즈', /메인비즈|경영혁신형\s*중소기업/]];
+function riskScan_(text, co) {
+  // 목차 줄('[별표 1] 경영상태 평가기준65', '가. 개요1')은 빼고 본문 줄만 본다
+  const TOC = s => /^\[?\s*(별표|별지|붙임)\s*(제?\s*\d+)/.test(s) || (s.length < 70 && /[가-힣)\]]\d{1,3}$/.test(s));
+  const L = String(text || '').split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(s => s.length >= 4 && !TOC(s));
+  const cut = s => s.length > 240 ? s.slice(0, 240) + '…' : s;
+  const find = (re, also, n) => { const o = []; for (let i = 0; i < L.length && o.length < (n || 3); i++) { const s = L[i]; if (re.test(s) && (!also || also.test(s)) && o.indexOf(cut(s)) < 0) o.push(cut(s)); } return o; };
+  const N = s => String(s || '').replace(/[\s()·\-_/]|주식회사|\(주\)/g, '').toLowerCase();
+  const list = k => co.filter(c => c.kind === k).map(c => String(c.name));
+  const mine = (k, key) => list(k).find(n => N(n) && (N(n).indexOf(N(key)) >= 0 || N(key).indexOf(N(n)) >= 0)) || '';
+  const out = [], add = (cat, level, title, q, ours, fix) => out.push({ cat, level, title, q: q || [], ours: ours || '', fix: fix || '' });
+  const noProfile = k => !list(k).length;
+  const ELIG = /자격|등록|보유|소지|면허|신고|업자|업체|갖춘|구비/;
+  // 1) 참가자격 — 면허·등록
+  LIC_.forEach(([lab, re]) => {
+    const q = find(re, ELIG); if (!q.length) return;
+    const m = mine('면허·등록', lab);
+    if (m) add('참가자격', 'ok', lab, q, '보유: ' + m);
+    else if (noProfile('면허·등록')) add('참가자격', 'chk', lab + ' 필요', q, '회사 정보에 면허·등록이 아직 없어요', '설정 → 회사 정보에 우리 면허를 적어 두면 자동으로 맞춰 봐요');
+    else add('참가자격', 'no', lab + ' 필요', q, '회사 정보에 없어요', '이 면허가 있는 업체가 대표사인 공동수급으로 가거나 참여를 다시 검토해요');
+  });
+  // 2) 직접생산확인 품목
+  const dq = find(/직접\s*생산\s*확인/);
+  if (dq.length) {
+    const items = []; dq.concat(find(/세부\s*품명/)).forEach(s => { const m = s.match(/세부\s*품명\s*[:：]?\s*([가-힣A-Za-z0-9]{4,})/); if (m && items.indexOf(m[1]) < 0) items.push(m[1]); });
+    // 품명이 아래 표에 따로 있으면: 직접생산 문장 뒤 12줄 안의 '…서비스' 품명
+    if (!items.length) L.forEach((s, i) => { if (!/직접\s*생산\s*확인/.test(s)) return; L.slice(i + 1, i + 13).forEach(x => { const m = x.replace(/\s/g, '').match(/^([가-힣]{4,30}(서비스|구축|개발|유지보수|유지관리))$/); if (m && items.indexOf(m[1]) < 0) items.push(m[1]); }); });
+    (items.length ? items : ['(품명은 RFP 원문 확인)']).forEach(it => {
+      const m = items.length ? mine('직접생산 품목', it) : '';
+      add('참가자격', m ? 'ok' : noProfile('직접생산 품목') || !items.length ? 'chk' : 'no', '직접생산확인 · ' + it, dq, m ? '보유: ' + m : '회사 정보에 없어요', m ? '' : '증명서 유효기간까지 확인해요');
+    });
+  }
+  // 3) 기업 규모
+  const sq = find(/중소\s*기업.{0,25}(만|한정|참여|제한|소기업)|대기업.{0,25}(참여|제한|불가|하한)|상호출자제한/);
+  if (sq.length) {
+    const sz = list('기업 규모').join(' ');
+    add('참가자격', !sz ? 'chk' : /중소|소기업/.test(sz) ? 'ok' : 'no', '기업 규모 제한 (중소기업·대기업 참여 제한)', sq, sz ? '우리: ' + sz : '회사 정보에 기업 규모가 없어요');
+  }
+  // 4) 공동수급·하도급
+  const hq = find(/하도급/, /불허|금지|불가|허용하지|않는다|제한/);
+  if (hq.length) add('수행 방식', 'warn', '하도급 제한', hq, '', '모자란 기술(인프라·모델·보안 등)은 하도급이 아니라 공동수급으로 넣어요');
+  const jq = find(/공동\s*수급/, /허용|가능|이하|지분/);
+  if (jq.length) add('수행 방식', 'ok', '공동수급 허용', jq.slice(0, 2), '', '구성원 수·최소 지분과 협정서 등록 기한(입찰 전날)을 지켜요');
+  // 5) 상주·근무지
+  const wq = find(/상주|근무\s*(장소|지)|용역\s*사무실|위치함|소재지/, /(시|구|동|로|길|청사|센터|기실|본원|사무실)\b|청사|기실|센터/);
+  if (wq.length) add('인력', 'warn', '상주·근무지 조건', wq, list('근무 거점').length ? '우리 거점: ' + list('근무 거점').join(', ') : '', '상주 인원·출퇴근·비용을 견적에 넣어요');
+  // 6) 인력 경력·재직
+  const eq = find(/(경력|재직|근무)\s*(기간)?\s*\d+\s*(년|개월)\s*이상|특급\s*기술자|고급\s*기술자|ITSQF|정규직/);
+  if (eq.length) add('인력', 'chk', '투입 인력 경력·재직·소속 요건', eq, '', '이 조건에 맞는 사람을 이름까지 정해 두어요');
+  // 7) 자격증
+  const comp = L.map(s => s.replace(/\s/g, '')), certs = [];
+  CERT_.forEach(c => { const re = /^[A-Z-]+$/.test(c) ? new RegExp('(^|[^A-Za-z])' + c + '([^A-Za-z]|$)') : null;
+    const i = comp.findIndex(s => re ? re.test(s) : s.indexOf(c) >= 0); if (i >= 0) certs.push([c, cut(L[i])]); });
+  certs.forEach(([c, s]) => { const m = mine('자격증 보유', c);
+    add('인력', m ? 'ok' : 'chk', '자격증 · ' + c, [s], m ? '보유: ' + m : noProfile('자격증 보유') ? '회사 정보에 자격증 보유자가 없어요' : '회사 정보에 없어요', m ? '' : '보유자를 투입 인력에 넣거나 파트너 인력으로 채워요'); });
+  // 8) 인증 (정량 점수·가점)
+  ISO_.forEach(([lab, re]) => { const q = find(re, /평가|가점|인증|보유|정량|신뢰|점수|배점/, 2); if (!q.length) return; const m = mine('인증', lab);
+    add('인증·평가', m ? 'ok' : noProfile('인증') ? 'chk' : 'warn', lab + (m ? '' : ' — 정량 점수에 들어가요'), q, m ? '보유: ' + m : '회사 정보에 없어요', m ? '유효기간이 제출일까지인지 확인해요' : '없으면 그만큼 점수를 잃어요'); });
+  const cq = find(/신용\s*평가\s*등급|경영\s*상태/, null, 2);
+  if (cq.length) { const g = list('신용등급').join(' '); add('인증·평가', g ? 'ok' : 'chk', '경영상태 (신용평가등급)', cq, g ? '우리: ' + g : '회사 정보에 신용등급이 없어요', '평가기준일에 유효한 등급인지 확인해요'); }
+  const pq = find(/(유사|동일|동종)\s*(사업|분야|용역)?\s*(수행)?\s*실적|최근\s*\d+\s*년\s*(간|이내)?.{0,12}실적/, null, 2);
+  if (pq.length) add('인증·평가', 'chk', '유사 실적 기준', pq, list('대표 실적').length ? '대표 실적 ' + list('대표 실적').length + '건 등록됨' : '', '실적증명서 발급(발주처 날인)에 며칠 걸려요. 미리 신청해요');
+  // 9) 보안 제약
+  const bq = find(/노트북|원격\s*(접속|접근|근무|지원)|USB|휴대용\s*저장/, /금지|불가|제한|않|반입/);
+  if (bq.length) add('보안', 'warn', '노트북·원격접속·저장매체 제한', bq, '', '현장 PC·반입 절차를 수행 계획에 넣어요. 본사 원격 지원은 못 해요');
+  const vq = find(/보안\s*위약금|보안\s*위규/, null, 2);
+  if (vq.length) add('보안', 'warn', '보안 위규 시 위약금', vq, '', '보안 교육·점검 기록을 매달 남겨요');
+  // 10) 비용·책임 부담
+  const fq = find(/무상|무료로|(수행사|계약상대자|사업자|제안사)\S{0,3}\s*(의\s*)?(비용|부담|책임)|비용은?\s*.{0,12}부담/, null, 4);
+  if (fq.length) add('비용·책임', 'warn', '우리가 비용·책임을 지는 조항', fq, '', '견적에 넣거나 질의로 범위를 줄여요');
+  const gq = find(/고용.{0,12}(승계|유지)/, null, 2);
+  if (gq.length) add('비용·책임', 'warn', '기존 인력 고용승계', gq, '', '승계 대상 인원·임금 수준을 미리 알아봐요');
+  const lq = find(/지체\s*상금|위약금|감액|손해\s*배상/, null, 3);
+  if (lq.length) add('비용·책임', 'warn', '지체상금·위약금·감액', lq, '', 'SLA 목표를 지킬 수 있는 인원·체계인지 봐요');
+  const xq = find(/(인건비|대가|임금).{0,12}(미지급|지급하지|부담)/, null, 2);
+  if (xq.length) add('비용·책임', 'warn', '인력 교체·인수인계 기간 인건비 미지급', xq, '', '교체가 없도록 인력을 확정하고 대체 인력을 정해 둬요');
+  const oq = find(/열람|미확인|확인하지\s*않/, /책임|불이익|제안사/, 2);
+  if (oq.length) add('비용·책임', 'warn', '현장·자료 확인 안 하면 제안사 책임', oq, '', '마감 전에 현장 열람을 신청해요(보안서약)');
+  const tq = find(/24\s*시간|365\s*일|휴일.{0,6}(대응|근무)|야간.{0,6}(대응|근무)/, null, 2);
+  if (tq.length) add('수행 방식', 'warn', '취약 시간(야간·주말) 대응', tq, '', '비상 연락망·출동 시간을 숫자로 약속해요');
+  const ord = { no: 0, chk: 1, warn: 2, ok: 3 };
+  return out.sort((a, b) => ord[a.level] - ord[b.level]);
 }
 /* ── 참고자료 '지금 찾기': Claude 예약 작업을 바로 한 번 돌린다(API 트리거). 열쇠는 관리자가 앱 설정에서 넣고 스크립트 속성에만 둔다 */
 const ROUTINE_ID = 'trig_019suA3Wx5mGGX7LHx5Tyaug';
