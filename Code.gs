@@ -13,8 +13,8 @@ const SHEETS = {
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
   'RFP본문': ['no', 'at', 'name', 'text'],
-  '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'updBy', 'updAt'],
-  '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'updBy', 'updAt'],
+  '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt'],
+  '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
   '질문': ['id', 'pid', 'q', 'a', 'updBy', 'updAt'],
   '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt'],
@@ -51,6 +51,11 @@ function handle_(req) {
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
     if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
+    if (a === 'docsSync') return docsSync_(String(req.pid || ''));
+    if (a === 'refNow') return refNow_(String(req.pid || ''), me);
+    if (a === 'routineSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm');
+      const t = String(req.token || '').trim(); if (!/^sk-ant-[\w-]{20,}$/.test(t)) return fail_('열쇠 모양이 아니에요(sk-ant-… 로 시작)');
+      PropertiesService.getScriptProperties().setProperty('ROUTINE_TOKEN', t); return { ok: true, data: {} }; }
     if (a === 'kwGet') return { ok: true, data: { words: kwList_(), custom: !!prop_('KW') } };
     if (a === 'kwSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return kwSet_(req); }
     if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
@@ -129,7 +134,7 @@ function log_(u, action, meta) {
 /* ── 자료 ── 팀 규모(수십 명·제안 수십 건)라 한 번에 모두 보낸다 */
 function load_(me) {
   const ppl = rows_('사람'), d = { me: pub_(me), members: ppl.filter(u => u.status === 'active').map(pub_), rivals: [] };
-  d.g2b = { search: !!(prop_('G2B_URL') && prop_('G2B_TOKEN')) };
+  d.g2b = { search: !!(prop_('G2B_URL') && prop_('G2B_TOKEN')) }; d.routine = !!prop_('ROUTINE_TOKEN');
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
@@ -284,7 +289,7 @@ function g2bConn_(req) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs9:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs10:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
@@ -373,7 +378,7 @@ function xmlRead_(xml, TBL, TR, TC, P, T) {
     if (!tag) continue;
     if (tag === T) { inT = !close && !self; continue; }
     if (tag === P) { if (!close && !self) cur = ''; else if (close && cur != null) { const t = cur.replace(/\s+/g, ' ').trim(); paras.push(t); const top = stack[stack.length - 1];
-      if (top && top.rows.length) { const row = top.rows[top.rows.length - 1]; if (row.length && t) row[row.length - 1] = (row[row.length - 1] ? row[row.length - 1] + ' ' : '') + t; } cur = null; } continue; }
+      if (top && top.rows.length) { const row = top.rows[top.rows.length - 1]; if (row.length && t) row[row.length - 1] = (row[row.length - 1] ? row[row.length - 1] + '\n' : '') + t; } cur = null; } continue; }
     if (tag === TBL) { if (!close) stack.push({ rows: [] }); else if (stack.length) tables.push(stack.pop()); continue; }
     const top = stack[stack.length - 1]; if (!top || close) continue;
     if (tag === TR) top.rows.push([]); else if (tag === TC) { if (!top.rows.length) top.rows.push([]); top.rows[top.rows.length - 1].push(''); }
@@ -389,21 +394,21 @@ function docExtract_(doc) {
     if (!/배점/.test(head) || !/평가/.test(head)) return;
     const got = []; let cat = '';
     t.rows.forEach(r => {
-      const c = r.map(x => String(x || '').trim()).filter(Boolean); if (c.length < 2) return;
+      const c = r.map(x => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean); if (c.length < 2) return;
       c.forEach(x => { if (/\(\s*\d+\s*\)$/.test(x) && x.length < 30) cat = x; });
       const last = c[c.length - 1]; if (!NUM.test(last)) return;
       const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/\s*\(\s*\d+\s*점?\s*\)[^가-힣A-Za-z0-9]*$/, '').trim();   // 앞의 기호·번호(①, -, ○, 보이지 않는 글자), 뒤의 (20점)
       if (!name || SUM.test(name.replace(/\s/g, '')) || name.length > 40) return;
-      got.push({ name, score: Number(last), cat: cat.replace(/\s*\(\s*\d+\s*\)$/, '') });
+      got.push({ name, score: Number(last), cat: cat.replace(/\s*\(\s*\d+\s*\)$/, ''), desc: crit.length >= 15 ? crit.slice(0, 600) : '' });
     });
     if (got.length > items.length) items = got;
   });
   const reqs = [], seen = {}, ID = /^[A-Z]{2,5}-\d{1,4}$/;
   doc.tables.forEach(t => {   // 요구사항 표: '요구사항 고유번호 | SFR-001', '요구사항 명칭 | …', '요구사항 분류 | …'
-    const cells = [].concat.apply([], t.rows).map(x => String(x || '').replace(/\s+/g, ' ').trim());
+    const raw = [].concat.apply([], t.rows).map(x => String(x || '').trim()), cells = raw.map(x => x.replace(/\s+/g, ' '));
     const at = re => { const i = cells.findIndex(x => re.test(x.replace(/\s/g, ''))); return i >= 0 ? cells[i + 1] || '' : ''; };
     const rid = at(/^요구사항(고유)?번호$|^요구사항ID$/i).replace(/\s/g, '');
-    if (ID.test(rid) && !seen[rid]) { seen[rid] = 1; reqs.push({ rid, name: at(/^요구사항명칭$|^요구사항명$/).slice(0, 80), kind: at(/^요구사항분류$/).slice(0, 20) }); }
+    if (ID.test(rid) && !seen[rid]) { seen[rid] = 1; reqs.push({ rid, name: at(/^요구사항명칭$|^요구사항명$/).slice(0, 80), kind: at(/^요구사항분류$/).slice(0, 20), detail: reqDetail_(raw) }); }
   });
   if (!reqs.length) doc.tables.forEach(t => t.rows.forEach(r => {   // 요구사항 목록 표: ID 칸 다음 칸이 이름
     for (let i = 0; i < r.length - 1; i++) { const id = String(r[i]).replace(/\s/g, ''); if (ID.test(id) && !seen[id]) { const n = String(r[i + 1] || '').trim(); if (n && !ID.test(n.replace(/\s/g, '')) && !/^\d+$/.test(n)) { seen[id] = 1; reqs.push({ rid: id, name: n.slice(0, 80), kind: '' }); } } }
@@ -425,13 +430,58 @@ function docExtract_(doc) {
   if (dm) { const d = dm[2] + '-' + ('0' + dm[3]).slice(-2) + '-' + ('0' + dm[4]).slice(-2); if (d >= today) pt = d; }
   return { items, reqs, checks, pt };
 }
+/* 요구사항 표의 '요구사항 상세설명' 뒤 칸들 → "정의: …", "세부내용: …" 처럼 이름과 내용을 짝지어 한 덩어리로 */
+function reqDetail_(raw) {
+  const N = x => String(x || '').replace(/\s/g, ''), LAB = /^(정의|세부내용|산출정보|관련요구사항|비고|요구사항출처|수용여부|산출물|세부요구사항|요구사항상세설명)$/;
+  let i = raw.findIndex(x => /^요구사항상세설명$/.test(N(x)));
+  if (i < 0) i = raw.findIndex(x => /^요구사항(명칭|명)$/.test(N(x))) + 1;
+  if (i <= 0) return '';
+  const out = [];
+  for (let j = i + 1; j < raw.length; j++) {
+    const v = String(raw[j] || '').trim(); if (!v) continue;
+    if (LAB.test(N(v))) { const nx = String(raw[j + 1] || '').trim(); if (nx && !LAB.test(N(nx))) { out.push(N(v) === '세부내용' ? v + ':\n' + nx : v + ': ' + nx); j++; } continue; }
+    out.push(v);
+  }
+  return out.join('\n').slice(0, 3000);
+}
+/* 이미 만든 제안에 RFP 상세 내용(평가기준·요구사항 상세) 채우기 — 이름·번호가 맞는 줄에, 빈 칸만 */
+function docsSync_(pid) {
+  const p = rows_('제안').find(r => r.id === pid);
+  if (!p || !p.notice) return { ok: true, data: { items: 0, reqs: 0, note: '공고번호가 없는 제안이에요' } };
+  const d = noticeDocs_(p.notice), key = x => String(x || '').replace(/\s/g, '');
+  return withLock_(() => {
+    const I = rows_('평가'), R = rows_('요구'); let ni = 0, nr = 0;
+    I.forEach(r => { if (r.pid !== pid || r.desc) return; const m = d.items.find(x => key(x.name) === key(r.name)); if (m && (m.desc || m.cat)) { r.desc = m.desc || ''; r.cat = m.cat || ''; ni++; } });
+    R.forEach(r => { if (r.pid !== pid || r.detail) return; const m = d.reqs.find(x => x.rid === r.rid); if (m && m.detail) { r.detail = m.detail; nr++; } });
+    if (ni) writeAll_('평가', I); if (nr) writeAll_('요구', R);
+    return { ok: true, data: { items: ni, reqs: nr, note: d.note } };
+  });
+}
+/* ── 참고자료 '지금 찾기': Claude 예약 작업을 바로 한 번 돌린다(API 트리거). 열쇠는 관리자가 앱 설정에서 넣고 스크립트 속성에만 둔다 */
+const ROUTINE_ID = 'trig_01G7cZ7VULSvsmhm5bsVPqCk';
+function refNow_(pid, me) {
+  const tok = prop_('ROUTINE_TOKEN');
+  if (!tok) return fail_('관리자가 설정에서 \'지금 찾기\' 열쇠를 넣어야 해요');
+  const C = CacheService.getScriptCache(), ck = 'refnow:' + pid;
+  if (C.get(ck)) return fail_('방금 요청했어요. 10분쯤 뒤에 다시 해 주세요');
+  const nowS = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm");
+  withLock_(() => { put_('proposals', [{ id: pid, refReq: nowS }], me); return {}; });
+  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/claude_code/routines/' + (prop_('ROUTINE_ID') || ROUTINE_ID) + '/fire', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + tok, 'anthropic-version': '2026-10-21' },
+    payload: JSON.stringify({ text: '제안실 앱에서 지금 찾기 요청 (제안 id ' + pid + ', ' + nowS + ')' }) });
+  const code = res.getResponseCode();
+  if (code >= 300) return fail_(code === 401 ? '\'지금 찾기\' 열쇠가 맞지 않아요. 설정에서 다시 넣어 주세요' : code === 429 ? '요청이 너무 많아요. 잠시 뒤에 다시 해 주세요' : '바로 찾기를 시작하지 못했어요(' + code + ')');
+  C.put(ck, '1', 600);
+  return { ok: true, data: { at: nowS } };
+}
 function probeDocs_(no) {
   const C = CacheService.getScriptCache(), n = +(C.get('probe2') || 0);
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
   let auth = ''; try { auth = String(ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus()); } catch (e) { auth = 'err'; }
-  return { ok: true, data: { ver: 'docs9', auth, note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs10', auth, note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
