@@ -277,7 +277,7 @@ function g2bConn_(req) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs1:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs5:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 공고문도 읽어요' };
@@ -394,7 +394,7 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { ver: 'docs4', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs5', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
