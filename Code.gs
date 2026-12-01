@@ -535,6 +535,37 @@ function calSync_() {
 }
 /* 편집기에서 한 번 실행: 구글 캘린더 권한 허용 창을 띄운다(앱 설정의 '허용하러 가기'와 같다) */
 function allowCalendar() { CalendarApp.getDefaultCalendar(); console.log('✓ 허용됐어요. 앱을 열면 \'제안 일정\' 캘린더가 만들어져요'); }
+/* 공고번호가 없는 제안: 사업명으로 나라장터(개찰알림 검색, 최근 90일)에서 같은 공고를 찾아 공고번호·공고일(·빈 발주기관)을 채운다.
+   공고번호가 있는데 평가항목·요구사항이 비었으면 RFP를 읽어 넣는다. 4분 안에 할 만큼만 하고, 남으면 다음에 이어서 */
+function fillAll_() {
+  const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN'), C = CacheService.getScriptCache(), t0 = Date.now();
+  const out = { searched: 0, found: 0, docs: 0, items: 0, reqs: 0, left: 0 };
+  if (!url || !tok) return Object.assign(out, { note: '개찰알림 연결 없음' });
+  const N = x => String(x || '').replace(/\[.*?\]|\(.*?\)|[\s'`’·~\-]/g, '').replace(/^(\d{2,4}(년도?)?)+/, '').replace(/(용역|사업)+$/, '').toLowerCase();
+  const P = rows_('제안'), upd = {};
+  P.filter(p => !p.notice && Number(p.stage) < 5).forEach(p => {
+    if (C.get('nsearch:' + p.id)) return;
+    if (Date.now() - t0 > 150000) { out.left++; return; }
+    C.put('nsearch:' + p.id, '1', 21600); out.searched++;
+    const q = String(p.name).replace(/\[.*?\]|\(.*?\)/g, ' ').replace(/^['`’]?\d{2,4}(~['`’]?\d{2,4})?(년도?)?\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const r = g2bCall_(url, tok, { action: 'search', text: q, days: 90, kinds: ['Servc'] });
+    if (!r.ok) return;
+    const key = N(p.name), hits = (r.data.items || []).map(pickN_).filter(n => { const k = N(n.name); return k && (k === key || k.indexOf(key) >= 0 || key.indexOf(k) >= 0); })
+      .sort((a, b) => (N(b.name) === key) - (N(a.name) === key) || String(b.postDt).localeCompare(String(a.postDt)));
+    if (!hits.length) return;
+    const h = hits[0]; upd[p.id] = { notice: h.no, posted: String(h.postDt || '').slice(0, 10), org: p.org || h.demand || h.org }; out.found++;
+  });
+  if (Object.keys(upd).length) withLock_(() => { const R = rows_('제안'); R.forEach(r => { const u = upd[r.id]; if (u && !r.notice) { r.notice = u.notice; if (!r.posted) r.posted = u.posted; if (!r.org) r.org = u.org; } }); writeAll_('제안', R); return {}; });
+  const I = rows_('평가'), Q = rows_('요구');
+  rows_('제안').filter(p => p.notice && Number(p.stage) < 5 && (!I.some(x => x.pid === p.id) || !Q.some(x => x.pid === p.id))).forEach(p => {
+    if (C.get('dfill:' + p.id)) return;
+    if (Date.now() - t0 > 170000) { out.left++; return; }
+    C.put('dfill:' + p.id, '1', 21600);
+    const r = docsSync_(p.id); out.docs++;
+    if (r.ok) { out.items += r.data.items || 0; out.reqs += r.data.reqs || 0; }
+  });
+  return out;
+}
 function autoSync_() {
   const C = CacheService.getScriptCache(), I = rows_('평가'), R = rows_('요구');
   rows_('제안').forEach(p => {
@@ -683,6 +714,7 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   let cal = ''; try { const c = calSync_(); cal = 'ok ' + Object.keys(JSON.parse(prop_('CAL_MAP') || '{}')).length + '개'; } catch (e) { cal = 'err ' + String(e.message || e).slice(0, 400); }
+  if (no === 'FILL') return { ok: true, data: fillAll_() };   // 공고번호 찾기 + RFP로 평가항목·요구사항 채우기(건수만)
   if (no === 'CAL') { let au = ''; try { au = String(ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus()); } catch (e) { au = 'err'; }
     return { ok: true, data: { cal: cal.replace(/^err /, 'err ').slice(0, 400), auth: au } }; }   // 캘린더만 점검
   const d = noticeDocs_(no);
