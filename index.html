@@ -217,6 +217,25 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
   .ak-sheet .body{padding-top:22px}
 }
 
+
+/* 달력 */
+.calh{display:flex;align-items:center;gap:6px;margin:2px 0 6px}.calh b{font-size:17px;min-width:7.5em;text-align:center}.calh .chip.sm{margin-left:auto;padding:5px 12px;font-size:12.5px}
+.calh .ak-icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.calleg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:0 2px 8px}.calleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.calbox{padding:6px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.calg .w{text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0}.calg .sun{color:var(--p-stop-ink)}.calg .sat{color:var(--p-blue-ink)}
+.calg .c{border:0;background:none;font:inherit;color:var(--ink);border-radius:10px;min-height:48px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:0}
+.calg .c.e{cursor:default}.calg .c.sun .dn{color:var(--p-stop-ink)}.calg .c.sat .dn{color:var(--p-blue-ink)}
+.calg .dn{font-size:13.5px;font-weight:700;line-height:20px;width:24px;height:22px;border-radius:7px}
+.calg .c.today .dn{background:var(--accent);color:var(--on-accent)!important}
+.calg .c.sel{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.calg.lab .c{min-height:78px;align-items:stretch}.calg.lab .dn{align-self:center}
+.calg .lb{display:block;font-size:10px;line-height:1.3;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--k);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.calg .more{font-size:10px;color:var(--muted)}
+.calrow{cursor:pointer}.calrow .tag{flex:none}a.gcal{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px;padding:5px 8px;white-space:nowrap}.kv a.gcal{padding:2px 6px;margin-left:4px;font-size:11px}.calrow.past{opacity:.55}.sub2.tod{color:var(--accent)}
+@media (min-width:1000px){.calg .c{min-height:64px}.calg.lab .c{min-height:104px}.calg .lb{font-size:11.5px}}
+
 /* 공통 조각 */
 .sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
 .sec i{width:4px;height:15px;border-radius:2px;background:var(--accent)}
@@ -756,7 +775,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796148804';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796149314';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -811,7 +830,7 @@ function demoDB() {
     ['p5', '해저지형 자료 통합 데이터베이스 구축', '국립해양조사원', 760000000, at(21), addD(T, 27), 1],
     ['p6', '어항 시설물 공간정보(GIS) 정보화 사업', '해양수산부', 538000000, at(25), addD(T, 31), 0],
     ['p7', '항로표지 위치정보 서비스 개선', '해양수산부', 310000000, at(-40), addD(T, -33), 5, '수주'],
-  ].map(([id, name, org, budget, due, pt, stage, result = '']) => ({ id, name, org, budget, due, pt, stage, result, pm: 'm1' }));
+  ].map(([id, name, org, budget, due, pt, stage, result = '']) => ({ id, name, org, budget, due, pt, stage, result, pm: 'm1', posted: addD(due.slice(0, 10), -16) }));
   const items = [];
   const EV = [['사업 이해도', 5, 'm1', 3], ['추진 전략', 10, 'm1', 2], ['시스템 아키텍처', 10, 'm3', 1], ['기능 요구사항 대응', 15, 'm2', 1],
     ['데이터 구축·품질 방안', 10, 'm5', 0], ['보안 대책', 5, 'm4', 2], ['품질 보증', 5, 'm6', 3], ['사업 관리(일정·위험)', 10, 'm1', 2],
@@ -990,9 +1009,65 @@ const focusDay = p => p.stage >= 4 ? dday(p.pt) : dday(p.due);
 const focusLbl = p => p.stage >= 4 ? '발표' : '제출';
 
 /* ── 첫 화면 ── */
+/* ── 달력 ── 제안마다 공고일(posted)·제출 마감(due)·발표일(pt)을 한 달력에. 첫 화면 [목록 | 달력] 에서 바꾼다 */
+const EVK = { post: ['공고', 't-blue', 'var(--p-blue-ink)'], due: ['제출', 't-stop', 'var(--p-stop-ink)'], pt: ['발표', 't-violet', 'var(--p-violet-ink)'] };
+function calEvents() {
+  const out = [];
+  (DB()?.proposals || []).forEach(p => {
+    [['post', p.posted], ['due', p.due], ['pt', p.pt]].forEach(([k, v]) => { const d = String(v || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) out.push({ k, d, t: hm(v), p, done: p.stage >= 5 }); });
+  });
+  return out.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+}
+const shortName = n => String(n).replace(/^\d{4}년\s*|\(.*?\)|용역|사업$/g, '').trim();
+function calHead(m) {
+  const [y, mo] = m.split('-').map(Number);
+  return `<div class="calh"><button class="ak-icon-btn" type="button" data-calm="-1" aria-label="지난달">${IC.l}</button><b>${y}년 ${mo}월</b>
+    <button class="ak-icon-btn" type="button" data-calm="1" aria-label="다음달">${IC.r}</button><button class="chip sm" type="button" data-calm="0">오늘</button></div>
+    <div class="calleg">${Object.keys(EVK).map(k => `<span><i style="background:${EVK[k][2]}"></i>${EVK[k][0]}</span>`).join('')}</div>`;
+}
+/* 내 구글 캘린더에 추가: 구글 캘린더 '일정 만들기' 화면을 채워서 연다(저장은 본인이 누른다) */
+function gcalURL(k, p) {
+  const v = k === 'post' ? p.posted : k === 'due' ? p.due : p.pt, d = String(v || '').slice(0, 10).replace(/-/g, ''), t = hm(v);
+  if (!d) return '';
+  let dates;
+  if (t) { const [H, M] = t.split(':').map(Number), e = new Date(Date.UTC(2000, 0, 1, H + 1, M)); dates = `${d}T${t.replace(':', '')}00/${d}T${String(e.getUTCHours()).padStart(2, '0')}${String(e.getUTCMinutes()).padStart(2, '0')}00`; }
+  else { const n = addD(String(v).slice(0, 10), 1).replace(/-/g, ''); dates = `${d}/${n}`; }
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `[${EVK[k][0]}] ${p.name}`, dates, ctz: 'Asia/Seoul', details: `${p.org}${p.notice ? ' · 공고 ' + p.notice : ''}\n제안실 앱: ${location.origin + location.pathname}` });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+const gcalA = (k, p, label = '캘린더에 추가') => { const u = gcalURL(k, p); return u ? `<a class="gcal" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : ''; };
+function calDayList(L, empty) {
+  if (!L.length) return `<div class="ak-empty">${empty}</div>`;
+  return L.map(e => `<div class="lr calrow ${e.done ? 'past' : ''}" role="button" tabindex="0" data-open="${e.p.id}"><span class="tag ${EVK[e.k][1]}">${EVK[e.k][0]}</span>
+    <span class="n"><b>${brk(e.p.name)}</b><small>${esc(e.p.org)}${e.t ? ' · ' + e.t : ''} · ${md(e.d)} ${ddTxt(dday(e.d))}</small></span>${gcalA(e.k, e.p)}</div>`).join('');
+}
+function calGrid(m, ev) {
+  const first = new Date(m + '-01T00:00:00Z'), start = first.getUTCDay(), days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const today = kToday(), sel = S.calD;
+  let h = `<div class="calg lab">${[...'일월화수목금토'].map((w, i) => `<span class="w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}`;
+  for (let i = 0; i < start; i++) h += '<span class="c e"></span>';
+  for (let d = 1; d <= days; d++) {
+    const ds = m + '-' + String(d).padStart(2, '0'), L = ev.filter(e => e.d === ds), wd = (start + d - 1) % 7;
+    h += `<button type="button" class="c ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''}" data-cald="${ds}"><span class="dn">${d}</span>` +
+      L.slice(0, 3).map(e => `<span class="lb" style="--k:${EVK[e.k][2]}">${EVK[e.k][0]} ${esc(shortName(e.p.name))}</span>`).join('') + (L.length > 3 ? `<span class="more">+${L.length - 3}</span>` : '') + '</button>';
+  }
+  return h + '</div>';
+}
+function calHTML() {
+  const m = S.calM || kToday().slice(0, 7), ev = calEvents(), inM = ev.filter(e => e.d.slice(0, 7) === m);
+  let h = calHead(m);
+  h += `<div class="box calbox">${calGrid(m, ev)}</div>`;
+    const sel = S.calD && S.calD.slice(0, 7) === m ? S.calD : '';
+    h += sel ? `<div class="sec"><i></i>${md(sel)} <small>${ddTxt(dday(sel))}</small></div><div class="box">${calDayList(ev.filter(e => e.d === sel), '이 날은 일정이 없어요')}</div>`
+      : `<div class="sec"><i></i>이 달 일정 <small>${inM.length}개</small></div><div class="box">${calDayList(inM, '이 달에는 일정이 없어요')}</div>`;
+  return h + `<p class="note">공고일은 나라장터 공고에서, 제출 마감·발표일은 제안 정보에서 가져와요. 일정을 ${T_().tap} 그 제안이 열려요.</p>`;
+}
+
 function homeHTML() {
-  const list = active(), done = (DB()?.proposals || []).filter(p => p.stage >= 5);
-  let h = homeA(list);
+  const list = active(), done = (DB()?.proposals || []).filter(p => p.stage >= 5), hv = S.homeV || LS.get('homeV', 'list');
+  const seg = `<div class="seg" style="margin-top:4px"><button type="button" data-homev="list" class="${hv === 'list' ? 'on' : ''}">목록</button><button type="button" data-homev="cal" class="${hv === 'cal' ? 'on' : ''}">달력</button></div>`;
+  if (hv === 'cal') return seg + calHTML();
+  let h = seg + homeA(list);
   if (!list.length) h += '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
   if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
@@ -1387,7 +1462,7 @@ function detailSheet(id) {
   openSheet(`<h2 class="sh-h">${brk(p.name)}</h2><div class="sh-sub">${esc(p.org)}${p.result ? ` · <b>${esc(p.result)}</b>` : ''}</div>
     <div class="stage">${STAGES.map((n, i) => `<button type="button" data-setstage="${i}" class="${i === p.stage ? 'on' : i < p.stage ? 'past' : ''}">${n}</button>`).join('')}</div>
     <table class="kv"><tr><th>예산</th><td>${(+p.budget || 0).toLocaleString('ko-KR')}원 (${eok(p.budget)})</td></tr>
-      <tr><th>제출 마감</th><td>${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))}</td></tr><tr><th>발표</th><td>${md(p.pt)} · ${ddTxt(dday(p.pt))}</td></tr>
+      ${p.posted ? `<tr><th>공고일</th><td>${md(p.posted)} ${gcalA('post', p, '＋캘린더')}</td></tr>` : ''}<tr><th>제출 마감</th><td>${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))} ${gcalA('due', p, '＋캘린더')}</td></tr><tr><th>발표</th><td>${md(p.pt)} · ${ddTxt(dday(p.pt))} ${gcalA('pt', p, '＋캘린더')}</td></tr>
       <tr><th>총괄</th><td>${esc(nameOf(p.pm) || '-')}</td></tr></table>
     <div class="go4"><button type="button" data-goto="eval"><small>평가항목 (배점 기준)</small><b>${s.pct}%</b>${s.late ? ` <span class="tag t-stop">늦음 ${s.late}</span>` : ''}</button>
       <button type="button" data-goto="req"><small>요구사항 대응</small><b>${s.rqOk}/${s.rq}</b></button>
@@ -1487,7 +1562,7 @@ function noticeBody() {
 }
 function fromNotice(n) {
   const due = String(n.closeDt || '').replace(' ', 'T').slice(0, 16);
-  return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
+  return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, posted: String(n.postDt || '').slice(0, 10), pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
 }
 /* ── RFP 본문으로 채우기 ── 공고를 고르면 서버가 RFP(제안요청서·과업지시서)·공고문(.hwpx)을 읽어 평가항목·요구사항·제출 서류·발표일을 찾는다.
    만들기를 누르면 제안과 함께 넣는다. 못 읽은 파일(옛 한글·PDF)은 이름과 까닭을 보여 준다 */
@@ -1527,6 +1602,7 @@ function pFormSheet(p) {
     <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
     <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
     <label class="fl"><span>사업 예산(원)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
+    <label class="fl"><span>공고일</span><input id="f-posted" type="date" value="${esc(String(p.posted || '').slice(0, 10))}"></label>
     <label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label>
     <label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label>
     <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
@@ -1670,6 +1746,7 @@ $('#xfile').addEventListener('change', async e => {
 /* ── 누르기 (data-* 한 곳에서) ── */
 const val = id => ($('#' + id)?.value || '').trim();
 document.addEventListener('click', async e => {
+  if (e.target.closest('a.gcal')) return;   // 구글 캘린더 링크는 그대로 열기
   const t = e.target.closest('button,[data-open],[data-item],[data-req],[data-ck],[data-slide],[data-reveal],[data-ref],[data-risk],[data-act]'); if (!t) return;
   const d = t.dataset, db = DB();
   if (t.id === 'refresh') return refresh();
@@ -1694,7 +1771,7 @@ document.addEventListener('click', async e => {
   if (d.savep) {
     const name = val('f-name'); if (!name) return AppKit.toast('사업명을 적어 주세요');
     const old = db.proposals.find(p => p.id === d.savep) || { stage: 0, result: '', pm: db.me.id };
-    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt'), notice: d.notice || old.notice || '' };
+    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt'), posted: val('f-posted'), notice: d.notice || old.notice || '' };
     sheet.close(); S.cur = row.id; LS.set('cur', row.id);
     await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
     if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });
@@ -1716,6 +1793,10 @@ document.addEventListener('click', async e => {
   if (d.setstage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.setstage } }, `${STAGES[+d.setstage]} 단계로 바꿨어요`); return detailSheet(p.id); }
   if (d.result) { await save('put', { table: 'proposals', row: { id: S.cur, result: d.result } }, '결과를 적었어요'); return detailSheet(S.cur); }
   if (d.install != null) { const ev = installEv; installEv = null; if (ev) { ev.prompt(); try { await ev.userChoice; } catch (er) {} } return draw(); }
+  // 달력
+  if (d.homev) { S.homeV = d.homev; LS.set('homeV', d.homev); return draw(); }
+  if (d.calm != null) { const m = S.calM || kToday().slice(0, 7); if (+d.calm === 0) { S.calM = kToday().slice(0, 7); S.calD = kToday(); } else { const t = new Date(m + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +d.calm); S.calM = t.toISOString().slice(0, 7); S.calD = ''; } return draw(); }
+  if (d.cald) { S.calD = S.calD === d.cald ? '' : d.cald; return draw(); }
   // 전략
   if (d.sseg) { S.sseg = d.sseg; LS.set('sseg', d.sseg); return draw(); }
   if (d.riskall != null) { S.riskAll = true; return draw(); }

@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'updBy', 'updAt'],
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'updBy', 'updAt'],   // posted = 공고일
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
@@ -146,6 +146,7 @@ function load_(me) {
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
   try { autoSync_(); } catch (e) { console.warn('상세 자동 채우기', e); }
+  try { postedSync_(); } catch (e) { console.warn('공고일 채우기', e); }
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
   const J = (v, d0) => { try { const x = JSON.parse(v); return x == null ? d0 : x; } catch (e) { return v ? String(v).split('\n') : d0; } };
   d.refs = rows_('참고').map(typed_);
@@ -469,6 +470,18 @@ function docsSync_(pid) {
     if (ni) writeAll_('평가', I); if (nr) writeAll_('요구', R);
     return { ok: true, data: { items: ni, reqs: nr, note: d.note } };
   });
+}
+/* 공고일이 빈 제안: 개찰알림 검색(공고번호)으로 공고일을 찾아 채운다. 제안마다 하루에 한 번만 묻는다 */
+function postedSync_() {
+  const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN'); if (!url || !tok) return;
+  const C = CacheService.getScriptCache(), P = rows_('제안'), got = {};
+  P.filter(p => p.notice && !p.posted && Number(p.stage) < 5 && !C.get('posted:' + p.id)).slice(0, 3).forEach(p => {
+    C.put('posted:' + p.id, '1', 86400);
+    const no = String(p.notice).toUpperCase(), r = g2bCall_(url, tok, { action: 'search', text: no, days: 60, kinds: ['Servc'] });
+    const it = r.ok && (r.data.items || []).filter(x => String(x.no).toUpperCase() === no).map(pickN_).sort((a, b) => a.postDt.localeCompare(b.postDt))[0];
+    if (it && it.postDt) got[p.id] = String(it.postDt).slice(0, 10);
+  });
+  if (Object.keys(got).length) withLock_(() => { const R = rows_('제안'); R.forEach(r => { if (got[r.id] && !r.posted) r.posted = got[r.id]; }); writeAll_('제안', R); return {}; });
 }
 function autoSync_() {
   const C = CacheService.getScriptCache(), I = rows_('평가'), R = rows_('요구');
