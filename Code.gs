@@ -286,6 +286,7 @@ function noticeDocs_(no) {
   const nf = g2bCall_(url, tok, { action: 'noticeFiles', no });
   if (nf.ok && nf.data.files) { files = nf.data.files; dbg = nf.data.dbg || []; }
   else {
+    dbg = ['noticeFiles: ' + (nf.ok ? '목록 없음' : nf.message)];
     const r = g2bCall_(url, tok, { action: 'search', text: no, days: 1, kinds: ['Servc'] });
     if (!r.ok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: r.message };
     const it = (r.data.items || []).filter(x => String(x.no).toUpperCase() === no).sort((a, b) => String(b.ord).localeCompare(String(a.ord)))[0];
@@ -355,7 +356,7 @@ function docExtract_(doc) {
       const c = r.map(x => String(x || '').trim()).filter(Boolean); if (c.length < 2) return;
       c.forEach(x => { if (/\(\s*\d+\s*\)$/.test(x) && x.length < 30) cat = x; });
       const last = c[c.length - 1]; if (!NUM.test(last)) return;
-      const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/^[\s\-ㅇ○●□■·*①-⑳]+/, '').replace(/\s*\(\s*\d+\s*점?\s*\)$/, '').trim();
+      const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/^[^가-힣A-Za-z0-9(]+/, '').replace(/\s*\(\s*\d+\s*점?\s*\)[^가-힣A-Za-z0-9]*$/, '').trim();   // 앞의 기호·번호(①, -, ○, 보이지 않는 글자), 뒤의 (20점)
       if (!name || SUM.test(name.replace(/\s/g, '')) || name.length > 40) return;
       got.push({ name, score: Number(last), cat: cat.replace(/\s*\(\s*\d+\s*\)$/, '') });
     });
@@ -393,7 +394,7 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { ver: 'docs3', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs4', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
