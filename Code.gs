@@ -473,6 +473,10 @@ function docsSync_(pid) {
   const d = noticeDocs_(p.notice), key = x => String(x || '').replace(/\s/g, '');
   return withLock_(() => {
     const I = rows_('평가'), R = rows_('요구'); let ni = 0, nr = 0;
+    // 그 제안에 평가항목·요구사항이 하나도 없으면 RFP에서 읽은 것을 통째로 넣는다(되살리기·늦게 연결한 제안)
+    const nid = () => 'r' + rand_(11), at = now_();
+    if (!I.some(r => r.pid === pid) && d.items.length) d.items.forEach(x => { I.push({ id: nid(), pid, name: x.name, score: String(x.score), who: p.pm || '', st: '0', cat: x.cat || '', desc: x.desc || '', updBy: 'RFP', updAt: at }); ni++; });
+    if (!R.some(r => r.pid === pid) && d.reqs.length) d.reqs.forEach(x => { R.push({ id: nid(), pid, rid: x.rid, kind: x.kind || x.rid.replace(/-?\d+$/, ''), name: x.name, resp: '', page: '', detail: x.detail || '', updBy: 'RFP', updAt: at }); nr++; });
     I.forEach(r => { if (r.pid !== pid || r.desc) return; const m = d.items.find(x => key(x.name) === key(r.name)); if (m && (m.desc || m.cat)) { r.desc = m.desc || ''; r.cat = m.cat || ''; ni++; } });
     R.forEach(r => { if (r.pid !== pid || r.detail) return; const m = d.reqs.find(x => x.rid === r.rid); if (m && m.detail) { r.detail = m.detail; nr++; } });
     if (ni) writeAll_('평가', I); if (nr) writeAll_('요구', R);

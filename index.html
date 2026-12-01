@@ -782,7 +782,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796149764';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796150053';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1118,6 +1118,7 @@ function evalHTML() {
     <div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"><span class="sc"><b>${it.score}</b><small>점</small></span>
       <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
       <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
+    ${!all.length && p.notice ? docsFillBtn(p) : ''}
     <button class="add" type="button" data-newitem>＋ 평가항목 추가</button>
     <p class="note">상태 칸을 ${T_().tap} 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
 }
@@ -1137,6 +1138,7 @@ function reqHTML() {
     <div class="box">${list.map(r => `<div class="rq" data-req="${r.id}"><span class="id">${esc(r.rid)}</span><span class="n">${brk(r.name)}</span>
       <span class="tag ${r.resp === '충족' ? 't-go' : r.resp === '부분' ? 't-warn' : r.resp ? 't-stop' : ''}">${esc(r.resp || '미정')}</span>
       <span class="pg ${r.page ? '' : 'none'}">${r.page ? esc(r.page) + '쪽' : '쪽 —'}</span></div>`).join('') || '<div class="ak-empty">' + (all.length ? '해당하는 요구사항이 없어요' : 'RFP 분석에서 만든 추적표(엑셀)를 가져오세요') + '</div>'}</div>
+    ${!all.length && p.notice ? docsFillBtn(p) : ''}
     <div class="row2"><button class="btn ghost" type="button" data-import>엑셀 가져오기</button><button class="btn ghost" type="button" data-newreq>직접 추가</button></div>
     <p class="note">엑셀은 'RFP 분석'에서 만든 요구사항 추적표를 그대로 쓰면 돼요. 요구사항 ID가 같으면 이름만 고치고 대응·쪽 번호는 지켜요.</p>`;
 }
@@ -1655,6 +1657,9 @@ function evalTable(it, p) {
   return `<table class="rfptab"><colgroup><col style="width:6.2em"><col></colgroup><tr><th>평가 부문</th><td>${esc(it.cat || '-')}</td></tr><tr><th>세부 평가항목</th><td>${esc(it.name)}</td></tr>
     <tr><th>평가기준</th><td class="pre">${it.desc ? esc(it.desc) : `<span style="color:var(--muted)">${loading ? '<span class="spin1"></span> RFP에서 읽고 있어요…' : 'RFP에 평가기준이 없어요'}</span>`}</td></tr><tr><th>배점 한도</th><td>${esc(it.score)}점</td></tr></table>`;
 }
+/* 평가항목·요구사항이 비었고 공고번호가 있으면: RFP에서 다시 가져오기 */
+const docsFillBtn = p => S.synced[p.id] === 'busy' ? '<p class="note"><span class="spin1"></span> RFP를 읽고 평가항목·요구사항을 넣는 중이에요 (1~2분)</p>'
+  : `<button class="btn" type="button" data-docsfill="${p.id}">RFP에서 평가항목·요구사항 가져오기</button><p class="note">공고 ${esc(p.notice)}의 제안요청서를 다시 읽어 넣어요.</p>`;
 async function syncDocs(p, reopen) {
   if (!p || !p.notice || S.demo || S.synced[p.id]) return;
   S.synced[p.id] = 'busy';
@@ -1810,6 +1815,8 @@ document.addEventListener('click', async e => {
   if (d.homev) { S.homeV = d.homev; LS.set('homeV', d.homev); return draw(); }
   if (d.calm != null) { const m = S.calM || kToday().slice(0, 7); if (+d.calm === 0) { S.calM = kToday().slice(0, 7); S.calD = kToday(); } else { const t = new Date(m + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +d.calm); S.calM = t.toISOString().slice(0, 7); S.calD = ''; } return draw(); }
   if (d.cald) { S.calD = S.calD === d.cald ? '' : d.cald; return draw(); }
+  if (d.docsfill) { const p = db.proposals.find(x => x.id === d.docsfill); delete S.synced[p.id]; const t0 = syncDocs(p, () => {}); draw(); await t0; draw();
+    const n = of('reqs', p.id).length + of('items', p.id).length; return AppKit.toast(n ? `평가항목 ${of('items', p.id).length}개 · 요구사항 ${of('reqs', p.id).length}개를 넣었어요` : 'RFP에서 찾지 못했어요. 엑셀 가져오기를 써 주세요'); }
   // 전략
   if (d.sseg) { S.sseg = d.sseg; LS.set('sseg', d.sseg); return draw(); }
   if (d.riskall != null) { S.riskAll = true; return draw(); }
