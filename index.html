@@ -662,7 +662,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796139278';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796139412';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1104,10 +1104,12 @@ function noticeRows(list) {
 function noticeBody() {
   const r = S.nres;
   if (!r) return '<p class="note">개찰알림에서 공고를 불러오는 중이에요…</p>';
-  const list = r.found ? r.found : r.watch;
+  const by = S.nsort = S.nsort || LS.get('nsort', 'rel');   // 정렬: 관심 단어 많은 순(rel) / 마감 가까운 순(due) — 고른 것 기억
+  const list = (r.found ? r.found : r.watch).slice().sort(by === 'due' ? (a, b) => String(a.closeDt).localeCompare(String(b.closeDt)) : (a, b) => (b.rel || 0) - (a.rel || 0) || String(a.closeDt).localeCompare(String(b.closeDt)));
   return `<form class="nsrch" data-nform><input id="nq" type="search" enterkeyhint="search" placeholder="사업명·기관·공고번호로 검색" value="${esc(S.nq || '')}"><button class="btn sm" type="submit">검색</button></form>
-    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건 · 관심 단어 많은 순</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건 · 관심 단어 많은 순</small>`}
+    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건</small>`}
       ${r.found ? '<button class="chip r" type="button" data-nclear>감시 목록 보기</button>' : ''}</div>
+    <div class="chips" style="margin-bottom:8px"><button class="chip ${by === 'rel' ? 'on' : ''}" type="button" data-nsort="rel">관심 단어 많은 순</button><button class="chip ${by === 'due' ? 'on' : ''}" type="button" data-nsort="due">마감 가까운 순</button></div>
     <div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 공고가 없어요' : '감시 중인 공고가 없어요. 검색해 보세요'))}</div>`}</div>
     <button class="btn ghost" type="button" data-direct>공고 없이 직접 입력</button>`;
 }
@@ -1235,6 +1237,7 @@ document.addEventListener('click', async e => {
   if (d.choose) { S.cur = d.choose; LS.set('cur', d.choose); S.qi = 0; S.reveal = false; sheet.close(); return draw(); }
   if (d.newp != null) return newProposal();
   if (d.direct != null) return pFormSheet();
+  if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
   if (d.nclear != null) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.editp) return pFormSheet(db.proposals.find(p => p.id === d.editp));

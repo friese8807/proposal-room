@@ -244,8 +244,8 @@ function notices_(q) {
   if (hit) { out.found = JSON.parse(hit); return out; }
   const r = g2bCall_(url, tok, { action: 'search', text: q, days: 30, kinds: ['Servc'] });
   if (!r.ok) { out.found = []; out.note = r.message; return out; }
-  // 지난 공고는 빼고, 관심 단어 많은 순으로 (40건까지)
-  out.found = kwMark_((r.data.items || []).map(pickN_).filter(n => !n.closeDt || String(n.closeDt).slice(0, 10) >= today)).slice(0, 40);
+  // 지난 공고는 빼고, 관심 단어 많은 순으로 (100건까지 — 앱에서 마감 순으로도 다시 정렬한다)
+  out.found = kwMark_((r.data.items || []).map(pickN_).filter(n => !n.closeDt || String(n.closeDt).slice(0, 10) >= today)).slice(0, 100);
   if (!out.found.length && r.data.note) out.note = '찾는 공고가 없어요 (최근 30일 용역)';
   try { C.put(ck, JSON.stringify(out.found), 600); } catch (e) {}
   return out;
