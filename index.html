@@ -239,7 +239,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 @media (max-width:999px){.calbox{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0;padding:4px 1px}.calg .lb{font-size:9.5px;letter-spacing:-.06em}}.calg .lb.past{opacity:.5}
 .calrow{border-left:4px solid var(--pc-bar)}.calrow .pk{flex:none;font-size:12px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--pc-bg);color:var(--pc-ink)}
 .calg .more{font-size:10px;color:var(--muted)}
-.calrow{cursor:pointer}a.gcal{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px;padding:5px 8px;white-space:nowrap}.kv a.gcal{padding:2px 6px;margin-left:4px;font-size:11px}.calrow.past{opacity:.55}.sub2.tod{color:var(--accent)}
+.calrow{cursor:pointer}.gcalgo{text-decoration:none;margin:0 0 10px;min-height:42px;font-size:14px}a.gcal{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px;padding:5px 8px;white-space:nowrap}.kv a.gcal{padding:2px 6px;margin-left:4px;font-size:11px}.calrow.past{opacity:.55}.sub2.tod{color:var(--accent)}
 @media (min-width:1000px){.calg .c{min-height:64px}.calg.lab .c{min-height:104px}.calg .lb{font-size:11.5px;word-break:keep-all;letter-spacing:0}}
 .calg.lab .c{padding:4px 1px}.calg{gap:1px}
 
@@ -782,7 +782,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796150270';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796150538';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -919,7 +919,7 @@ function demoDB() {
     .map(([st, task, d, who, done], i) => ({ id: 'p1a' + i, pid: 'p1', st, due: addD(T, d), task, who, done: !!done, by: done ? '김해온' : '', at: done ? addD(T, 0) : '', src: 'claude' }));
   const company = [['면허·등록', '소프트웨어사업자'], ['면허·등록', '측량업'], ['직접생산 품목', '정보시스템유지관리서비스'], ['인증', 'ISO 9001'], ['기업 규모', '중소기업'], ['신용등급', 'A0']]
     .map(([kind, name], i) => ({ id: 'co' + i, kind, name, note: '' }));
-  return { routine: true, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
+  return { routine: true, cal: { url: 'https://calendar.google.com/calendar/r' }, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
 }
 /* 사업마다 복사하는 기본 제출 목록 [묶음, 이름, 부수] */
 const DEFAULT_CHECKS = [
@@ -1036,7 +1036,9 @@ function calHead(m) {
   const [y, mo] = m.split('-').map(Number);
   return `<div class="calh"><button class="ak-icon-btn" type="button" data-calm="-1" aria-label="지난달">${IC.l}</button><b>${y}년 ${mo}월</b>
     <button class="ak-icon-btn" type="button" data-calm="1" aria-label="다음달">${IC.r}</button><button class="chip sm" type="button" data-calm="0">오늘</button></div>
-    <div class="calleg">제안마다 색이 하나예요. 이름 앞 글자: <b>공</b> 공고 · <b>제</b> 제출 · <b>발</b> 발표</div>`;
+    <div class="calleg">제안마다 색이 하나예요. 이름 앞 글자: <b>공</b> 공고 · <b>제</b> 제출 · <b>발</b> 발표</div>
+    ${DB()?.cal?.url ? `<a class="btn ghost gcalgo" href="${esc(DB().cal.url)}" target="_blank" rel="noopener">구글 캘린더 '제안 일정'으로 이동</a>`
+      : DB()?.cal?.err ? `<p class="note" style="margin-top:0">구글 캘린더 '제안 일정'은 ${DB().me?.role === 'admin' ? '<b>설정 → 서버 권한 허용</b>을 누르면' : '관리자가 서버 권한을 허용하면'} 만들어져요.</p>` : ''}`;
 }
 /* 내 구글 캘린더에 추가: 구글 캘린더 '일정 만들기' 화면을 채워서 연다(저장은 본인이 누른다) */
 function gcalURL(k, p) {
@@ -1048,7 +1050,11 @@ function gcalURL(k, p) {
   const q = new URLSearchParams({ action: 'TEMPLATE', text: `[${EVK[k][0]}] ${p.name}`, dates, ctz: 'Asia/Seoul', details: `${p.org}${p.notice ? ' · 공고 ' + p.notice : ''}\n제안실 앱: ${location.origin + location.pathname}` });
   return 'https://calendar.google.com/calendar/render?' + q.toString();
 }
-const gcalA = (k, p, label = '캘린더에 추가') => { const u = gcalURL(k, p); return u ? `<a class="gcal" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : ''; };
+/* 서버가 '제안 일정' 캘린더를 만들어 두었으면: 그 날짜의 구글 캘린더로 이동. 아직이면(권한 허용 전) 예전처럼 '내 캘린더에 추가' */
+const calDayURL = d => 'https://calendar.google.com/calendar/r/day/' + String(d).slice(0, 10).replace(/-/g, '/');
+const gcalA = (k, p, label) => { const v = k === 'post' ? p.posted : k === 'due' ? p.due : p.pt;
+  if (DB()?.cal?.url && v) return `<a class="gcal" href="${esc(calDayURL(v))}" target="_blank" rel="noopener">${label ? '캘린더' : '캘린더로 이동'}</a>`;
+  const u = gcalURL(k, p); return u ? `<a class="gcal" href="${esc(u)}" target="_blank" rel="noopener">${label || '캘린더에 추가'}</a>` : ''; };
 function calDayList(L, empty) {
   if (!L.length) return `<div class="ak-empty">${empty}</div>`;
   return L.map(e => `<div class="lr calrow ${e.done ? 'past' : ''}" role="button" tabindex="0" data-open="${e.p.id}" style="--h:${pHue(e.p.id)}"><span class="pk">${EVK[e.k][0]}</span>

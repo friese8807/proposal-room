@@ -149,6 +149,7 @@ function load_(me) {
   else d.pending = [];
   try { autoSync_(); } catch (e) { console.warn('상세 자동 채우기', e); }
   try { postedSync_(); } catch (e) { console.warn('공고일 채우기', e); }
+  try { d.cal = calSync_(); } catch (e) { d.cal = { err: String(e.message || e).slice(0, 120) }; console.warn('제안 일정 캘린더', e); }
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
   const J = (v, d0) => { try { const x = JSON.parse(v); return x == null ? d0 : x; } catch (e) { return v ? String(v).split('\n') : d0; } };
   d.refs = rows_('참고').map(typed_);
@@ -495,6 +496,45 @@ function postedSync_() {
   });
   if (Object.keys(got).length) withLock_(() => { const R = rows_('제안'); R.forEach(r => { if (got[r.id] && !r.posted) r.posted = got[r.id]; }); writeAll_('제안', R); return {}; });
 }
+/* ── 구글 캘린더 '제안 일정' ── 서버(이 스크립트를 배포한 계정)의 구글 캘린더에 '제안 일정'을 만들고,
+   제안마다 공고·제출·발표를 일정으로 넣는다. 날짜가 바뀌면 고치고, 제안이 지워지면 일정도 지운다.
+   제안마다 같은 색(구글 일정 색 11가지 중 하나). 바뀐 게 없으면 캘린더를 건드리지 않는다 */
+const APP_URL = 'https://friese8807.github.io/proposal-room/';
+function calSync_() {
+  const P = PropertiesService.getScriptProperties();
+  let id = prop_('CAL_ID'), cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) { cal = CalendarApp.createCalendar('제안 일정', { timeZone: TZ, color: CalendarApp.Color.BLUE, summary: '제안실 앱이 공고·제출·발표 일정을 자동으로 넣어요' }); id = cal.getId(); P.setProperty('CAL_ID', id); P.deleteProperty('CAL_MAP'); }
+  const url = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(id);
+  const props = rows_('제안').filter(p => p.id), ids = props.map(p => p.id).sort(), want = {};
+  const K = { posted: '공고', due: '제출', pt: '발표' };
+  props.forEach(p => Object.keys(K).forEach(k => {
+    const v = String(p[k] || ''), d = v.slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return;
+    const t = (v.match(/T(\d\d:\d\d)/) || [])[1] || '', color = String(ids.indexOf(p.id) % 11 + 1);
+    const title = '[' + K[k] + '] ' + p.name + (Number(p.stage) >= 5 && p.result ? ' (' + p.result + ')' : '');
+    want[p.id + '|' + k] = { title, d, t, color, desc: [p.org, p.notice ? '공고 ' + p.notice : '', '제안실: ' + APP_URL].filter(Boolean).join('\n') };
+  }));
+  const sig = JSON.stringify(want), C = CacheService.getScriptCache();
+  if (C.get('calsig') === Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig + id))) return { url };
+  let map = {}; try { map = JSON.parse(prop_('CAL_MAP') || '{}'); } catch (e) {}
+  const t0 = Date.now(); let done = true;
+  Object.keys(want).forEach(k => {
+    const w = want[k], ws = JSON.stringify(w);
+    if (map[k] && map[k].s === ws) return;
+    if (Date.now() - t0 > 20000) { done = false; return; }   // 한 번에 다 못 하면 다음에 이어서
+    if (map[k]) { try { cal.getEventById(map[k].id).deleteEvent(); } catch (e) {} }
+    const [y, m, dd] = w.d.split('-').map(Number);
+    const ev = w.t ? cal.createEvent(w.title, new Date(w.d + 'T' + w.t + ':00+09:00'), new Date(new Date(w.d + 'T' + w.t + ':00+09:00').getTime() + 3600000), { description: w.desc })
+      : cal.createAllDayEvent(w.title, new Date(y, m - 1, dd), { description: w.desc });
+    try { ev.setColor(w.color); } catch (e) {}
+    map[k] = { id: ev.getId(), s: ws };
+  });
+  Object.keys(map).forEach(k => { if (want[k]) return; try { cal.getEventById(map[k].id).deleteEvent(); } catch (e) {} delete map[k]; });
+  P.setProperty('CAL_MAP', JSON.stringify(map));
+  if (done) C.put('calsig', Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig + id)), 21600);
+  return { url };
+}
+/* 편집기에서 한 번 실행: 구글 캘린더 권한 허용 창을 띄운다(앱 설정의 '허용하러 가기'와 같다) */
+function allowCalendar() { CalendarApp.getDefaultCalendar(); console.log('✓ 허용됐어요. 앱을 열면 \'제안 일정\' 캘린더가 만들어져요'); }
 function autoSync_() {
   const C = CacheService.getScriptCache(), I = rows_('평가'), R = rows_('요구');
   rows_('제안').forEach(p => {
