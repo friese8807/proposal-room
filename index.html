@@ -221,6 +221,12 @@ html{background:var(--solid)}
 .nt .n{flex:1;min-width:0}.nt .n b{display:block;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word;color:var(--title)}
 .nt .n small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .kwb{height:20px;font-size:11px;margin-bottom:4px}
+.docsl{margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--p-blue-ink) 25%,transparent);font-weight:600}
+.docsl b{font-weight:800}.badf{margin-top:6px;font-weight:500;font-size:12.5px}.badf summary{cursor:pointer}.badf div{margin-top:3px;word-break:break-all}
+.spin1{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ak-spin .7s linear infinite;vertical-align:-1px;margin-right:4px}
+/* 좌우로 밀리지 않게: 세로 스크롤 칸은 가로 넘침을 잘라 낸다(아이폰은 넘치는 칸이 하나만 있어도 화면 전체가 옆으로 끌린다) */
+#sc,.ak-sheet .body{overflow-x:hidden}
+.ak-sheet .body{touch-action:pan-y}
 .tools1{display:flex;align-items:center;gap:6px;margin:2px 0 8px}
 .segs{flex:none;display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px}
 .segs button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--muted);padding:8px 6px;border-radius:8px;cursor:pointer;white-space:nowrap}
@@ -671,7 +677,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796139952';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796140653';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -796,6 +802,7 @@ let api = async (action, payload = {}) => {
     if (action === 'rivals') { const p = DB().proposals.find(x => x.id === payload.pid), list = DB().rivals.filter(r => r.org === p?.org);
       return { list, total: list.length, top: list.length ? [{ name: '한빛해양기술(주)', n: 2, won: 1 }, { name: '바다공간정보(주)', n: 2, won: 1 }] : [], note: list.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' }; }
     if (action === 'notices') return demoNotices(payload.q);
+    if (action === 'noticeDocs') { await new Promise(r => setTimeout(r, 900)); return demoDocs(); }
     if (action === 'kwSet') return { n: String(payload.words || '').split(/[,\n]/).filter(w => w.trim()).length };
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
@@ -1142,6 +1149,31 @@ function fromNotice(n) {
   const due = String(n.closeDt || '').replace(' ', 'T').slice(0, 16);
   return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
 }
+/* ── 공고문 본문으로 채우기 ── 공고를 고르면 서버가 제안요청서·공고문(.hwpx)을 읽어 평가항목·요구사항·제출 서류·발표일을 찾는다.
+   만들기를 누르면 제안과 함께 넣는다. 못 읽은 파일(옛 한글·PDF)은 이름과 까닭을 보여 준다 */
+function demoDocs() {
+  return { files: [{ name: '제안요청서.hwpx', ok: true }, { name: '입찰공고문.hwp', ok: false, why: '옛 한글(.hwp)은 아직 못 읽어요' }],
+    items: [['경영상태', 5], ['유사 사업실적', 5], ['사업 이해도', 10], ['추진전략', 5], ['추진체계', 10], ['사업추진 방법론', 5], ['운영', 10], ['예방 및 점검', 5], ['장애대응 및 복구', 5], ['보안 요구사항', 5], ['제약사항', 5], ['일정관리', 5], ['위험 및 이슈관리', 10], ['교육훈련', 5], ['인수인계', 5], ['기술지원', 5]].map(([name, score]) => ({ name, score })),
+    reqs: [['SER-001', '보안 기본사항 준수', '보안'], ['SER-002', '관리적·물리적 보안 준수', '보안'], ['MPR-001', '유지보수 및 운영 업무범위', '관리'], ['MPR-002', '시스템 운영 관리', '관리'], ['MHR-001', '유지관리 인력 관리', '인력']].map(([rid, name, kind]) => ({ rid, name, kind })),
+    checks: ['제안서 및 제안요약서', '신용평가등급 확인서', '유사사업 수행실적 증명서'], pt: addD(kToday(), 16), note: '' };
+}
+S.docs = {};
+function docsFetch(no) { if (!S.docs[no]) S.docs[no] = api('noticeDocs', { no }).then(d => (S.docs[no] = { done: true, d })).catch(e => (S.docs[no] = { done: true, d: { files: [], items: [], reqs: [], checks: [], pt: '', note: errText(e) } })); return S.docs[no]; }
+function docsLine(no) {
+  const x = S.docs[no];
+  if (!x || !x.done) return '<span class="spin1"></span> 공고문 본문을 읽고 있어요…';
+  const d = x.d, got = [d.items.length && `평가항목 ${d.items.length}개`, d.reqs.length && `요구사항 ${d.reqs.length}개`, d.checks.length && `제출 서류 ${d.checks.length}개`, d.pt && `발표일 ${md(d.pt)}`].filter(Boolean);
+  const bad = d.files.filter(f => !f.ok && f.why && !/읽지 않는/.test(f.why));
+  return (got.length ? `공고문에서 <b>${got.join(' · ')}</b>를 찾았어요. 만들 때 함께 넣어요.` : esc(d.note || '공고문에서 채울 내용을 찾지 못했어요.'))
+    + (bad.length ? `<details class="badf"><summary>못 읽은 파일 ${bad.length}개</summary>${bad.map(f => `<div>${esc(f.name)} — ${esc(f.why)}</div>`).join('')}</details>` : '');
+}
+async function docsShow(no) {
+  await docsFetch(no);
+  const box = $('#docsline'); if (!box || box.dataset.no !== no) return;
+  box.innerHTML = docsLine(no);
+  const d = S.docs[no].d, pt = $('#f-pt');
+  if (d.pt && pt && !pt.dataset.touched) pt.value = d.pt;   // 사람이 고친 발표일은 덮어쓰지 않는다
+}
 async function newProposal() {   // 공고부터 고르고(감시 중 + 검색) 채워진 입력 화면으로. 공고가 없으면 '직접 입력'
   openSheet(`<h2 class="sh-h">어느 공고로 제안할까요?</h2><div class="sh-sub">나라장터 공고를 고르면 사업명·기관·예산·마감이 채워져요</div><div id="nbody">${noticeBody()}</div>`);
   if (!S.nres || S.nq) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); }
@@ -1150,7 +1182,7 @@ function pFormSheet(p) {
   const n = !p || !DB().proposals.some(x => x.id === p.id), from = p && p.notice && n;
   p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '', notice: '' };
   openSheet(`<h2 class="sh-h">${n ? '새 제안' : '제안 정보 고치기'}</h2>
-    ${from ? `<div class="fromn">공고 ${esc(p.notice)} 에서 채웠어요. 예산은 공고의 추정가격(부가세 별도)이고, 발표일은 공고문을 보고 고쳐 주세요.</div>` : ''}
+    ${from ? `<div class="fromn">공고 ${esc(p.notice)} 에서 채웠어요. 예산은 공고의 추정가격(부가세 별도)이에요.<div id="docsline" class="docsl" data-no="${esc(p.notice)}">${docsLine(p.notice)}</div></div>` : ''}
     <label class="fl"><span>사업명</span><input id="f-name" value="${esc(p.name)}" placeholder="나라장터 공고의 사업명"></label>
     <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
     <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
@@ -1158,6 +1190,7 @@ function pFormSheet(p) {
     <label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label>
     <label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label>
     <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
+  if (from) { docsShow(p.notice); $('#f-pt')?.addEventListener('input', e => { e.target.dataset.touched = '1'; }); }
 }
 function itemSheet(it) {
   const n = !it, p = curP(); it = it || { id: uid(), pid: p.id, name: '', score: 5, who: DB().me.id, st: 0 };
@@ -1274,6 +1307,18 @@ document.addEventListener('click', async e => {
     sheet.close(); S.cur = row.id; LS.set('cur', row.id);
     await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
     if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });
+    if (d.new && row.notice && S.docs[row.notice]) {
+      if (!S.docs[row.notice].done) AppKit.toast('공고문을 마저 읽고 넣을게요…');
+      const x = await docsFetch(row.notice), D = (x && x.d) || S.docs[row.notice].d, me = db.me.id, put = [];
+      if (D.items.length) put.push(save('bulk', { table: 'items', rows: D.items.map(it => ({ id: uid(), pid: row.id, name: it.name, score: it.score, who: me, st: 0 })) }));
+      if (D.reqs.length) put.push(save('bulk', { table: 'reqs', rows: D.reqs.map(q => ({ id: uid(), pid: row.id, rid: q.rid, kind: q.kind || q.rid.replace(/-?\d+$/, ''), name: q.name, resp: '', page: '' })) }));
+      const have = DEFAULT_CHECKS.map(c => c[1].replace(/\s/g, ''));
+      const ck = D.checks.filter(c => !have.some(h => h.includes(c.replace(/\s/g, '')) || c.replace(/\s/g, '').includes(h)));
+      if (ck.length) put.push(save('bulk', { table: 'checks', rows: ck.map(c => ({ id: uid(), pid: row.id, grp: '공고문 제출 서류', name: c, qty: '', who: '', done: false, by: '', at: '' })) }));
+      await Promise.all(put);
+      const got = [D.items.length && `평가항목 ${D.items.length}개`, D.reqs.length && `요구사항 ${D.reqs.length}개`, ck.length && `제출 서류 ${ck.length}개`].filter(Boolean);
+      if (got.length) AppKit.toast(`공고문에서 ${got.join('·')}를 넣었어요`);
+    }
     return;
   }
   if (d.delp) { if (!AppKit.sure(t, '정말 삭제할까요? (평가·체크 모두)')) return; sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요'); }

@@ -1,0 +1,21 @@
+# 공고문 읽기 점검 — tools/probe.txt 에 적은 공고번호마다 서버의 probeDocs 를 불러 찾은 건수만 알림으로 남긴다(값·이름은 남기지 않음)
+name: 공고문 읽기 점검
+on:
+  push:
+    branches: [main]
+    paths: ['tools/probe.txt']
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 점검
+        run: |
+          [ -f server-ids.env ] || exit 0
+          . ./server-ids.env
+          U="https://script.google.com/macros/s/$DEPLOY_ID/exec"
+          for no in $(grep -oE '[A-Z0-9]{10,20}' tools/probe.txt); do
+            R=$(curl -sL -m 120 -H 'Content-Type: text/plain;charset=utf-8' --data "{\"action\":\"probeDocs\",\"no\":\"$no\"}" "$U" || true)
+            echo "::notice::$no $(echo "$R" | head -c 900 | tr '\n' ' ')"
+          done

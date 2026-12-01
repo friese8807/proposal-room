@@ -36,6 +36,7 @@ function fail_(message, code) { return { ok: false, code: code || 'err', message
 function handle_(req) {
   try {
     const a = req.action;
+    if (a === 'probeDocs') return probeDocs_(req.no);   // 점검용(로그인 없이, 시간당 6번): 공고 첨부를 읽어 건수만 돌려준다
     if (a === 'health') return { ok: true, data: { setup: !!prop_('SHEET_ID'), members: prop_('SHEET_ID') ? rows_('사람').filter(u => u.status === 'active').length > 0 : false } };
     if (!prop_('SHEET_ID')) return fail_('서버 준비가 아직 안 됐어요. 관리자가 편집기에서 setup()을 실행해야 해요', 'setup');
     if (a === 'join') return withLock_(() => join_(req));
@@ -45,6 +46,7 @@ function handle_(req) {
     if (a === 'load') { logSeen_(me, req); return { ok: true, data: load_(me) }; }
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
+    if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
     if (a === 'kwGet') return { ok: true, data: { words: kwList_(), custom: !!prop_('KW') } };
     if (a === 'kwSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return kwSet_(req); }
     if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
@@ -268,6 +270,127 @@ function g2bConn_(req) {
   const P = PropertiesService.getScriptProperties(); P.setProperty('G2B_URL', url); P.setProperty('G2B_TOKEN', tok);
   return { ok: true, data: { search: true } };
 }
+/* ── 공고문 본문 읽기 ──
+   개찰알림 검색(공고번호)으로 첨부파일 목록을 받아, 제안요청서·과업지시서·공고문(.hwpx·.docx)을 내려받아 표를 읽는다.
+   찾는 것: 평가배점 기준표(평가항목·배점), 요구사항(고유번호·명칭·분류), 제출 서류, 제안서 평가(발표) 날짜.
+   .hwp(옛 한글)·.pdf 는 아직 읽지 못해 '못 읽은 파일'로 알려 준다. 공고마다 6시간 기억 */
+function noticeDocs_(no) {
+  no = String(no || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
+  const C = CacheService.getScriptCache(), ck = 'docs1:' + no, hit = C.get(ck);
+  if (hit) return JSON.parse(hit);
+  const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
+  if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 공고문도 읽어요' };
+  const r = g2bCall_(url, tok, { action: 'search', text: no, days: 1, kinds: ['Servc'] });
+  if (!r.ok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: r.message };
+  const it = (r.data.items || []).filter(x => String(x.no).toUpperCase() === no).sort((a, b) => String(b.ord).localeCompare(String(a.ord)))[0];
+  const files = it && it.files || [];
+  if (!files.length) return { files: [], items: [], reqs: [], checks: [], pt: '', note: it ? '공고에 첨부파일이 없어요' : '개찰알림에서 공고를 찾지 못했어요' };
+  const rank = n => /제안요청|과업지시|과업내용/.test(n) ? 0 : /평가/.test(n) ? 1 : /공고/.test(n) ? 2 : 3;
+  const order = files.map(f => ({ name: f[0], url: f[1] })).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
+  const out = { files: [], items: [], reqs: [], checks: [], pt: '', note: '' }, t0 = Date.now();
+  order.forEach(f => {
+    const ext = (String(f.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(), rec = { name: f.name, ok: false, why: '' };
+    out.files.push(rec);
+    if (!/^(hwpx|docx)$/.test(ext)) { rec.why = ext === 'hwp' ? '옛 한글(.hwp)은 아직 못 읽어요' : ext === 'pdf' ? 'PDF는 아직 못 읽어요' : '읽지 않는 파일'; return; }
+    if (Date.now() - t0 > 60000) { rec.why = '시간이 모자라 건너뜀'; return; }
+    try {
+      const res = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true, followRedirects: true });
+      const b = res.getBlob(), by = b.getBytes();
+      if (res.getResponseCode() >= 400 || by.length < 4 || by[0] !== 0x50 || by[1] !== 0x4B) { rec.why = '내려받지 못했어요(' + res.getResponseCode() + ')'; return; }
+      const doc = ext === 'hwpx' ? hwpxRead_(b) : docxRead_(b), got = docExtract_(doc);
+      rec.ok = true; rec.found = { items: got.items.length, reqs: got.reqs.length, checks: got.checks.length };
+      if (got.items.length > out.items.length) out.items = got.items;
+      got.reqs.forEach(q => { if (!out.reqs.some(x => x.rid === q.rid)) out.reqs.push(q); });
+      got.checks.forEach(c => { if (out.checks.indexOf(c) < 0) out.checks.push(c); });
+      if (!out.pt && got.pt) out.pt = got.pt;
+    } catch (e) { rec.why = '읽다가 멈췄어요: ' + String(e.message || e).slice(0, 60); }
+  });
+  out.checks = out.checks.slice(0, 15);
+  try { C.put(ck, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+/* hwpx = zip 안의 Contents/section*.xml. 표(tbl>tr>tc)와 문단(p>t)을 순서대로 모은다 */
+function hwpxRead_(blob) {
+  const parts = Utilities.unzip(blob.setContentType('application/zip')).filter(f => /Contents\/section\d+\.xml$/i.test(f.getName()))
+    .sort((a, b) => Number(a.getName().replace(/\D/g, '')) - Number(b.getName().replace(/\D/g, '')));
+  return xmlRead_(parts.map(f => f.getDataAsString('UTF-8')).join(''), 'tbl', 'tr', 'tc', 'p', 't');
+}
+function docxRead_(blob) {
+  const f = Utilities.unzip(blob.setContentType('application/zip')).filter(x => x.getName() === 'word/document.xml')[0];
+  return f ? xmlRead_(f.getDataAsString('UTF-8'), 'tbl', 'tr', 'tc', 'p', 't') : { tables: [], paras: [] };
+}
+function xmlRead_(xml, TBL, TR, TC, P, T) {
+  const re = new RegExp('<(/?)(?:[A-Za-z0-9]+:)?(' + [TBL, TR, TC, P, T].join('|') + ')(?=[\\s>/])[^>]*?(/?)>|<[^>]+>|([^<]+)', 'g');
+  const dec = x => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  const tables = [], stack = [], paras = []; let cur = null, inT = false, m;
+  while ((m = re.exec(xml))) {
+    if (m[4] != null) { if (inT && cur != null) cur += dec(m[4]); continue; }
+    const close = m[1] === '/', tag = m[2], self = m[3] === '/';
+    if (!tag) continue;
+    if (tag === T) { inT = !close && !self; continue; }
+    if (tag === P) { if (!close && !self) cur = ''; else if (close && cur != null) { const t = cur.replace(/\s+/g, ' ').trim(); paras.push(t); const top = stack[stack.length - 1];
+      if (top && top.rows.length) { const row = top.rows[top.rows.length - 1]; if (row.length && t) row[row.length - 1] = (row[row.length - 1] ? row[row.length - 1] + ' ' : '') + t; } cur = null; } continue; }
+    if (tag === TBL) { if (!close) stack.push({ rows: [] }); else if (stack.length) tables.push(stack.pop()); continue; }
+    const top = stack[stack.length - 1]; if (!top || close) continue;
+    if (tag === TR) top.rows.push([]); else if (tag === TC) { if (!top.rows.length) top.rows.push([]); top.rows[top.rows.length - 1].push(''); }
+  }
+  return { tables, paras };
+}
+/* 표·문단에서 필요한 것 뽑기 */
+function docExtract_(doc) {
+  const NUM = /^\d{1,2}(\.\d)?$/, SUM = /^(합\s*계|총\s*계|계|소\s*계|총점)$/;
+  let items = [];
+  doc.tables.forEach(t => {   // 평가배점 기준표: 제목 줄에 '배점', 마지막 칸이 숫자인 줄 = 항목
+    const head = t.rows.slice(0, 2).map(r => r.join(' ')).join(' ');
+    if (!/배점/.test(head) || !/평가/.test(head)) return;
+    const got = []; let cat = '';
+    t.rows.forEach(r => {
+      const c = r.map(x => String(x || '').trim()).filter(Boolean); if (c.length < 2) return;
+      c.forEach(x => { if (/\(\s*\d+\s*\)$/.test(x) && x.length < 30) cat = x; });
+      const last = c[c.length - 1]; if (!NUM.test(last)) return;
+      const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/\s*\(\s*\d+\s*\)$/, '').trim();
+      if (!name || SUM.test(name.replace(/\s/g, '')) || name.length > 40) return;
+      got.push({ name, score: Number(last), cat: cat.replace(/\s*\(\s*\d+\s*\)$/, '') });
+    });
+    if (got.length > items.length) items = got;
+  });
+  const reqs = [], seen = {}, ID = /^[A-Z]{2,5}-\d{1,4}$/;
+  doc.tables.forEach(t => {   // 요구사항 표: '요구사항 고유번호 | SFR-001', '요구사항 명칭 | …', '요구사항 분류 | …'
+    const cells = [].concat.apply([], t.rows).map(x => String(x || '').replace(/\s+/g, ' ').trim());
+    const at = re => { const i = cells.findIndex(x => re.test(x.replace(/\s/g, ''))); return i >= 0 ? cells[i + 1] || '' : ''; };
+    const rid = at(/^요구사항(고유)?번호$|^요구사항ID$/i).replace(/\s/g, '');
+    if (ID.test(rid) && !seen[rid]) { seen[rid] = 1; reqs.push({ rid, name: at(/^요구사항명칭$|^요구사항명$/).slice(0, 80), kind: at(/^요구사항분류$/).slice(0, 20) }); }
+  });
+  if (!reqs.length) doc.tables.forEach(t => t.rows.forEach(r => {   // 요구사항 목록 표: ID 칸 다음 칸이 이름
+    for (let i = 0; i < r.length - 1; i++) { const id = String(r[i]).replace(/\s/g, ''); if (ID.test(id) && !seen[id]) { const n = String(r[i + 1] || '').trim(); if (n && !ID.test(n.replace(/\s/g, '')) && !/^\d+$/.test(n)) { seen[id] = 1; reqs.push({ rid: id, name: n.slice(0, 80), kind: '' }); } } }
+  }));
+  // 제출 서류: '제출 서류' 문단 다음 몇 줄 중 서류 이름처럼 생긴 것
+  const checks = [], P = doc.paras;
+  P.forEach((x, i) => {
+    if (!/제출\s*서류|구비\s*서류|제출\s*목록/.test(x) || x.length > 40) return;
+    for (let j = i + 1; j < Math.min(P.length, i + 25); j++) {
+      const y = P[j]; if (/^[가-하]\.\s|^\d+\.\s|^[가-하]\)\s/.test(y)) break;
+      const n = y.replace(/^[\s\-ㅇ○●□■※·*\d①-⑳()]+/, '').replace(/\s*[:：].*$/, '').trim();
+      if (n.length >= 4 && n.length <= 40 && /(서|증명|확인|등본|사본|계획|명세|목록|원본|약정)$/.test(n) && checks.indexOf(n) < 0) checks.push(n);
+    }
+  });
+  // 제안서 평가(발표) 날짜 — 오늘 이후인 것만
+  let pt = '';
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), all = P.join('\n');
+  const dm = all.match(/(제안서\s*(?:평가|발표)|제안\s*설명회|발표\s*평가|기술\s*평가)[^\n]{0,60}?(20\d{2})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})/);
+  if (dm) { const d = dm[2] + '-' + ('0' + dm[3]).slice(-2) + '-' + ('0' + dm[4]).slice(-2); if (d >= today) pt = d; }
+  return { items, reqs, checks, pt };
+}
+function probeDocs_(no) {
+  const C = CacheService.getScriptCache(), n = +(C.get('probe') || 0);
+  if (n >= 6) return fail_('잠시 뒤에 다시 해 주세요');
+  C.put('probe', String(n + 1), 3600);
+  const d = noticeDocs_(no);
+  return { ok: true, data: { note: d.note, files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+    sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
+}
+
 /* 편집기에서 한 번 실행: 다른 서버(개찰알림)에 연결하는 권한 허용 창을 띄운다 */
 function allowFetch() {
   UrlFetchApp.fetch('https://www.google.com/', { muteHttpExceptions: true });
