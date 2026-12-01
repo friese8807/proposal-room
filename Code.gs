@@ -460,7 +460,7 @@ function docsSync_(pid) {
   });
 }
 /* ── 참고자료 '지금 찾기': Claude 예약 작업을 바로 한 번 돌린다(API 트리거). 열쇠는 관리자가 앱 설정에서 넣고 스크립트 속성에만 둔다 */
-const ROUTINE_ID = 'trig_013pPA43SG2uhkfkNw932WbE';
+const ROUTINE_ID = 'trig_019suA3Wx5mGGX7LHx5Tyaug';
 function refNow_(pid, me) {
   const tok = prop_('ROUTINE_TOKEN');
   if (!tok) return fail_('관리자가 설정에서 \'지금 찾기\' 열쇠를 넣어야 해요');
