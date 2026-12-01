@@ -139,6 +139,7 @@ function load_(me) {
   if (me.role === 'admin') { try { const ai = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL); if (ai.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED) d.authUrl = ai.getAuthorizationUrl(); } catch (e) {} }
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
+  try { autoSync_(); } catch (e) { console.warn('상세 자동 채우기', e); }
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
   const J = (v, d0) => { try { const x = JSON.parse(v); return x == null ? d0 : x; } catch (e) { return v ? String(v).split('\n') : d0; } };
   d.refs = rows_('참고').map(typed_);
@@ -441,7 +442,7 @@ function reqDetail_(raw) {
   const out = [];
   for (let j = i + 1; j < raw.length; j++) {
     const v = String(raw[j] || '').trim(); if (!v) continue;
-    if (LAB.test(N(v))) { const nx = String(raw[j + 1] || '').trim(); if (nx && !LAB.test(N(nx))) { out.push(N(v) === '세부내용' ? v + ':\n' + nx : v + ': ' + nx); j++; } continue; }
+    if (LAB.test(N(v))) { const nx = String(raw[j + 1] || '').trim(); if (nx && !LAB.test(N(nx))) { out.push(N(v) === '세부내용' ? '세부내용:\n' + nx : N(v) + ': ' + nx); j++; } continue; }
     out.push(v);
   }
   return out.join('\n').slice(0, 3000);
@@ -457,6 +458,16 @@ function docsSync_(pid) {
     R.forEach(r => { if (r.pid !== pid || r.detail) return; const m = d.reqs.find(x => x.rid === r.rid); if (m && m.detail) { r.detail = m.detail; nr++; } });
     if (ni) writeAll_('평가', I); if (nr) writeAll_('요구', R);
     return { ok: true, data: { items: ni, reqs: nr, note: d.note } };
+  });
+}
+function autoSync_() {
+  const C = CacheService.getScriptCache(), I = rows_('평가'), R = rows_('요구');
+  rows_('제안').forEach(p => {
+    if (!p.notice || Number(p.stage) >= 5) return;
+    const need = I.some(r => r.pid === p.id && !r.desc) || R.some(r => r.pid === p.id && !r.detail);
+    if (!need || C.get('synced:' + p.id) || !C.get('docs12:' + String(p.notice).toUpperCase())) return;
+    C.put('synced:' + p.id, '1', 21600);   // 6시간에 한 번만 시도
+    docsSync_(p.id);
   });
 }
 /* ── 참고자료 '지금 찾기': Claude 예약 작업을 바로 한 번 돌린다(API 트리거). 열쇠는 관리자가 앱 설정에서 넣고 스크립트 속성에만 둔다 */
