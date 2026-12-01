@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제안실</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="제안실">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a24" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180-v1.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192-v1.png">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<style>
+/* ═══ app-kit.css — 모바일 웹앱 공통 (화면 채우기 · 로딩 · 스와이프 · 시트) ═══
+   색은 :root 의 토큰만 바꿔서 앱마다 맞춘다. --solid 는 탭바/하단 띠 색이며 html 배경과 같아야 한다. */
+:root{
+  --bg:#f3f5f8; --solid:#ffffff; --ink:#12151c; --muted:#6b7280; --line:rgba(18,21,28,.10);
+  --accent:#3b6cf6; --danger:#e5484d;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#10141b; --solid:#171c25; --ink:#f2f4f8; --muted:#9aa3b2; --line:rgba(255,255,255,.12); color-scheme:dark; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+/* ── 1. 화면 채우기 (위아래 공백 제거) ──
+   · html 배경 = 하단 띠 색(--solid): 아이폰이 그리지 않는 맨 아래 칸이 탭바와 이어져 보인다.
+   · 문서는 스크롤하지 않고(#sc 만 스크롤) 탭바는 fixed 가 아닌 flex 맨 아래 칸에 둔다.
+   · --app-h 는 app-kit.js 의 fixViewport() 가 실제 화면 높이로 넣어 준다. */
+html{height:100%;background:var(--solid);overflow:hidden}
+body{margin:0;height:var(--app-h,100%);overflow:hidden;display:flex;flex-direction:column;
+  background:var(--bg);color:var(--ink);overscroll-behavior:none;-webkit-text-size-adjust:100%;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+.ak-top{flex:none;display:flex;align-items:center;gap:8px;background:var(--bg);
+  padding:calc(8px + var(--sat)) max(16px,var(--sar)) 8px max(16px,var(--sal))}
+.ak-top h1{flex:1;margin:0;font-size:20px;font-weight:800}
+#sc{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  padding:4px max(16px,var(--sar)) 20px max(16px,var(--sal))}
+.ak-tabs{flex:none;display:flex;background:var(--solid);border-top:1px solid var(--line);
+  padding:6px max(8px,var(--sar)) max(6px,calc(var(--sab) - 14px)) max(8px,var(--sal))}
+.ak-tabs button{flex:1;border:0;background:none;font:inherit;font-size:11px;font-weight:600;color:var(--muted);
+  padding:6px 0;display:grid;gap:2px;justify-items:center;cursor:pointer}
+.ak-tabs button .i{font-size:20px;line-height:1}
+.ak-tabs button.on{color:var(--accent)}
+/* 아이폰은 16px 보다 작은 입력칸을 누르면 화면을 확대한다 */
+input,select,textarea{font-size:16px}
+/* 키보드가 올라와 있는 동안 아래 여백 (AppKit.keyboardSafe) */
+body.kb #sc{padding-bottom:50vh}
+button{touch-action:manipulation}
+
+/* ── 2. 로딩 ── */
+/* 2-1 첫 화면: JS 가 뜨기 전부터 보이는 아이콘 + 문구 */
+.ak-boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);text-align:center;transition:opacity .25s}
+.ak-boot.out{opacity:0;pointer-events:none}
+.ak-boot img{width:84px;height:84px;border-radius:20px;animation:ak-breathe 1.6s ease-in-out infinite}
+.ak-boot p{margin:14px 0 0;color:var(--muted);font-size:14px}
+@keyframes ak-breathe{50%{transform:scale(.94);opacity:.75}}
+/* 2-2 누른 동작 처리 중: 위쪽 진행 막대 + 알약 + 누른 버튼 스피너 */
+.ak-bar{position:fixed;left:0;right:0;top:0;height:3px;z-index:60;pointer-events:none;opacity:0;transition:opacity .2s;overflow:hidden;
+  background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.ak-bar.on{opacity:1}
+.ak-bar::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-40%;border-radius:3px;background:var(--accent);animation:ak-bar 1.1s ease-in-out infinite}
+@keyframes ak-bar{to{left:100%}}
+.ak-pill,.ak-toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));z-index:61;transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:600;
+  padding:9px 16px;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.ak-pill{display:flex;align-items:center;gap:8px}
+.ak-pill.on,.ak-toast.on{opacity:1;transform:translate(-50%,0)}
+.ak-pill.top{top:calc(14px + var(--sat));bottom:auto}
+.ak-pill .e{display:inline-block;animation:ak-hop .5s ease-in-out infinite alternate}
+@keyframes ak-hop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-4px) rotate(6deg)}}
+.ak-pill .d i{display:inline-block;width:4px;height:4px;margin-left:3px;border-radius:50%;background:currentColor;animation:ak-dot 1.2s infinite}
+.ak-pill .d i:nth-child(2){animation-delay:.2s}.ak-pill .d i:nth-child(3){animation-delay:.4s}
+@keyframes ak-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.is-busy{position:relative;pointer-events:none;opacity:.6}
+.is-busy::after{content:"";position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:ak-spin .7s linear infinite}
+/* 2-3 배경 새로고침: 새로고침 아이콘만 돈다 */
+.ak-icon-btn{border:0;background:none;color:inherit;font-size:20px;width:40px;height:40px;border-radius:50%;cursor:pointer;display:inline-grid;place-items:center;padding:0}
+/* 아이콘만 정확히 가운데 축으로 돈다 (버튼째 돌리면 꿀렁거림) */
+.ak-icon-btn svg{display:block;transform-origin:50% 50%;will-change:transform}
+.ak-spin{animation:ak-spin .8s linear infinite}
+@keyframes ak-spin{to{transform:rotate(360deg)}}
+
+/* ── 3. 스와이프 ── */
+.ak-in-l{animation:ak-in-l .22s ease-out}.ak-in-r{animation:ak-in-r .22s ease-out}
+@keyframes ak-in-l{from{transform:translateX(28px);opacity:0}}
+@keyframes ak-in-r{from{transform:translateX(-28px);opacity:0}}
+.ak-hscroll{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}
+.ak-hscroll::-webkit-scrollbar{display:none}
+
+/* ── 4. 바텀시트 (끌어서 열고 닫기) ── */
+.ak-scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s}
+.ak-scrim.on{opacity:1;pointer-events:auto}
+.ak-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:88%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+  background:var(--solid);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  padding:0 max(18px,var(--sar)) calc(18px + var(--sab)) max(18px,var(--sal))}
+.ak-sheet.on{transform:translateY(0)}
+.ak-sheet.dragging{transition:none}
+/* 시트 아래로 같은 색을 이어 붙여 아이폰 하단 틈을 가린다 */
+.ak-sheet::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:200px;background:var(--solid)}
+.ak-grab{flex:none;padding:8px 0 12px;touch-action:none;cursor:grab}
+.ak-grab::before{content:"";display:block;width:40px;height:5px;border-radius:9px;margin:0 auto;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.ak-sheet .body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+@media (prefers-reduced-motion:reduce){
+  .ak-bar::before,.ak-pill .e,.ak-pill .d i,.is-busy::after,.ak-spin,.ak-boot img{animation-duration:2.5s}
+  .ak-in-l,.ak-in-r{animation:none}.ak-sheet,.ak-scrim{transition:none}
+}
+
+/* ── 5. 상태·오류·예시 표시 ── */
+/* 숫자는 자릿수가 흔들리지 않게 */
+.num{font-variant-numeric:tabular-nums}
+/* 갱신 상태: <span class="ak-status"><i class="ak-dot live"></i>14:32 갱신</span> */
+.ak-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.ak-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.ak-dot.live{background:#22c55e;animation:ak-pulse 1.8s infinite}
+.ak-dot.off{background:var(--danger)}
+@keyframes ak-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 6px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+/* 예시 데이터로 보는 중 */
+.ak-demo{flex:none;background:var(--ink);color:var(--bg);text-align:center;font-size:12.5px;padding:calc(6px + var(--sat)) 6px 6px}
+.ak-demo:not([hidden]) + .ak-top{padding-top:8px}
+/* 앱 오류 */
+.ak-err{flex:none;background:var(--danger);color:#fff;font-size:12.5px;line-height:1.4;padding:calc(6px + var(--sat)) 12px 6px;overflow-wrap:anywhere}
+/* 빈 화면·불러오기 실패 */
+.ak-empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;padding:36px 16px}
+/* 설명 글은 가운데 정렬 + 낱말 중간에서 끊지 않기(한글 기본값은 글자 단위로 끊긴다) + 줄 길이 고르게.
+   칸보다 긴 낱말(주소·코드)만 그 안에서 끊는다. 손으로 <br>을 넣어 맞추지 않는다 */
+.ak-center,.note,.ak-empty,.ak-demo{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+.ak-center,.note{text-align:center}
+.ak-empty button{margin-top:12px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-weight:600;border-radius:10px;padding:8px 16px}
+/* 선 아이콘: <svg class="ak-ic" viewBox="0 0 24 24"><path …/></svg> — 글자색을 따라간다 */
+.ak-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.ak-dot.live{animation:none}}
+/* ── 이 앱의 색: 파스텔 '하늘' (올포오션에서 사용자가 고른 A안) ── */
+:root{ --accent:#4f93c9; --on-accent:#fff; --bg:#f3f8fc; --top-bg:#d6e9f7; --top-ink:#1f4d70; --chip:#e9f2fa; --title:#2c6ea3;
+  --p-go:#dcf3e4; --p-go-ink:#1f7a43; --p-warn:#fdf0d5; --p-warn-ink:#8a5a00; --p-stop:#fde2e1; --p-stop-ink:#b42318;
+  --p-blue:#e1edfb; --p-blue-ink:#1f5fa8; --p-violet:#ece6fb; --p-violet-ink:#5b3fb0; --soft:#f4f7fa; }
+@media (prefers-color-scheme:dark){ :root{ --accent:#7fb6e0; --on-accent:#0d2436; --bg:#0f1a24; --solid:#162430; --top-bg:#1c3347; --top-ink:#cfe5f6;
+  --chip:#1d3040; --title:#8cc2ea; --soft:#1b2b38;
+  --p-go:#193a28; --p-go-ink:#8fd9aa; --p-warn:#3a2f16; --p-warn-ink:#f1c76f; --p-stop:#3d1f22; --p-stop-ink:#ff9b94;
+  --p-blue:#1b3250; --p-blue-ink:#9cc6f2; --p-violet:#2c2548; --p-violet-ink:#c3b3f5; } }
+html{background:var(--solid)}
+.ak-top{background:var(--top-bg);color:var(--top-ink);padding-bottom:10px}
+.ak-top h1{font-size:19px}
+.ak-top .ak-status{color:var(--top-ink);opacity:.8}
+/* 탭바: 선 아이콘 + 고른 탭은 연한 알약 (지방 출장에서 고른 C안) */
+.ak-tabs button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  padding:2px 14px;box-sizing:content-box;border-radius:15px;transition:background .2s}
+.ak-tabs button.on svg{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.ak-tabs button{font-size:10.5px}
+
+/* 공통 조각 */
+.sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
+.sec i{width:4px;height:15px;border-radius:2px;background:var(--accent)}
+.sec small{color:var(--muted);font-weight:600}
+.sec .r{margin-left:auto}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--chip);color:var(--top-ink)}
+.t-go{background:var(--p-go);color:var(--p-go-ink)}.t-warn{background:var(--p-warn);color:var(--p-warn-ink)}
+.t-stop{background:var(--p-stop);color:var(--p-stop-ink)}.t-blue{background:var(--p-blue);color:var(--p-blue-ink)}
+.t-violet{background:var(--p-violet);color:var(--p-violet-ink)}
+.dd{font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -16px 10px;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:7px 13px;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip b{font-weight:800;margin-left:3px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;border:0;border-radius:13px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:15px;font-weight:800;padding:11px;cursor:pointer}
+.btn.ghost{background:var(--solid);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:38px;font-size:13.5px;width:auto;padding:8px 14px}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.note{color:var(--muted);font-size:12.5px;line-height:1.55;margin:10px 4px}
+.box{background:var(--solid);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.clamp1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kw{word-break:keep-all;overflow-wrap:break-word}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent);background:none;color:var(--accent);font:inherit;font-weight:700;font-size:14px;border-radius:14px;padding:12px;cursor:pointer;margin:4px 0 12px}
+
+/* 고른 제안(평가·요구·제출·발표 탭 맨 위) */
+.pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;border-radius:14px;padding:10px 12px;margin:2px 0 12px;cursor:pointer}
+.pick .n{flex:1;min-width:0}
+.pick .n b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .n small{color:var(--muted);font-size:12px}
+.pick svg{flex:none;width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2}
+
+/* ── 첫 화면 A: 카드 목록 ── */
+.pc{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;cursor:pointer}
+.pc .tags{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+.pc .tags .r{margin-left:auto}
+.pc h3{margin:0;font-size:16px;line-height:1.35;color:var(--title);word-break:keep-all;overflow-wrap:break-word}
+.pc .org{color:var(--muted);font-size:13px;margin-top:3px}
+.grid3{display:grid;grid-template-columns:.8fr 1.35fr 1fr;gap:1px;background:var(--line);border-radius:11px;overflow:hidden;margin-top:10px}
+.grid3>div{background:var(--soft);padding:7px 8px;min-width:0}
+.grid3 small{display:block;color:var(--muted);font-size:11px}
+.grid3 b{display:block;font-size:13px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .prog{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+.pc .prog .bar{flex:1}
+.pc .late{color:var(--p-stop-ink);font-weight:800}
+
+/* 목록 줄 (끝난 제안·제안 고르기) */
+.lr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:12px 14px;cursor:pointer}
+.lr:first-child{border-top:0}
+.lr .n{flex:1;min-width:0}
+.lr .n b{display:block;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}
+.lr .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.lr .d{flex:none;text-align:right;font-size:12px;color:var(--muted)}
+.lr .d b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.lr .d b.hot{color:var(--p-stop-ink)}
+
+/* ── 평가항목 ── */
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.sum div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.sum b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.sum small{font-size:11px;color:var(--muted);font-weight:600}
+.ev{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--line);cursor:pointer}
+.ev:first-child{border-top:0}
+.ev .sc{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-content:center;text-align:center;background:var(--chip);color:var(--top-ink);line-height:1}
+.ev .sc b{font-size:16px;font-variant-numeric:tabular-nums}.ev .sc small{font-size:9.5px;font-weight:700}
+.ev .n{flex:1;min-width:0}
+.ev .n b{display:block;font-size:14.5px;word-break:keep-all;overflow-wrap:break-word;line-height:1.35}
+.ev .n small{color:var(--muted);font-size:12px}
+.ev.late{background:color-mix(in srgb,var(--p-stop) 55%,transparent)}
+.ev.late .sc{background:var(--p-stop);color:var(--p-stop-ink)}
+.ev.late .n b{color:var(--p-stop-ink)}
+.st{flex:none;border:0;font:inherit;font-size:12px;font-weight:800;border-radius:9px;padding:7px 9px;min-width:62px;cursor:pointer}
+.st0{background:var(--chip);color:var(--muted)}.st1{background:var(--p-blue);color:var(--p-blue-ink)}
+.st2{background:var(--p-violet);color:var(--p-violet-ink)}.st3{background:var(--p-go);color:var(--p-go-ink)}
+
+/* ── 요구사항 ── */
+.rq{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}
+.rq:first-child{border-top:0}
+.rq .id{flex:none;width:64px;font-size:12px;font-weight:800;color:var(--top-ink);font-variant-numeric:tabular-nums}
+.rq .n{flex:1;min-width:0;font-size:14px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}
+.rq .pg{flex:none;width:46px;text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rq .pg.none{color:var(--p-stop-ink);font-weight:700}
+
+/* ── 제출 체크리스트 ── */
+.ck{display:flex;align-items:center;gap:11px;padding:11px 12px;border-top:1px solid var(--line);cursor:pointer}
+.ck:first-child{border-top:0}
+.ck .bx{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);display:grid;place-items:center}
+.ck .bx svg{width:15px;height:15px;stroke:var(--on-accent);fill:none;stroke-width:3;opacity:0}
+.ck.done .bx{background:var(--accent);border-color:var(--accent)}
+.ck.done .bx svg{opacity:1}
+.ck .n{flex:1;min-width:0}
+.ck .n b{display:block;font-size:14.5px;font-weight:600;word-break:keep-all}
+.ck.done .n b{color:var(--muted);text-decoration:line-through}
+.ck .n small{color:var(--muted);font-size:12px}
+.ck .q{flex:none;font-size:12px;font-weight:800;color:var(--top-ink);background:var(--chip);border-radius:7px;padding:3px 7px}
+
+/* ── 발표 ── */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);border-radius:9px;padding:8px;cursor:pointer}
+.seg button.on{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.qa{background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:18px;min-height:240px;display:flex;flex-direction:column}
+.qa .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:700}
+.qa .q{font-size:18px;font-weight:800;line-height:1.45;margin:14px 0;word-break:keep-all;overflow-wrap:break-word}
+.qa .a{flex:1;font-size:15px;line-height:1.65;background:var(--soft);border-radius:13px;padding:12px 14px;word-break:keep-all;overflow-wrap:break-word;white-space:pre-wrap}
+.qa .a.hide{display:grid;place-items:center;color:var(--accent);font-weight:800;cursor:pointer;min-height:110px}
+.qnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;margin-top:10px}
+.qnav .btn.ghost svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2}
+.known.on{background:var(--p-go);color:var(--p-go-ink);border-color:transparent}
+.clock{background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:center}
+.clock .now{font-size:13px;color:var(--muted);font-weight:700}
+.clock .t{font-size:52px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin:4px 0}
+.clock .t.over{color:var(--p-stop-ink)}
+.clock .tot{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.clock .bar{margin:10px 0 0;height:8px}
+.clock .bar>i.over{background:var(--p-stop-ink)}
+.sl{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.sl:first-child{border-top:0}
+.sl .no{flex:none;width:24px;height:24px;border-radius:7px;background:var(--chip);color:var(--top-ink);font-size:12px;font-weight:800;display:grid;place-items:center}
+.sl.cur{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sl.cur .no{background:var(--accent);color:var(--on-accent)}
+.sl .n{flex:1;min-width:0}
+.sl .tm{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;width:104px}
+.sl .tm small{display:block;font-size:11.5px;color:var(--muted)}
+.plus{color:var(--p-stop-ink);font-weight:800}.minus{color:var(--p-blue-ink);font-weight:800}
+
+/* ── 시트 안 ── */
+.sh-h{margin:0 0 4px;font-size:18px;line-height:1.35;word-break:keep-all}
+.sh-sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.kv{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 12px;border-top:2px solid var(--accent)}
+.kv th{width:6.4em;text-align:left;font-weight:700;background:var(--soft);color:var(--muted);padding:8px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.kv td{padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 14px}
+.stage button{border:1px solid var(--line);background:var(--solid);color:var(--muted);font:inherit;font-size:11px;font-weight:700;border-radius:10px;padding:8px 0;cursor:pointer;word-break:keep-all;line-height:1.25}
+.stage button.past{background:var(--chip);color:var(--top-ink)}
+.stage button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.go4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.go4 button{border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;text-align:left;border-radius:13px;padding:10px 12px;cursor:pointer}
+.go4 small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.go4 b{font-size:16px;font-variant-numeric:tabular-nums}
+.rv{font-size:13px;border-top:1px solid var(--line);padding:9px 2px}
+.rv b{display:block;font-size:13.5px;word-break:keep-all}
+.rv small{color:var(--muted)}
+.fl{display:block;margin:0 0 10px}
+.fl span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
+.fl input,.fl select,.fl textarea{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px}
+.fl textarea{min-height:110px;resize:vertical;line-height:1.5}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.opts .chip{padding:9px 14px}
+
+/* ── 로그인 ── */
+#gate{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;overflow-y:auto;padding:calc(40px + var(--sat)) 24px 40px}
+#gate.on{display:block}
+#gate .in{max-width:380px;margin:0 auto;text-align:center}
+#gate img{width:76px;height:76px;border-radius:18px}
+#gate h2{margin:14px 0 6px;font-size:21px}
+#gate p{color:var(--muted);font-size:13.5px;line-height:1.55;word-break:keep-all;text-wrap:balance}
+#gate .fl{text-align:left}
+#gate .err{color:var(--p-stop-ink);font-size:13px;min-height:18px;margin:4px 0 8px}
+#gate .sw{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;font-size:14px;margin-top:14px;cursor:pointer}
+.diag{color:var(--muted);font-size:11px;line-height:1.5;margin-top:16px;text-align:center}
+.mem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
+.mem:first-child{border-top:0}
+.mem .av{flex:none;width:32px;height:32px;border-radius:50%;background:var(--chip);color:var(--top-ink);display:grid;place-items:center;font-size:12.5px;font-weight:800;white-space:nowrap;line-height:1;letter-spacing:-.06em}
+.mem .n{flex:1;min-width:0}.mem .n small{display:block;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="ak-boot"><div><img src="icon-180-v1.png" alt=""><p>불러오는 중…</p></div></div>
+
+<header class="ak-top">
+  <h1 id="ttl">제안실</h1>
+  <span class="ak-status"><i class="ak-dot" id="dot"></i><span id="st">불러오는 중…</span></span>
+  <button class="ak-icon-btn" id="refresh" type="button" aria-label="새로고침"><svg class="ak-ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="ak-icon-btn" data-goset type="button" aria-label="설정"><svg class="ak-ic" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+<main id="sc"></main>
+<nav class="ak-tabs" aria-label="메뉴">
+  <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>제안</button>
+  <button type="button" data-tab="eval"><svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9.5 3.5h5v2.5h-5zM9 16.5v-3M12 16.5v-6M15 16.5v-4"/></svg>평가</button>
+  <button type="button" data-tab="req"><svg viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8.5 5M11 6.5h9M4 12.5l1.5 1.5 3-3M11 12.5h9M11 18.5h9"/><circle cx="6" cy="18.5" r="1.2"/></svg>요구사항</button>
+  <button type="button" data-tab="sub"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8.5l9 5.5 9-5.5"/></svg>제출</button>
+  <button type="button" data-tab="pt"><svg viewBox="0 0 24 24"><path d="M3 4.5h18M4.5 4.5v10h15v-10M12 14.5v3.5M8.5 21l3.5-3 3.5 3"/></svg>발표</button>
+</nav>
+
+<div class="ak-sheet" id="sheet"><div class="ak-grab"></div><div class="body" id="sb"></div></div>
+<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden>
+
+<div id="gate"><div class="in" id="gin"></div></div>
+
+<script>
+/* ═══ app-kit.js — 모바일 웹앱 공통 동작 ═══
+   AppKit.fixViewport({gap})       화면 높이 보정 (아이폰 홈 화면 앱 위아래 공백 제거). 탭바가 화면 아래로 잘리면 {gap:false}
+   AppKit.bootDone()               첫 로딩 화면 걷기
+   AppKit.track(promise, opts)     진행 막대 + 알약 + 누른 버튼 스피너
+   AppKit.wrap(fn, skip)           API 함수를 감싸 "방금 누른 동작"만 자동으로 진행 표시
+   AppKit.spin(el, promise)        새로고침 아이콘 돌리기 (아이콘만 가운데 축으로, 멈출 땐 한 바퀴 마저 돌고 0도에서)
+   AppKit.keyboardSafe()           입력칸을 누르면 키보드에 가리지 않게 여백 + 가운데로
+   AppKit.toast(msg)               짧은 알림
+   AppKit.swipe(el, {onNext,onPrev})  좌우 스와이프 (탭·날짜 넘기기)
+   AppKit.tabs({...})              탭바 + 스와이프 + 넘김 애니메이션
+   AppKit.sheet(el)                바텀시트 열기/닫기 + 끌어내려 닫기
+   AppKit.autoUpdate(build)        version.txt 가 바뀌면 새 버전으로 다시 열기
+   AppKit.env()                    진단 문구 (버전·홈 화면 앱 여부·화면 크기)
+   AppKit.store('앱접두어')         localStorage 를 안전하게 (get/set/del)
+   AppKit.esc / num / krw / signed / kstDate / addDays / hhmm   글자·숫자·날짜
+   AppKit.poll(fn, ms, busy)       화면이 보일 때만 자동 새로고침 + 돌아오면 즉시
+   AppKit.editing(view)            입력 중인지 (배경 새로고침이 입력값을 지우지 않게)
+   AppKit.sequence()               늦게 온 예전 응답 버리기
+   AppKit.showErrors(build)        앱 오류를 화면에 표시
+   AppKit.sure(btn)                두 번 눌러야 지워지는 버튼
+   AppKit.copy(text) / buzz()      복사 · 진동
+   AppKit.toJpeg(file, maxSide)    사진 줄여서 올리기
+   AppKit.device()                 접속 기록용 기기·방식 */
+const AppKit = (() => {
+  const $ = s => typeof s === 'string' ? document.querySelector(s) : s;
+  const root = document.documentElement;
+  const standalone = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+
+  /* ── 1. 화면 높이 ──
+     아이폰 홈 화면 앱은 웹 화면(innerHeight)을 실제 화면보다 짧게 잡을 때가 있다.
+     그 차이(gap)만큼 문서 높이를 늘려 맨 아래 빈 띠를 없앤다. 가로 모드·브라우저에서는 보정하지 않는다. */
+  let gap = 0;
+  /* 주의(개찰알림 2026-11, iOS 홈 화면 앱·상태바 default): raw 가 상태바 높이만큼 잡혀 문서가 화면보다 길어지고
+     탭바가 화면 아래로 잘렸다. 그런 기기에서는 fixViewport({ gap:false }) 로 보정을 끈다(남는 띠는 html 배경=탭바 색이라 이어져 보인다). */
+  function fixViewport({ gap: useGap = true } = {}) {
+    const set = () => {
+      const portraitH = Math.max(screen.height, screen.width);
+      const raw = innerHeight < innerWidth ? 0 : portraitH - innerHeight;
+      gap = useGap && standalone() && raw > 0 && raw < 160 ? raw : 0;
+      root.style.setProperty('--app-h', (innerHeight + gap) + 'px');
+      root.classList.toggle('standalone', standalone());
+    };
+    set();
+    addEventListener('resize', set);
+    addEventListener('orientationchange', () => setTimeout(set, 300));
+  }
+
+  /* ── 2. 로딩 ── */
+  function bootDone() { const b = $('.ak-boot'); if (!b) return; b.classList.add('out'); setTimeout(() => b.remove(), 300); }
+
+  let tapAt = 0, tapEl = null, busyN = 0, pillTm = 0, busyLabel = '잠깐만요, 처리 중이에요', busyEmoji = '⏳';
+  ['pointerdown', 'change'].forEach(t => document.addEventListener(t, e => {
+    tapAt = Date.now();
+    if (t === 'pointerdown') tapEl = e.target.closest?.('button,label,.btn,[role=button]') || null;
+  }, true));
+  function busyUI(on, label) {
+    let bar = $('.ak-bar'), pill = $('.ak-pill');
+    if (on) {
+      if (!bar) { bar = document.createElement('div'); bar.className = 'ak-bar'; document.body.appendChild(bar); }
+      if (!pill) { pill = document.createElement('div'); pill.className = 'ak-pill'; pill.setAttribute('role', 'status'); document.body.appendChild(pill); }
+      pill.innerHTML = `<span class="e">${busyEmoji}</span><span></span><span class="d"><i></i><i></i><i></i></span>`;
+      pill.children[1].textContent = label || busyLabel;
+      pill.classList.toggle('top', !!$('.ak-sheet.on'));           // 시트가 열려 있으면 버튼을 가리지 않게 위로
+      requestAnimationFrame(() => bar.classList.add('on'));
+      clearTimeout(pillTm); pillTm = setTimeout(() => pill.classList.add('on'), 350);   // 금방 끝나면 알약은 안 띄움
+    } else {
+      clearTimeout(pillTm); bar?.classList.remove('on'); pill?.classList.remove('on');
+      document.querySelectorAll('.is-busy').forEach(x => x.classList.remove('is-busy'));
+    }
+  }
+  function track(p, { el, label } = {}) {
+    busyN++; const b = $(el) || tapEl; if (b && document.contains(b)) b.classList.add('is-busy'); busyUI(true, label);
+    const done = () => { if (--busyN <= 0) { busyN = 0; busyUI(false); } };
+    p.then(done, done); return p;
+  }
+  /* 사용자가 누른 지 1.5초 안에 시작된 요청만 표시한다. 배경 새로고침은 조용히. */
+  function wrap(fn, skip) {
+    return function (...a) {
+      const p = fn.apply(this, a);
+      if (Date.now() - tapAt > 1500 || (skip && skip(...a))) return p;
+      return track(p);
+    };
+  }
+  /* 버튼째 돌리면 축이 어긋나 꿀렁거리고, 응답이 오는 순간 멈추면 0도로 툭 튄다(개찰알림에서 지적).
+     → 안의 svg 만 돌리고, 끝나면 돌던 바퀴를 마저 돈 뒤(animationiteration) 멈춘다. 여러 요청이 겹쳐도 마지막이 끝날 때까지 돈다 */
+  function spin(el, p) {
+    el = $(el); if (!el) return p;
+    const ic = el.querySelector('svg') || el;
+    ic.dataset.spinN = (+ic.dataset.spinN || 0) + 1;
+    ic.classList.add('ak-spin');
+    const off = () => {
+      if (--ic.dataset.spinN > 0) return;
+      const stop = () => { if (+ic.dataset.spinN <= 0) ic.classList.remove('ak-spin'); };
+      ic.addEventListener('animationiteration', stop, { once: true });
+      setTimeout(stop, 2600);
+    };
+    p.then(off, off); return p;
+  }
+  /* 입력칸이 화면 아래쪽이면 키보드에 가려 누를 수 없었다(개찰알림 설정 탭) → 누르는 동안 아래 여백을 늘리고 그 칸을 가운데로 */
+  function keyboardSafe(view = '#sc') {
+    const sel = view + ' input,' + view + ' select,' + view + ' textarea';
+    document.addEventListener('focusin', e => {
+      if (!e.target.matches?.(sel)) return;
+      document.body.classList.add('kb');
+      setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    });
+    document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.(sel)) document.body.classList.remove('kb'); }, 200));
+  }
+  function setBusy({ label, emoji } = {}) { if (label) busyLabel = label; if (emoji) busyEmoji = emoji; }
+
+  let toastTm = 0;
+  function toast(msg, ms = 2400) {
+    let t = $('.ak-toast');
+    if (!t) { t = document.createElement('div'); t.className = 'ak-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    t.textContent = msg; requestAnimationFrame(() => t.classList.add('on'));
+    clearTimeout(toastTm); toastTm = setTimeout(() => t.classList.remove('on'), ms);
+  }
+
+  /* ── 3. 스와이프 ──
+     · 세로 스크롤과 헷갈리지 않게: 가로 이동이 세로의 1.5배 이상, 60px 이상, 0.7초 이내일 때만.
+     · 가로로 스크롤되는 영역·입력칸·지도·[data-noswipe] 안에서 시작하면 무시.
+     · 화면 왼쪽 끝 24px 에서 시작하면 무시 (사파리 뒤로 가기 동작과 겹침). */
+  function hScrollable(n, stop) {
+    for (; n && n !== stop && n.nodeType === 1; n = n.parentElement) {
+      if (n.matches('[data-noswipe],input,textarea,select,.ak-hscroll,.leaflet-container,canvas')) return true;
+      if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true;
+    }
+    return false;
+  }
+  function swipe(el, { onNext, onPrev, min = 60 } = {}) {
+    el = $(el); let x0 = null, y0 = 0, t0 = 0;
+    el.addEventListener('touchstart', e => {
+      x0 = null; if (e.touches.length !== 1) return;
+      const t = e.touches[0]; if (t.clientX < 24 || hScrollable(e.target, el)) return;
+      x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) < min || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 700) return;
+      (dx < 0 ? onNext : onPrev)?.();
+    }, { passive: true });
+    el.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
+  }
+  /* 탭바(.ak-tabs button[data-tab]) + 내용(render) + 스와이프를 한 번에 연결 */
+  function tabs({ bar = '.ak-tabs', view = '#sc', ids, start, render, remember = 'ak-tab' }) {
+    bar = $(bar); view = $(view);
+    let cur = start || ids[0];
+    try { const s = localStorage.getItem(remember); if (remember && ids.includes(s)) cur = s; } catch (e) {}
+    function go(id, dir) {
+      if (!ids.includes(id)) return;
+      if (dir == null) dir = Math.sign(ids.indexOf(id) - ids.indexOf(cur));
+      cur = id; try { remember && localStorage.setItem(remember, id); } catch (e) {}
+      bar?.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+      render(id); view.scrollTop = 0;
+      view.classList.remove('ak-in-l', 'ak-in-r');
+      if (dir) { void view.offsetWidth; view.classList.add(dir > 0 ? 'ak-in-l' : 'ak-in-r'); }
+    }
+    bar?.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
+    swipe(view, {
+      onNext: () => { const i = ids.indexOf(cur); if (i < ids.length - 1) go(ids[i + 1], 1); },
+      onPrev: () => { const i = ids.indexOf(cur); if (i > 0) go(ids[i - 1], -1); },
+    });
+    go(cur, 0);
+    /* 배경 새로고침용 다시 그리기: go() 는 scrollTop 을 0 으로 만든다 → 1분마다 목록이 맨 위로 튕겼다. redraw() 는 보던 위치를 지킨다 */
+    function redraw() { const top = view.scrollTop; render(cur); view.scrollTop = top; }
+    return { go, redraw, get current() { return cur; } };
+  }
+
+  /* ── 4. 바텀시트 ── 손잡이(.ak-grab)를 끌어내리거나 바깥을 누르면 닫힌다 */
+  function sheet(el) {
+    el = $(el);
+    let scrim = el.previousElementSibling?.classList.contains('ak-scrim') ? el.previousElementSibling : null;
+    if (!scrim) { scrim = document.createElement('div'); scrim.className = 'ak-scrim'; el.before(scrim); }
+    const open = () => { el.style.transform = ''; el.classList.add('on'); scrim.classList.add('on'); };
+    const close = () => { el.style.transform = ''; el.classList.remove('on'); scrim.classList.remove('on'); };
+    scrim.addEventListener('click', close);
+    const g = el.querySelector('.ak-grab');
+    if (g) {
+      let y0 = null, moved = 0, t0 = 0;
+      g.addEventListener('pointerdown', e => { y0 = e.clientY; t0 = Date.now(); moved = 0; el.classList.add('dragging'); g.setPointerCapture(e.pointerId); });
+      g.addEventListener('pointermove', e => { if (y0 == null) return; moved = Math.max(0, e.clientY - y0); el.style.transform = `translateY(${moved}px)`; });
+      const up = () => {
+        if (y0 == null) return; y0 = null; el.classList.remove('dragging');
+        const v = moved / Math.max(1, Date.now() - t0);
+        if (moved > el.offsetHeight * .3 || v > .5) close(); else el.style.transform = '';
+      };
+      g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    }
+    return { open, close, get isOpen() { return el.classList.contains('on'); } };
+  }
+
+  /* ── 5. 새 버전 자동 열기 ──
+     휴대폰이 예전 화면을 붙잡고 있을 때: version.txt 숫자가 이 페이지의 build 와 다르면 ?v=숫자 로 다시 연다.
+     같은 버전으로 두 번 되돌지 않게 sessionStorage 에 기록한다. */
+  function autoUpdate(build, url = 'version.txt') {
+    const chk = () => fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(v => {
+      v = (v || '').trim(); if (!/^[0-9]+$/.test(v) || v === String(build)) return;
+      try { if (sessionStorage.getItem('ak-up') === v) return; sessionStorage.setItem('ak-up', v); } catch (e) {}
+      location.replace(location.pathname + '?v=' + v + location.hash);
+    }).catch(() => {});
+    chk(); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+  }
+
+  /* ── 6. 진단 ── 화면 문제를 볼 때 설정 화면 맨 아래에 작게 보여 준다 */
+  function env(build) {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;top:env(safe-area-inset-top);height:env(safe-area-inset-bottom);visibility:hidden';
+    document.body.appendChild(p); const cs = getComputedStyle(p), st = cs.top, sb = cs.height; p.remove();
+    return `버전 ${build ?? '-'} · ${standalone() ? '홈 화면 앱' : '브라우저'} · 화면 ${screen.width}×${screen.height} · 웹뷰 ${innerWidth}×${innerHeight} · 안전영역 위 ${st} 아래 ${sb} · 보정 ${gap}px`;
+  }
+
+  /* ── 7. 저장·글자·숫자 ── */
+  /* 저장소: 앱마다 접두어를 붙이고(같은 github.io 주소를 여러 앱이 함께 쓴다), 막혀 있어도 앱이 죽지 않게 try 로 감싼다 */
+  function store(prefix) {
+    const k = n => prefix + '.' + n;
+    return {
+      get(n, d) { try { const v = localStorage.getItem(k(n)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set(n, v) { try { localStorage.setItem(k(n), JSON.stringify(v)); } catch (e) {} },
+      del(n) { try { localStorage.removeItem(k(n)); } catch (e) {} },
+    };
+  }
+  /* 서버·사용자 글자를 innerHTML 에 넣을 때는 반드시 esc() */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const num = n => Math.round(n).toLocaleString('ko-KR');
+  const krw = n => (n < 0 ? '−' : '') + num(Math.abs(n)) + '원';
+  const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
+  /* 날짜는 휴대폰 시간대와 상관없이 한국 시간 기준 YYYY-MM-DD */
+  const kstDate = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const hhmm = (d = new Date()) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+
+  /* ── 8. 자동 새로고침 ──
+     화면이 보일 때만 ms 마다 fn 을 부르고, 다른 앱에 갔다 돌아오면 바로 한 번 부른다.
+     ms 를 함수로 주면 매번 간격을 다시 정한다(예: 장중 15초, 마감 뒤 2분). busy() 가 참이면 건너뛴다. */
+  function poll(fn, ms, busy) {
+    let tm = 0;
+    const next = () => { clearTimeout(tm); if (!document.hidden) tm = setTimeout(tick, typeof ms === 'function' ? ms() : ms); };
+    const tick = async () => { if (!document.hidden && !(busy && busy())) { try { await fn(); } catch (e) {} } next(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(tm); else tick(); });
+    next();
+    return { now: tick, stop: () => clearTimeout(tm) };
+  }
+  /* 사용자가 입력 중이거나 저장 안 한 값이 있으면 참 → 배경 새로고침이 화면을 다시 그려 입력값을 지우지 않게 */
+  function editing(view = '#sc') {
+    const v = $(view); if (!v) return false; const a = document.activeElement;
+    if (a && v.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    return [...v.querySelectorAll('input,textarea')].some(i =>
+      i.type === 'checkbox' || i.type === 'radio' ? i.checked !== i.defaultChecked : i.type !== 'file' && i.value !== i.defaultValue);
+  }
+  /* 늦게 온 예전 응답 버리기:  const mine = seq.next();  …await…  if (!seq.is(mine)) return; */
+  function sequence() { let n = 0; return { next: () => ++n, is: v => v === n }; }
+
+  /* ── 9. 오류·확인 ── */
+  /* 앱 오류를 화면에 보여 준다(사용자가 캡처해서 알려 줄 수 있게). 다른 주소 스크립트의 'Script error.'(줄 번호 없음)는 무시 */
+  function showErrors(build) {
+    addEventListener('error', e => {
+      if (!e.lineno) return;
+      let b = $('.ak-err'); if (!b) { b = document.createElement('div'); b.className = 'ak-err'; document.body.prepend(b); }
+      b.textContent = `앱 오류: ${e.message || '알 수 없음'} (줄 ${e.lineno}${build ? ' · 버전 ' + build : ''})`;
+    });
+  }
+  /* 지우기처럼 되돌릴 수 없는 버튼: 처음 누르면 글자가 "정말 삭제"로 바뀌고, 한 번 더 눌러야 참 */
+  function sure(btn, label = '정말 삭제') {
+    if (btn.dataset.sure) return true;
+    // innerHTML 로 되돌린다: textContent 로 되돌리면 버튼 안 아이콘(svg)이 사라졌다. 문구는 동작에 맞게('해제할까요?', '뺄까요?')
+    const old = btn.innerHTML; btn.dataset.sure = '1'; btn.textContent = label;
+    setTimeout(() => { if (document.contains(btn)) { delete btn.dataset.sure; btn.innerHTML = old; } }, 3000);
+    return false;
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('복사했어요'); }
+    catch (e) { toast(text, 5000); }
+  }
+  const buzz = (ms = 12) => { try { navigator.vibrate?.(ms); } catch (e) {} };
+
+  /* ── 10. 사진 줄이기 ── 올리기 전에 긴 변 maxSide 로 줄인 JPEG(data URL). Apps Script·시트에 큰 사진을 그대로 보내지 않는다 */
+  async function toJpeg(file, maxSide = 1100, quality = .82) {
+    let img; try { img = await createImageBitmap(file); } catch (e) {
+      img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+    }
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight, s = Math.min(1, maxSide / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', quality);
+  }
+
+  /* ── 11. 접속 정보 ── 서버 접속 기록용: 어떤 기기에서 어떤 방식으로 열었는지 */
+  function device() {
+    const u = navigator.userAgent || ''; let dev = '기타';
+    if (/iPhone/.test(u)) dev = 'iPhone'; else if (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) dev = 'iPad';
+    else if (/Android/.test(u)) dev = 'Android'; else if (/Macintosh/.test(u)) dev = 'Mac'; else if (/Windows/.test(u)) dev = 'Windows';
+    const v = (u.match(/OS (\d+)[_.]/) || [])[1]; if (v && /iP/.test(dev)) dev += ' iOS ' + v;
+    let via = '브라우저';
+    try { if (new URLSearchParams(location.search).get('via') === 'widget') via = '위젯'; else if (standalone()) via = '홈화면 앱'; } catch (e) {}
+    return { dev, via };
+  }
+
+  return { fixViewport, bootDone, track, wrap, spin, keyboardSafe, setBusy, toast, swipe, tabs, sheet, autoUpdate, env, standalone,
+    store, esc, pad, num, krw, signed, kstDate, addDays, hhmm, poll, editing, sequence, showErrors, sure, copy, buzz, toJpeg, device };
+})();
+</script>
+<script>
+const BUILD = '1796136262';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
+AppKit.autoUpdate(BUILD);
+AppKit.showErrors(BUILD);
+AppKit.keyboardSafe();
+const LS = AppKit.store('proposal-room');
+const { esc } = AppKit;
+const $ = s => document.querySelector(s);
+/* 서버 주소는 코드에 넣지 않는다(공개 저장소). 설정 화면이나 한 번 누르는 설정 링크(#setup=주소)로 이 휴대폰에만 기억 */
+(() => { const m = location.hash.match(/^#setup=(.+)$/); if (m) { LS.set('srv', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search); } })();
+const S = {
+  srv: LS.get('srv', ''), demo: false, db: null, lastOk: null, cur: LS.get('cur', ''),
+  mineOnly: LS.get('mineOnly', false), reqF: 'all',
+  ptSeg: LS.get('ptSeg', 'qa'), qi: 0, order: null, reveal: false, onlyNew: false,
+};
+S.demo = !S.srv || location.hash === '#demo';
+
+/* ── 글·날짜 도우미 ── */
+const STAGES = ['공고 검토', '참여 결정', '작성', '제출', '발표', '결과'];
+const STAGE_T = ['', 't-blue', 't-violet', 't-warn', 't-go', ''];
+const ST = ['미착수', '작성 중', '검토', '완료'];
+const RESP = ['충족', '부분', '미대응'];
+const W = '일월화수목금토';
+const kToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const addD = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const dday = d => d ? Math.round((Date.parse(String(d).slice(0, 10)) - Date.parse(kToday())) / 864e5) : null;
+const ddTxt = n => n == null ? '-' : n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + (-n);
+const md = d => { if (!d) return '-'; const t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${W[t.getUTCDay()]})`; };
+const hm = d => (String(d).match(/T(\d\d:\d\d)/) || [])[1] || '';
+const eok = n => { n = +n || 0; if (n >= 1e8) return (Math.round(n / 1e7) / 10).toLocaleString('ko-KR') + '억'; if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만'; return n.toLocaleString('ko-KR') + '원'; };
+const brk = t => esc(t).replace(/(\S)\(/g, '$1\u200B(');   // 띄어쓰기 없는 괄호 앞에서 줄이 바뀌게
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const IC = {
+  down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  l: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+};
+
+/* ── 예시 데이터 (#demo) — 사업·사람·회사는 모두 지어낸 것 ── */
+function demoDB() {
+  const T = kToday(), at = (n, h = '10:00') => addD(T, n) + 'T' + h;
+  const members = [['m1', '김해온', '해양SI 1팀', 'admin'], ['m2', '이물결', '해양SI 1팀', 'member'], ['m3', '박수로', '해양SI 1팀', 'member'],
+    ['m4', '최등대', 'IE팀', 'member'], ['m5', '정파랑', '해양SI 1팀', 'member'], ['m6', '한모래', 'IE팀', 'member']].map(([id, name, team, role]) => ({ id, name, team, role }));
+  const P = [
+    ['p1', '2027년 해양공간 3차원 지도 고도화 사업', '국립해양조사원', 1840000000, at(6), addD(T, 11), 2],
+    ['p2', '스마트 항만 안전관제 플랫폼 구축(2차)', '해양수산부', 2950000000, at(13, '14:00'), addD(T, 19), 2],
+    ['p3', '연안 침식 모니터링 정보시스템 유지관리', '해양수산부', 420000000, at(2, '17:00'), addD(T, 8), 3],
+    ['p4', '해양 기상 관측망 통합 표출시스템 구축', '국립해양조사원', 1260000000, at(-4), addD(T, 1), 4],
+    ['p5', '해저지형 자료 통합 데이터베이스 구축', '국립해양조사원', 760000000, at(21), addD(T, 27), 1],
+    ['p6', '어항 시설물 공간정보(GIS) 정보화 사업', '해양수산부', 538000000, at(25), addD(T, 31), 0],
+    ['p7', '항로표지 위치정보 서비스 개선', '해양수산부', 310000000, at(-40), addD(T, -33), 5, '수주'],
+  ].map(([id, name, org, budget, due, pt, stage, result = '']) => ({ id, name, org, budget, due, pt, stage, result, pm: 'm1' }));
+  const items = [];
+  const EV = [['사업 이해도', 5, 'm1', 3], ['추진 전략', 10, 'm1', 2], ['시스템 아키텍처', 10, 'm3', 1], ['기능 요구사항 대응', 15, 'm2', 1],
+    ['데이터 구축·품질 방안', 10, 'm5', 0], ['보안 대책', 5, 'm4', 2], ['품질 보증', 5, 'm6', 3], ['사업 관리(일정·위험)', 10, 'm1', 2],
+    ['투입 인력 구성', 10, 'm2', 0], ['교육·기술 이전', 5, 'm6', 1], ['유지관리·하자보수', 5, 'm4', 3], ['발표 및 질의응답', 10, 'm1', 0]];
+  P.forEach((p, k) => EV.forEach(([name, score, who, st], i) => items.push({ id: p.id + 'e' + i, pid: p.id, name, score, who,
+    st: p.stage >= 3 ? 3 : p.stage < 2 ? 0 : k === 1 ? Math.max(0, st - 1) : st })));
+  const R = [['SFR', '3차원 지형 모델 생성 기능', 12], ['SFR', '해안선 변화 비교 조회', 14], ['SFR', '수심 자료 시계열 표출', 15], ['SFR', '관측 자료 실시간 연계', 17],
+    ['SFR', '사용자 권한별 메뉴 관리', 18], ['SFR', '통계 보고서 자동 작성', ''], ['PER', '동시 사용자 300명 응답 3초 이내', 31], ['SIR', '해양조사 통합 시스템 연계', 33],
+    ['SIR', '국가공간정보 플랫폼 지도 서비스 연계', ''], ['DAR', '기존 수심 자료 이관·정제', 36], ['DAR', '메타데이터 표준(ISO 19115) 적용', ''], ['SER', '개인정보 암호화·접근 기록', 41],
+    ['SER', '보안 취약점 점검 및 조치', 42], ['QUR', '웹 접근성 품질인증 획득', 45], ['COR', '공개 소프트웨어 우선 적용', 47], ['PMR', '착수·중간·완료 보고', 52],
+    ['PMR', '위험·이슈 관리', ''], ['PSR', '사용자·관리자 교육', 55], ['PSR', '하자보수 1년', 56]];
+  const reqs = [];
+  ['p1', 'p2', 'p3'].forEach((pid, k) => { const cnt = {}; R.forEach(([kind, name, page], i) => { cnt[kind] = (cnt[kind] || 0) + 1;
+    reqs.push({ id: pid + 'r' + i, pid, rid: kind + '-' + String(cnt[kind]).padStart(3, '0'), kind, name,
+      resp: page === '' ? (i % 3 ? '' : '부분') : (k === 1 && i > 9 ? '' : '충족'), page: k === 1 && i > 9 ? '' : String(page) }); }); });
+  const checks = [];
+  P.forEach(p => DEFAULT_CHECKS.forEach(([grp, name, qty], i) => {
+    const done = p.stage >= 4 || (p.stage === 3 && i < 11) || (p.stage === 2 && p.id === 'p1' && [0, 1, 2, 5, 6].includes(i));
+    checks.push({ id: p.id + 'c' + i, pid: p.id, grp, name, qty, who: ['m2', 'm5', 'm6', 'm4'][i % 4], done, by: done ? '이물결' : '', at: done ? addD(T, -1) : '' });
+  }));
+  const qas = [], QA = [
+    ['3차원 지도 갱신 주기는 어떻게 보장하나요?', '연 2회 정기 갱신과 수시 갱신(대규모 공사·재해 발생 시)을 함께 운영합니다.\n변경 탐지는 위성 영상 비교로 자동화해 갱신 대상을 미리 뽑습니다.'],
+    ['기존 시스템과 자료가 겹치면 어떻게 정리하나요?', '자료별 원천 기관을 정하고, 겹치는 자료는 최신·정확도 순으로 대표 자료를 지정합니다.\n이관 전 정제 규칙표를 발주기관과 함께 확정합니다.'],
+    ['투입 인력이 바뀌면 어떻게 되나요?', '교체 시 같은 등급 이상, 2주 이상 인수인계를 원칙으로 하고 사전에 승인을 받습니다.'],
+    ['공개 소프트웨어 적용 범위는?', 'DBMS·지도 서버·웹 서버 모두 공개 소프트웨어로 구성하고, 기술 지원 계약을 함께 맺습니다.'],
+    ['보안 취약점 점검은 누가 언제 하나요?', '개발 완료 직후 1차, 오픈 전 2차로 외부 전문기관이 점검하고 조치 결과를 보고드립니다.'],
+    ['일정이 늦어질 위험 요인은?', '연계 기관 협의 지연이 가장 큽니다. 착수 1개월 안에 연계 협의를 끝내도록 일정에 넣었습니다.'],
+    ['유사 사업 경험이 있나요?', '최근 5년간 해양 공간정보 구축 사업 7건을 수행했고, 그중 3건이 3차원 지형 모델 관련입니다.'],
+  ];
+  ['p1', 'p4'].forEach(pid => QA.forEach(([q, a], i) => qas.push({ id: pid + 'q' + i, pid, q, a })));
+  const slides = [];
+  const SL = [['표지·인사', 30], ['사업 이해', 120], ['추진 전략', 150], ['시스템 구성', 180], ['데이터 구축', 150], ['보안·품질', 90], ['사업 관리', 90], ['투입 인력', 60], ['마무리', 30]];
+  ['p1', 'p4'].forEach(pid => SL.forEach(([title, sec], i) => slides.push({ id: pid + 's' + i, pid, no: i + 1, title, sec,
+    last: pid === 'p4' ? [34, 141, 162, 175, 171, 88, 96, 55, 41][i] : '' })));
+  const rivals = [
+    { org: '국립해양조사원', year: 2026, name: '연안 3차원 지형 정보 구축', winner: '바다공간정보(주)', n: 4, rank: 2 },
+    { org: '국립해양조사원', year: 2025, name: '해양 지도 서비스 기능 개선', winner: '우리 회사', n: 3, rank: 1 },
+    { org: '국립해양조사원', year: 2025, name: '수심 자료 관리체계 구축', winner: '한빛해양기술(주)', n: 5, rank: 3 },
+    { org: '해양수산부', year: 2026, name: '항만 시설 디지털 관리 시범', winner: '가람지아이에스(주)', n: 6, rank: 2 },
+    { org: '해양수산부', year: 2025, name: '연안 관리 정보시스템 고도화', winner: '우리 회사', n: 2, rank: 1 },
+  ];
+  return { me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals };
+}
+/* 사업마다 복사하는 기본 제출 목록 [묶음, 이름, 부수] */
+const DEFAULT_CHECKS = [
+  ['서류', '입찰참가신청서', ''], ['서류', '사업자등록증 사본', ''], ['서류', '법인 등기사항증명서', ''], ['서류', '수행 실적증명서', ''],
+  ['서류', '참여 인력 경력증명서·자격증 사본', ''], ['서류', '보안서약서(대표·참여 인력)', ''], ['서류', '청렴계약 이행서약서', ''],
+  ['제본·부수', '기술제안서 원본', '1부'], ['제본·부수', '기술제안서 사본', '9부'], ['제본·부수', '요약 제안서', '10부'], ['제본·부수', '발표 자료 출력본', '10부'],
+  ['매체', '제안서 CD(PDF·한글 원본)', '2장'], ['매체', 'CD 라벨·파일 열림 확인', ''],
+  ['봉인', '가격제안서 별도 봉투 봉인', ''], ['봉인', '기술제안서 상자 봉인·간인', ''], ['봉인', '제출 서류 목록표 동봉', ''],
+];
+
+/* ── 서버 호출 ── 예시 모드는 같은 동작을 이 휴대폰 안의 예시 자료에 그대로 한다(화면 전체가 움직이게) */
+const DB = () => S.db;
+const TABLES = ['proposals', 'items', 'reqs', 'checks', 'qas', 'slides'];
+function applyLocal(action, p) {
+  const db = DB();
+  if (action === 'put') { const t = db[p.table], i = t.findIndex(r => r.id === p.row.id); if (i < 0) t.push(p.row); else t[i] = { ...t[i], ...p.row }; }
+  if (action === 'bulk') p.rows.forEach(row => applyLocal('put', { table: p.table, row }));
+  if (action === 'del') { db[p.table] = db[p.table].filter(r => r.id !== p.id);
+    if (p.table === 'proposals') TABLES.slice(1).forEach(t => { db[t] = db[t].filter(r => r.pid !== p.id); }); }
+}
+let api = async (action, payload = {}) => {
+  if (S.demo) {
+    await new Promise(r => setTimeout(r, action === 'load' ? 300 : 350));
+    if (action === 'load') return S.db && S.db.__demo ? S.db : Object.assign(demoDB(), { __demo: 1 });
+    if (action === 'approve') { const d = DB(), m = d.pending.find(x => x.id === payload.id); d.pending = d.pending.filter(x => x.id !== payload.id); if (payload.ok && m) d.members.push({ ...m, role: 'member' }); return {}; }
+    if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
+    return {};
+  }
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch(S.srv, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, auth: LS.get('auth', null), meta: AppKit.device(), ...payload }) });
+    if (!r.ok) throw new Error(`서버가 응답하지 않아요 (${r.status})`);
+    const j = await r.json();
+    if (!j.ok) { if (j.code === 'auth') { LS.del('auth'); showGate(j.message || '다시 로그인해 주세요'); } throw Object.assign(new Error(j.message || '처리하지 못했어요'), { code: j.code }); }
+    return j.data;
+  } catch (e) { if (e.name === 'AbortError') throw new Error('서버 응답이 너무 늦어요. 잠시 후 다시 해 주세요'); throw e; }
+  finally { clearTimeout(tm); }
+};
+api = AppKit.wrap(api, a => a === 'load' || a === 'put');   // 체크·상태 바꾸기는 화면이 먼저 바뀌므로 진행 표시 없이
+
+/* 저장: 화면을 먼저 바꾸고(applyLocal) 서버에 보낸다. 실패하면 알리고 다시 불러온다 */
+async function save(action, payload, msg) {
+  applyLocal(action, payload); draw();
+  try { await api(action, payload); if (msg) AppKit.toast(msg); LS.set('db', S.db); }
+  catch (e) { AppKit.toast(errText(e)); refresh(); }
+}
+const errText = e => /Failed to fetch|Load failed|NetworkError/.test(e.message) ? '서버에 연결하지 못했어요. 잠시 후 다시 해 주세요.' : e.message;
+
+/* ── 불러오기 ── 지난 자료를 먼저 보여 주고 새로 받아 바꾼다 */
+const seq = AppKit.sequence();
+async function refresh() {
+  if (!S.demo && !LS.get('auth', null)) return;
+  const mine = seq.next();
+  try {
+    const d = await AppKit.spin('#refresh', api('load'));
+    if (!seq.is(mine)) return;
+    S.lastOk = new Date();
+    $('#dot').className = 'ak-dot live'; $('#st').textContent = S.demo ? '예시 자료' : AppKit.hhmm(S.lastOk) + ' 갱신';
+    const sig = JSON.stringify(d); if (sig === S.sig) return; S.sig = sig;
+    S.db = d; if (!S.demo) LS.set('db', d);
+    if (!sheet.isOpen && !AppKit.editing()) tabs.redraw();
+  } catch (e) {
+    $('#dot').className = 'ak-dot off';
+    $('#st').textContent = S.lastOk ? AppKit.hhmm(S.lastOk) + ' 이후 연결 안 됨' : '연결 안 됨';
+    if (!S.db) $('#sc').innerHTML = `<div class="ak-empty">자료를 불러오지 못했어요<br><button type="button" data-retry>다시 시도</button></div>`;
+    AppKit.toast(errText(e));
+  }
+}
+
+/* ── 계산 ── */
+const active = () => (DB()?.proposals || []).filter(p => p.stage < 5).sort((a, b) => keyDate(a).localeCompare(keyDate(b)));
+const keyDate = p => (p.stage >= 4 ? p.pt : p.due) || '9999';
+const curP = () => { const l = DB()?.proposals || []; return l.find(p => p.id === S.cur) || active().find(p => p.stage === 2) || active()[0] || l[0]; };
+const of = (t, pid) => (DB()?.[t] || []).filter(r => r.pid === pid);
+const nameOf = id => DB()?.members.find(m => m.id === id)?.name || '';
+/* 늦은 항목: 배점 10점 이상인데 마감이 가까운데도 덜 된 것 (미착수 D-10, 작성 중 D-5, 검토 D-2 부터 빨강) */
+function late(it, p) { if (it.st >= 3 || it.score < 10 || p.stage >= 3) return false; const d = dday(p.due); return (it.st === 0 && d <= 10) || (it.st === 1 && d <= 5) || (it.st === 2 && d <= 2); }
+function stats(p) {
+  const it = of('items', p.id), rq = of('reqs', p.id), ck = of('checks', p.id);
+  const pts = it.reduce((a, x) => a + (+x.score || 0), 0), done = it.filter(x => x.st === 3);
+  return { it: it.length, itDone: done.length, pct: pts ? Math.round(done.reduce((a, x) => a + (+x.score || 0), 0) / pts * 100) : 0,
+    late: it.filter(x => late(x, p)).length, rq: rq.length, rqOk: rq.filter(x => x.resp && x.page).length, ck: ck.length, ckDone: ck.filter(x => x.done).length };
+}
+const focusDay = p => p.stage >= 4 ? dday(p.pt) : dday(p.due);
+const focusLbl = p => p.stage >= 4 ? '발표' : '제출';
+
+/* ── 첫 화면 ── */
+function homeHTML() {
+  const list = active(), done = (DB()?.proposals || []).filter(p => p.stage >= 5);
+  let h = homeA(list);
+  if (!list.length) h += '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
+  h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
+  if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
+    ${done.map(p => `<button class="lr" type="button" data-open="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${eok(p.budget)}</small></span>
+    <span class="d"><span class="tag ${p.result === '수주' ? 't-go' : p.result ? 't-stop' : ''}">${esc(p.result || '결과 대기')}</span></span></button>`).join('')}</details>`;
+  return h;
+}
+function homeA(list) {
+  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small></div>` + list.map(p => {
+    const s = stats(p), d = focusDay(p);
+    return `<button class="pc" type="button" data-open="${p.id}">
+      <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
+        <span class="r tag dd ${d <= 3 ? 't-stop' : ''}">${focusLbl(p)} ${ddTxt(d)}</span></div>
+      <h3>${brk(p.name)}</h3><div class="org">${esc(p.org)}</div>
+      <div class="grid3"><div><small>예산</small><b>${eok(p.budget)}</b></div><div><small>제출 마감</small><b>${md(p.due)} ${hm(p.due)}</b></div><div><small>발표</small><b>${md(p.pt)}</b></div></div>
+      <div class="prog"><span>평가항목</span><span class="bar"><i style="width:${s.pct}%"></i></span><span class="num">${s.itDone}/${s.it} 완료</span></div></button>`;
+  }).join('');
+}
+/* ── 제안 고르기 줄 (평가·요구·제출·발표 맨 위) ── */
+function pickHTML(p) {
+  if (!p) return '';
+  const d = focusDay(p);
+  return `<button class="pick" type="button" data-pick><span class="n"><b>${esc(p.name)}</b><small>${esc(p.org)} · ${focusLbl(p)} ${ddTxt(d)} · ${STAGES[p.stage]}</small></span>${IC.down}</button>`;
+}
+const noP = () => '<div class="ak-empty">먼저 제안 탭에서 제안을 만들어 주세요</div>';
+
+/* ── 평가항목 ── */
+function evalHTML() {
+  const p = curP(); if (!p) return noP();
+  const me = DB().me.id, all = of('items', p.id), s = stats(p);
+  const list = (S.mineOnly ? all.filter(x => x.who === me) : all).slice().sort((a, b) => (late(b, p) - late(a, p)) || (b.score - a.score));
+  return pickHTML(p) + `<div class="sum"><div><b>${s.pct}%</b><small>배점 기준</small></div><div><b>${s.itDone}/${s.it}</b><small>완료</small></div>
+    <div><b style="color:${s.late ? 'var(--p-stop-ink)' : 'inherit'}">${s.late}</b><small>늦음</small></div><div><b>${all.filter(x => x.who === me && x.st < 3).length}</b><small>내 할 일</small></div></div>
+    <div class="chips"><button class="chip ${S.mineOnly ? '' : 'on'}" data-mine="0" type="button">전체 <b>${all.length}</b></button><button class="chip ${S.mineOnly ? 'on' : ''}" data-mine="1" type="button">내 담당만 <b>${all.filter(x => x.who === me).length}</b></button></div>
+    <div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"><span class="sc"><b>${it.score}</b><small>점</small></span>
+      <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
+      <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
+    <button class="add" type="button" data-newitem>＋ 평가항목 추가</button>
+    <p class="note">상태 칸을 누르면 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
+}
+
+/* ── 요구사항 대응표 ── */
+function reqHTML() {
+  const p = curP(); if (!p) return noP();
+  const all = of('reqs', p.id), f = S.reqF;
+  const noResp = all.filter(r => !r.resp || r.resp === '미대응'), noPage = all.filter(r => !r.page);
+  const list = f === 'resp' ? noResp : f === 'page' ? noPage : all;
+  const ok = all.filter(r => r.resp && r.resp !== '미대응' && r.page).length;
+  return pickHTML(p) + `<div class="box" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
+      <span>대응 끝 (대응 + 쪽 번호)</span><span class="num">${ok} / ${all.length}</span></div><div class="bar"><i style="width:${all.length ? ok / all.length * 100 : 0}%"></i></div></div>
+    <div class="chips"><button class="chip ${f === 'all' ? 'on' : ''}" data-reqf="all" type="button">전체 <b>${all.length}</b></button>
+      ${noResp.length || f === 'resp' ? `<button class="chip ${f === 'resp' ? 'on' : ''}" data-reqf="resp" type="button">대응 안 함 <b>${noResp.length}</b></button>` : ''}
+      ${noPage.length || f === 'page' ? `<button class="chip ${f === 'page' ? 'on' : ''}" data-reqf="page" type="button">쪽 번호 없음 <b>${noPage.length}</b></button>` : ''}</div>
+    <div class="box">${list.map(r => `<div class="rq" data-req="${r.id}"><span class="id">${esc(r.rid)}</span><span class="n">${brk(r.name)}</span>
+      <span class="tag ${r.resp === '충족' ? 't-go' : r.resp === '부분' ? 't-warn' : r.resp ? 't-stop' : ''}">${esc(r.resp || '미정')}</span>
+      <span class="pg ${r.page ? '' : 'none'}">${r.page ? esc(r.page) + '쪽' : '쪽 —'}</span></div>`).join('') || '<div class="ak-empty">' + (all.length ? '해당하는 요구사항이 없어요' : 'RFP 분석에서 만든 추적표(엑셀)를 가져오세요') + '</div>'}</div>
+    <div class="row2"><button class="btn ghost" type="button" data-import>엑셀 가져오기</button><button class="btn ghost" type="button" data-newreq>직접 추가</button></div>
+    <p class="note">엑셀은 'RFP 분석'에서 만든 요구사항 추적표를 그대로 쓰면 돼요. 요구사항 ID가 같으면 이름만 고치고 대응·쪽 번호는 지켜요.</p>`;
+}
+
+/* ── 제출 체크리스트 ── */
+function subHTML() {
+  const p = curP(); if (!p) return noP();
+  const all = of('checks', p.id), grps = [...new Set(all.map(c => c.grp))], done = all.filter(c => c.done).length;
+  return pickHTML(p) + `<div class="box" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
+      <span>제출 마감 ${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))}</span><span class="num">${done} / ${all.length}</span></div><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div></div>` +
+    grps.map(g => { const l = all.filter(c => c.grp === g); return `<div class="sec"><i></i>${esc(g)} <small>${l.filter(c => c.done).length}/${l.length}</small></div><div class="box">` +
+      l.map(c => `<div class="ck ${c.done ? 'done' : ''}" data-ck="${c.id}"><span class="bx">${IC.ok}</span><span class="n"><b>${brk(c.name)}</b>
+        <small>${c.done ? `${esc(c.by)} 확인 · ${md(c.at)}` : '담당 ' + esc(nameOf(c.who) || '없음')}</small></span>${c.qty ? `<span class="q">${esc(c.qty)}</span>` : ''}</div>`).join('') + '</div>'; }).join('') +
+    (all.length ? '' : `<div class="ak-empty">아직 목록이 없어요</div>`) +
+    `<div class="row2"><button class="btn ghost" type="button" data-newck>항목 추가</button><button class="btn ghost" type="button" data-copyck>${all.length ? '빠진 기본 항목 넣기' : '기본 목록 넣기'}</button></div>
+    <p class="note">칸을 누르면 체크돼요. 누가 언제 확인했는지 남아요. 길게 고치려면 항목 이름을 두 번 눌러요.</p>`;
+}
+
+/* ── 발표 연습 ── */
+const T = { pid: '', run: false, idx: 0, acc: [], t0: 0 };
+function ptHTML() {
+  const p = curP(); if (!p) return noP();
+  return pickHTML(p) + `<div class="seg"><button type="button" data-seg="qa" class="${S.ptSeg === 'qa' ? 'on' : ''}">예상 질문</button><button type="button" data-seg="tm" class="${S.ptSeg === 'tm' ? 'on' : ''}">발표 타이머</button></div>` +
+    (S.ptSeg === 'qa' ? qaHTML(p) : timerHTML(p));
+}
+const known = () => LS.get('known', {});   // '외웠어요'는 사람마다 다르므로 이 휴대폰에만 기억
+function qaList(p) {
+  const all = of('qas', p.id), k = known();
+  let ids = S.order && S.order.pid === p.id ? S.order.ids.filter(id => all.some(q => q.id === id)) : all.map(q => q.id);
+  all.forEach(q => { if (!ids.includes(q.id)) ids.push(q.id); });
+  if (S.onlyNew) ids = ids.filter(id => !k[id]);
+  return ids.map(id => all.find(q => q.id === id));
+}
+function qaHTML(p) {
+  const all = of('qas', p.id), k = known(), list = qaList(p), kn = all.filter(q => k[q.id]).length;
+  if (S.qi >= list.length) S.qi = Math.max(0, list.length - 1);
+  const q = list[S.qi];
+  return `<div class="chips"><button class="chip ${S.onlyNew ? '' : 'on'}" data-onlynew="0" type="button">전체 <b>${all.length}</b></button>
+      <button class="chip ${S.onlyNew ? 'on' : ''}" data-onlynew="1" type="button">못 외운 것 <b>${all.length - kn}</b></button>
+      <button class="chip" data-shuffle type="button">섞기</button></div>` +
+    (q ? `<div class="qa" data-noswipe><div class="top"><span>질문 ${S.qi + 1} / ${list.length}</span><span>외움 ${kn}/${all.length}</span></div>
+      <div class="q">Q. ${brk(q.q)}</div>
+      ${S.reveal ? `<div class="a">${esc(q.a || '(답을 아직 적지 않았어요)')}</div>` : `<div class="a hide" data-reveal>답 보기</div>`}</div>
+      <div class="qnav" data-noswipe><button class="btn ghost" type="button" data-qmove="-1" aria-label="앞 질문">${IC.l}</button>
+        <button class="btn ghost known ${k[q.id] ? 'on' : ''}" type="button" data-known="${q.id}">${k[q.id] ? '✓ 외웠어요' : '외웠어요'}</button>
+        <button class="btn ghost" type="button" data-qmove="1" aria-label="다음 질문">${IC.r}</button></div>
+      <div class="row2" style="margin-top:10px"><button class="btn ghost sm" type="button" data-editqa="${q.id}">이 질문 고치기</button><button class="btn ghost sm" type="button" data-newqa>질문 추가</button></div>`
+      : `<div class="ak-empty">${all.length ? '다 외웠어요! 전체를 눌러 다시 볼 수 있어요' : '예상 질문을 추가해 보세요'}</div><button class="add" type="button" data-newqa>＋ 질문 추가</button>`) +
+    `<p class="note">'외웠어요'는 이 휴대폰에만 기억해요. 팀원마다 따로 연습할 수 있어요.</p>`;
+}
+function tElapsed(i) { return (T.acc[i] || 0) + (T.run && i === T.idx ? (Date.now() - T.t0) / 1000 : 0); }
+function timerHTML(p) {
+  const sl = of('slides', p.id).sort((a, b) => a.no - b.no);
+  if (T.pid !== p.id) Object.assign(T, { pid: p.id, run: false, idx: 0, acc: [], t0: 0 });
+  const goal = sl.reduce((a, s) => a + (+s.sec || 0), 0), started = T.run || T.acc.length;
+  const last = sl.some(s => s.last !== '' && s.last != null);
+  return `<div class="clock" id="clk">${clockInner(sl, goal)}</div>
+    <div class="row2" style="margin:10px 0 4px"><button class="btn" type="button" data-trun>${T.run ? '잠깐 멈춤' : started ? '이어서' : '시작'}</button>
+      <button class="btn ghost" type="button" data-tnext ${started ? '' : 'disabled'}>${T.idx >= sl.length - 1 ? '끝내기' : '다음 장 ›'}</button></div>
+    ${started ? '<button class="btn ghost sm" type="button" data-treset style="margin:6px auto 0;display:flex">처음부터</button>' : ''}
+    <div class="sec"><i></i>장표별 시간 <small>목표 ${mmss(goal)}</small>${last ? '<small class="r">지난 연습과 비교</small>' : ''}</div>
+    <div class="box" id="slist">${slideRows(sl)}</div>
+    <button class="add" type="button" data-newslide>＋ 장표 추가</button>
+    <p class="note">'다음 장'을 누를 때마다 그 장에 쓴 시간이 기록돼요. 끝내면 장표별 결과가 저장되고, 목표보다 길면 빨강, 짧으면 파랑으로 보여요.</p>`;
+}
+function clockInner(sl, goal) {
+  const s = sl[T.idx], e = tElapsed(T.idx), tot = sl.reduce((a, _, i) => a + tElapsed(i), 0);
+  const over = s && e > s.sec, pct = s ? Math.min(100, e / (s.sec || 1) * 100) : 0;
+  return `<div class="now">${s ? `${s.no}. ${esc(s.title)} · 목표 ${mmss(s.sec)}` : '장표를 추가해 주세요'}</div>
+    <div class="t ${over ? 'over' : ''}">${mmss(e)}</div><div class="tot">전체 ${mmss(tot)} / 목표 ${mmss(goal)} (${tot > goal ? '+' : '−'}${mmss(Math.abs(goal - tot))})</div>
+    <div class="bar"><i class="${over ? 'over' : ''}" style="width:${pct}%"></i></div>`;
+}
+function slideRows(sl) {
+  return sl.map((s, i) => { const has = T.acc[i] != null || (T.run && i === T.idx), act = has ? tElapsed(i) : (s.last === '' || s.last == null ? null : +s.last), diff = act == null ? null : act - s.sec;
+    return `<div class="sl ${i === T.idx && (T.run || T.acc.length) ? 'cur' : ''}" data-slide="${s.id}"><span class="no">${s.no}</span><span class="n kw">${esc(s.title)}</span>
+      <span class="tm">${act == null ? mmss(s.sec) : `${mmss(act)} <span class="${diff > 5 ? 'plus' : diff < -5 ? 'minus' : ''}">${diff >= 0 ? '+' : '−'}${mmss(Math.abs(diff))}</span>`}<small>목표 ${mmss(s.sec)}${has ? '' : act != null ? ' · 지난번' : ''}</small></span></div>`; }).join('') || '<div class="ak-empty">장표가 없어요</div>';
+}
+setInterval(() => {
+  if (!T.run || tabs.current !== 'pt' || S.ptSeg !== 'tm') return;
+  const p = curP(), sl = of('slides', p.id).sort((a, b) => a.no - b.no), goal = sl.reduce((a, s) => a + (+s.sec || 0), 0);
+  const c = $('#clk'); if (c) c.innerHTML = clockInner(sl, goal);
+  const l = $('#slist'); if (l) l.innerHTML = slideRows(sl);
+}, 250);
+
+/* ── 설정 ── */
+function setHTML() {
+  const d = DB(), me = d?.me, admin = me?.role === 'admin';
+  let h = '';
+  if (S.demo) h += `<div class="box" style="padding:14px"><div class="sec" style="margin:0 0 8px"><i></i>먼저 서버를 연결해 주세요</div>
+    <p class="note" style="margin:0 0 10px">지금은 지어낸 예시 자료로 보여 드리고 있어요. 관리자가 보낸 초대 링크로 열면 바로 연결돼요.</p>
+    <label class="fl"><span>서버 주소</span><input id="srv" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.srv)}"></label>
+    <button class="btn" type="button" data-srv>연결하기</button></div>`;
+  if (me) h += `<div class="sec"><i></i>내 정보</div><div class="box"><div class="mem"><span class="av">${esc(me.name.slice(-2))}</span><span class="n">${esc(me.name)}<small>${esc(me.team || '')} · ${me.role === 'admin' ? '관리자' : '팀원'}</small></span>
+    ${S.demo ? '' : '<button class="btn ghost sm" type="button" data-logout>로그아웃</button>'}</div></div>`;
+  if (admin) {
+    h += `<div class="sec"><i></i>팀원 부르기</div><div class="row2"><button class="btn" type="button" data-invite>초대 링크 보내기</button><button class="btn ghost" type="button" data-invite="copy">초대 문구 복사</button></div>
+      <p class="note">링크를 연 사람이 이름·팀·숫자 6자리로 가입을 신청하면, 여기서 승인해야 쓸 수 있어요.</p>`;
+    if (d.pending?.length) h += `<div class="sec"><i style="background:var(--p-stop-ink)"></i>가입 승인 대기 <small>${d.pending.length}</small></div><div class="box">` +
+      d.pending.map(m => `<div class="mem"><span class="av">${esc(m.name.slice(-2))}</span><span class="n">${esc(m.name)}<small>${esc(m.team)} · ${md(m.at)} 신청</small></span>
+        <button class="btn sm" type="button" data-approve="${m.id}">승인</button><button class="btn ghost sm" type="button" data-reject="${m.id}">거절</button></div>`).join('') + '</div>';
+    h += `<div class="sec"><i></i>팀원 <small>${d.members.length}명</small></div><div class="box">` + d.members.map(m => `<div class="mem"><span class="av">${esc(m.name.slice(-2))}</span>
+      <span class="n">${esc(m.name)}<small>${esc(m.team)}</small></span>${m.id === me.id ? '<span class="tag">나</span>' : `<button class="chip ${m.role === 'admin' ? 'on' : ''}" type="button" data-role="${m.id}">${m.role === 'admin' ? '관리자' : '팀원'}</button>`}</div>`).join('') + '</div>';
+  }
+  return h + `<p class="diag">${AppKit.env(BUILD)}</p>`;
+}
+
+/* ── 화면 그리기 ── */
+const sheet = AppKit.sheet('#sheet');
+const tabs = AppKit.tabs({
+  ids: ['home', 'eval', 'req', 'sub', 'pt', 'set'], remember: 'proposal-room.tab',
+  render(id) {
+    const sc = $('#sc');
+    if (!S.db) { sc.innerHTML = ''; return; }
+    sc.innerHTML = { home: homeHTML, eval: evalHTML, req: reqHTML, sub: subHTML, pt: ptHTML, set: setHTML }[id]();
+  },
+});
+const draw = () => tabs.redraw();
+function openSheet(html) { $('#sb').innerHTML = html; $('#sb').scrollTop = 0; sheet.open(); }
+
+/* 제안 상세(첫 화면 카드를 누르면) */
+function detailSheet(id) {
+  const p = DB().proposals.find(x => x.id === id); if (!p) return;
+  S.cur = id; LS.set('cur', id);
+  const s = stats(p), rv = (DB().rivals || []).filter(r => r.org === p.org);
+  openSheet(`<h2 class="sh-h">${brk(p.name)}</h2><div class="sh-sub">${esc(p.org)}${p.result ? ` · <b>${esc(p.result)}</b>` : ''}</div>
+    <div class="stage">${STAGES.map((n, i) => `<button type="button" data-setstage="${i}" class="${i === p.stage ? 'on' : i < p.stage ? 'past' : ''}">${n}</button>`).join('')}</div>
+    <table class="kv"><tr><th>예산</th><td>${(+p.budget || 0).toLocaleString('ko-KR')}원 (${eok(p.budget)})</td></tr>
+      <tr><th>제출 마감</th><td>${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))}</td></tr><tr><th>발표</th><td>${md(p.pt)} · ${ddTxt(dday(p.pt))}</td></tr>
+      <tr><th>총괄</th><td>${esc(nameOf(p.pm) || '-')}</td></tr></table>
+    <div class="go4"><button type="button" data-goto="eval"><small>평가항목 (배점 기준)</small><b>${s.pct}%</b>${s.late ? ` <span class="tag t-stop">늦음 ${s.late}</span>` : ''}</button>
+      <button type="button" data-goto="req"><small>요구사항 대응</small><b>${s.rqOk}/${s.rq}</b></button>
+      <button type="button" data-goto="sub"><small>제출 준비</small><b>${s.ckDone}/${s.ck}</b></button>
+      <button type="button" data-goto="pt"><small>예상 질문</small><b>${of('qas', p.id).length}개</b></button></div>
+    ${p.stage >= 5 ? `<div class="opts">${['수주', '실주', '유찰'].map(r => `<button class="chip ${p.result === r ? 'on' : ''}" type="button" data-result="${r}">${r}</button>`).join('')}</div>` : ''}
+    <div class="sec" style="margin-top:4px"><i style="background:var(--p-violet-ink)"></i>같은 기관 지난 입찰 <small>미리 보기</small></div>
+    ${rv.length ? rv.map(r => `<div class="rv"><b>${r.year} · ${esc(r.name)}</b><small>낙찰 ${esc(r.winner)} · ${r.n}개사 참여 · 우리 ${r.rank}위</small></div>`).join('') : '<p class="note">아직 자료가 없어요</p>'}
+    <p class="note">경쟁사 수첩(개찰알림)과 연결하면 실제 자료로 바뀌어요.</p>
+    <div class="row2" style="margin-top:8px"><button class="btn ghost" type="button" data-editp="${p.id}">정보 고치기</button><button class="btn ghost" type="button" data-delp="${p.id}">제안 삭제</button></div>`);
+}
+function pFormSheet(p) {
+  const n = !p; p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '' };
+  openSheet(`<h2 class="sh-h">${n ? '새 제안' : '제안 정보 고치기'}</h2>
+    <label class="fl"><span>사업명</span><input id="f-name" value="${esc(p.name)}" placeholder="나라장터 공고의 사업명"></label>
+    <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
+    <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
+    <label class="fl"><span>사업 예산(원, 부가세 포함)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
+    <div class="row2"><label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label><label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label></div>
+    <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
+}
+function itemSheet(it) {
+  const n = !it, p = curP(); it = it || { id: uid(), pid: p.id, name: '', score: 5, who: DB().me.id, st: 0 };
+  openSheet(`<h2 class="sh-h">${n ? '평가항목 추가' : '평가항목'}</h2>
+    <label class="fl"><span>항목 이름</span><input id="f-iname" value="${esc(it.name)}"></label>
+    <div class="row2"><label class="fl"><span>배점</span><input id="f-score" inputmode="decimal" value="${esc(it.score)}"></label>
+      <label class="fl"><span>담당</span><select id="f-who">${DB().members.map(m => `<option value="${m.id}" ${m.id === it.who ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
+    <div class="opts">${ST.map((s, i) => `<button class="chip ${i === it.st ? 'on' : ''}" type="button" data-pickst="${i}">${s}</button>`).join('')}</div>
+    <button class="btn" type="button" data-saveitem="${it.id}" data-st="${it.st}">저장</button>
+    ${n ? '' : `<button class="btn ghost" type="button" data-delitem="${it.id}" style="margin-top:8px">항목 삭제</button>`}`);
+}
+function reqSheet(r) {
+  const n = !r, p = curP(); r = r || { id: uid(), pid: p.id, rid: '', kind: '', name: '', resp: '', page: '' };
+  openSheet(`<h2 class="sh-h">${n ? '요구사항 추가' : esc(r.rid)}</h2>${n ? '' : `<div class="sh-sub kw">${esc(r.name)}</div>`}
+    ${n ? `<div class="row2"><label class="fl"><span>요구사항 ID</span><input id="f-rid" placeholder="SFR-001"></label><label class="fl"><span>분류</span><input id="f-kind" placeholder="기능"></label></div>
+      <label class="fl"><span>요구사항 이름</span><input id="f-rname"></label>` : ''}
+    <div class="opts">${RESP.map(s => `<button class="chip ${s === r.resp ? 'on' : ''}" type="button" data-pickresp="${s}">${s}</button>`).join('')}</div>
+    <label class="fl"><span>제안서 쪽 번호</span><input id="f-page" inputmode="numeric" value="${esc(r.page)}" placeholder="예: 34 또는 34~36"></label>
+    <button class="btn" type="button" data-savereq="${r.id}" data-resp="${esc(r.resp)}">저장</button>
+    ${n ? '' : `<button class="btn ghost" type="button" data-delreq="${r.id}" style="margin-top:8px">삭제</button>`}`);
+}
+function ckSheet(c) {
+  const n = !c, p = curP(); c = c || { id: uid(), pid: p.id, grp: '서류', name: '', qty: '', who: DB().me.id, done: false, by: '', at: '' };
+  const grps = [...new Set([...DEFAULT_CHECKS.map(x => x[0]), ...of('checks', p.id).map(x => x.grp)])];
+  openSheet(`<h2 class="sh-h">${n ? '체크 항목 추가' : '체크 항목 고치기'}</h2>
+    <label class="fl"><span>이름</span><input id="f-cname" value="${esc(c.name)}"></label>
+    <div class="row2"><label class="fl"><span>묶음</span><select id="f-grp">${grps.map(g => `<option ${g === c.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+      <label class="fl"><span>부수</span><input id="f-qty" value="${esc(c.qty)}" placeholder="예: 10부"></label></div>
+    <label class="fl"><span>담당</span><select id="f-cwho">${DB().members.map(m => `<option value="${m.id}" ${m.id === c.who ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+    <button class="btn" type="button" data-saveck="${c.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delck="${c.id}" style="margin-top:8px">항목 삭제</button>`}`);
+}
+function qaSheet(q) {
+  const n = !q, p = curP(); q = q || { id: uid(), pid: p.id, q: '', a: '' };
+  openSheet(`<h2 class="sh-h">${n ? '예상 질문 추가' : '질문 고치기'}</h2>
+    <label class="fl"><span>질문</span><textarea id="f-q" style="min-height:70px">${esc(q.q)}</textarea></label>
+    <label class="fl"><span>답</span><textarea id="f-a">${esc(q.a)}</textarea></label>
+    <button class="btn" type="button" data-saveqa="${q.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delqa="${q.id}" style="margin-top:8px">질문 삭제</button>`}`);
+}
+function slideSheet(s) {
+  const p = curP(), sl = of('slides', p.id), n = !s;
+  s = s || { id: uid(), pid: p.id, no: sl.length + 1, title: '', sec: 60, last: '' };
+  openSheet(`<h2 class="sh-h">${n ? '장표 추가' : '장표 고치기'}</h2>
+    <label class="fl"><span>장표 이름</span><input id="f-stitle" value="${esc(s.title)}"></label>
+    <div class="row2"><label class="fl"><span>순서</span><input id="f-sno" inputmode="numeric" value="${s.no}"></label><label class="fl"><span>목표 시간 (분:초)</span><input id="f-ssec" value="${mmss(s.sec)}"></label></div>
+    <button class="btn" type="button" data-saveslide="${s.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delslide="${s.id}" style="margin-top:8px">장표 삭제</button>`}`);
+}
+function pickSheet() {
+  openSheet(`<h2 class="sh-h">제안 고르기</h2><div class="box">` + active().map(p => `<button class="lr" type="button" data-choose="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${STAGES[p.stage]}</small></span>
+    <span class="d"><b>${ddTxt(focusDay(p))}</b>${focusLbl(p)}</span></button>`).join('') + '</div>');
+}
+
+/* ── 엑셀 가져오기 (명함첩 contacts-import.js 방식: SheetJS 는 필요할 때만, 제목 줄 이름으로 칸 찾기) ── */
+let XLSXp;
+const loadXLSX = () => XLSXp ||= new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  sc.onload = () => res(window.XLSX); sc.onerror = () => { XLSXp = null; rej(new Error('엑셀 읽기 도구를 받지 못했어요. 인터넷 연결을 확인해 주세요')); }; document.head.appendChild(sc); });
+async function readReqs(file) {
+  const X = await loadXLSX(), wb = X.read(await file.arrayBuffer());
+  const norm = v => String(v ?? '').replace(/\s+/g, '');
+  for (const sn of wb.SheetNames) {
+    const rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' });
+    for (let h = 0; h < Math.min(rows.length, 20); h++) {
+      const head = rows[h].map(norm), find = re => head.findIndex(c => re.test(c));
+      const ci = find(/요구사항(ID|번호|고유번호)|^ID$|^고유번호$|^요구사항식별/i); if (ci < 0) continue;
+      const cn = head.findIndex((c, i) => i !== ci && /요구사항(명|명칭)|^명칭$|^요구사항$|제목/.test(c));
+      const ck = find(/분류|구분|유형/), cr = find(/대응|충족|반영/), cp = find(/쪽|페이지|위치|제안서/), out = [];
+      for (const r of rows.slice(h + 1)) {
+        const rid = String(r[ci] || '').trim(); if (!/^[A-Za-z]{2,5}-?\d+/.test(rid)) continue;
+        const resp = cr >= 0 ? String(r[cr]).trim() : '';
+        out.push({ rid, name: cn >= 0 ? String(r[cn]).trim() : '', kind: ck >= 0 ? String(r[ck]).trim() : rid.replace(/-?\d+$/, ''),
+          resp: /충족|^O$|^○$|예|대응/.test(resp) && !/미|부분/.test(resp) ? '충족' : /부분/.test(resp) ? '부분' : /미/.test(resp) ? '미대응' : '',
+          page: cp >= 0 ? String(r[cp]).replace(/쪽|p\.?/gi, '').trim() : '' });
+      }
+      if (out.length) return out;
+    }
+  }
+  throw new Error("'요구사항 ID' 칸이 있는 표를 찾지 못했어요. RFP 분석에서 만든 추적표가 맞는지 확인해 주세요");
+}
+let pendingImport = null;
+$('#xfile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    AppKit.toast('엑셀을 읽는 중이에요…');
+    const got = await readReqs(f), p = curP(), have = of('reqs', p.id), byId = Object.fromEntries(have.map(r => [r.rid, r]));
+    pendingImport = got.map(g => { const o = byId[g.rid]; return o ? { ...o, name: g.name || o.name, kind: g.kind || o.kind, resp: g.resp || o.resp, page: g.page || o.page } : { id: uid(), pid: p.id, ...g }; });
+    const nw = got.filter(g => !byId[g.rid]).length;
+    openSheet(`<h2 class="sh-h">요구사항 ${got.length}개를 읽었어요</h2><div class="sh-sub">새로 ${nw}개 · 이미 있는 것 ${got.length - nw}개(이름만 고치고 대응·쪽 번호는 지켜요)</div>
+      <div class="box">${got.slice(0, 8).map(r => `<div class="rq"><span class="id">${esc(r.rid)}</span><span class="n">${esc(r.name)}</span></div>`).join('')}${got.length > 8 ? `<div class="note">… 외 ${got.length - 8}개</div>` : ''}</div>
+      <button class="btn" type="button" data-doimport>가져오기</button>`);
+  } catch (er) { AppKit.toast(er.message || '엑셀을 읽지 못했어요'); }
+});
+
+/* ── 누르기 (data-* 한 곳에서) ── */
+const val = id => ($('#' + id)?.value || '').trim();
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-open],[data-item],[data-req],[data-ck],[data-slide],[data-reveal]'); if (!t) return;
+  const d = t.dataset, db = DB();
+  if (t.id === 'refresh') return refresh();
+  if (d.retry != null) return refresh();
+  if (d.goset != null) return tabs.go('set');
+  if (d.open) return detailSheet(d.open);
+  if (d.goto) { sheet.close(); return tabs.go(d.goto); }
+  if (d.pick != null) return pickSheet();
+  if (d.choose) { S.cur = d.choose; LS.set('cur', d.choose); S.qi = 0; S.reveal = false; sheet.close(); return draw(); }
+  if (d.newp != null) return pFormSheet();
+  if (d.editp) return pFormSheet(db.proposals.find(p => p.id === d.editp));
+  if (d.savep) {
+    const name = val('f-name'); if (!name) return AppKit.toast('사업명을 적어 주세요');
+    const old = db.proposals.find(p => p.id === d.savep) || { stage: 0, result: '', pm: db.me.id };
+    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt') };
+    sheet.close(); S.cur = row.id; LS.set('cur', row.id);
+    await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
+    if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });
+    return;
+  }
+  if (d.delp) { if (!AppKit.sure(t, '정말 삭제할까요? (평가·체크 모두)')) return; sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요'); }
+  if (d.setstage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.setstage } }, `${STAGES[+d.setstage]} 단계로 바꿨어요`); return detailSheet(p.id); }
+  if (d.result) { await save('put', { table: 'proposals', row: { id: S.cur, result: d.result } }, '결과를 적었어요'); return detailSheet(S.cur); }
+  // 평가항목
+  if (d.mine) { S.mineOnly = d.mine === '1'; LS.set('mineOnly', S.mineOnly); return draw(); }
+  if (d.cyc) { e.stopPropagation(); const it = db.items.find(x => x.id === d.cyc); return save('put', { table: 'items', row: { id: it.id, st: (it.st + 1) % 4 } }); }
+  if (d.item && !e.target.closest('[data-cyc]')) return itemSheet(db.items.find(x => x.id === d.item));
+  if (d.newitem != null) return itemSheet();
+  if (d.pickst) { t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); $('[data-saveitem]').dataset.st = d.pickst; return; }
+  if (d.saveitem) { const name = val('f-iname'); if (!name) return AppKit.toast('항목 이름을 적어 주세요');
+    const old = db.items.find(x => x.id === d.saveitem) || { pid: curP().id };
+    sheet.close(); return save('put', { table: 'items', row: { ...old, id: d.saveitem, name, score: +val('f-score') || 0, who: val('f-who'), st: +d.st } }, '저장했어요'); }
+  if (d.delitem) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'items', id: d.delitem }, '삭제했어요'); }
+  // 요구사항
+  if (d.reqf) { S.reqF = d.reqf; return draw(); }
+  if (d.req) return reqSheet(db.reqs.find(x => x.id === d.req));
+  if (d.newreq != null) return reqSheet();
+  if (d.pickresp) { const on = !t.classList.contains('on'); t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', on && c === t)); $('[data-savereq]').dataset.resp = on ? d.pickresp : ''; return; }
+  if (d.savereq) { const old = db.reqs.find(x => x.id === d.savereq);
+    const row = old ? { ...old, resp: t.dataset.resp, page: val('f-page') } : { id: d.savereq, pid: curP().id, rid: val('f-rid'), kind: val('f-kind'), name: val('f-rname'), resp: t.dataset.resp, page: val('f-page') };
+    if (!row.rid) return AppKit.toast('요구사항 ID를 적어 주세요'); sheet.close(); return save('put', { table: 'reqs', row }, '저장했어요'); }
+  if (d.delreq) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'reqs', id: d.delreq }, '삭제했어요'); }
+  if (d.import != null) return $('#xfile').click();
+  if (d.doimport != null) { const rows = pendingImport; pendingImport = null; sheet.close(); S.reqF = 'all'; return save('bulk', { table: 'reqs', rows }, `요구사항 ${rows.length}개를 가져왔어요`); }
+  // 제출 체크
+  if (d.ck) { const c = db.checks.find(x => x.id === d.ck);
+    if (e.detail === 2) return ckSheet(c);   // 두 번 누르면 고치기
+    AppKit.buzz(); return save('put', { table: 'checks', row: { id: c.id, done: !c.done, by: c.done ? '' : db.me.name, at: c.done ? '' : kToday() } }); }
+  if (d.newck != null) return ckSheet();
+  if (d.saveck) { const name = val('f-cname'); if (!name) return AppKit.toast('이름을 적어 주세요');
+    const old = db.checks.find(x => x.id === d.saveck) || { pid: curP().id, done: false, by: '', at: '' };
+    sheet.close(); return save('put', { table: 'checks', row: { ...old, id: d.saveck, name, grp: val('f-grp'), qty: val('f-qty'), who: val('f-cwho') } }, '저장했어요'); }
+  if (d.delck) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'checks', id: d.delck }, '삭제했어요'); }
+  if (d.copyck != null) { const p = curP(), have = new Set(of('checks', p.id).map(c => c.name));
+    const rows = DEFAULT_CHECKS.filter(c => !have.has(c[1])).map(([grp, nm, qty]) => ({ id: uid(), pid: p.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' }));
+    if (!rows.length) return AppKit.toast('기본 항목이 이미 다 있어요');
+    return save('bulk', { table: 'checks', rows }, `기본 항목 ${rows.length}개를 넣었어요`); }
+  // 발표
+  if (d.seg) { S.ptSeg = d.seg; LS.set('ptSeg', d.seg); return draw(); }
+  if (d.onlynew) { S.onlyNew = d.onlynew === '1'; S.qi = 0; S.reveal = false; return draw(); }
+  if (d.shuffle != null) { const ids = of('qas', curP().id).map(q => q.id); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    S.order = { pid: curP().id, ids }; S.qi = 0; S.reveal = false; AppKit.toast('질문 순서를 섞었어요'); return draw(); }
+  if (d.reveal != null) { S.reveal = true; return draw(); }
+  if (d.qmove) { const n = qaList(curP()).length; if (!n) return; S.qi = (S.qi + +d.qmove + n) % n; S.reveal = false; return draw(); }
+  if (d.known) { const k = known(); if (k[d.known]) delete k[d.known]; else k[d.known] = 1; LS.set('known', k); AppKit.buzz();
+    if (k[d.known] && S.onlyNew) S.reveal = false; return draw(); }
+  if (d.newqa != null) return qaSheet();
+  if (d.editqa) return qaSheet(db.qas.find(q => q.id === d.editqa));
+  if (d.saveqa) { const q = val('f-q'); if (!q) return AppKit.toast('질문을 적어 주세요'); sheet.close();
+    return save('put', { table: 'qas', row: { id: d.saveqa, pid: curP().id, q, a: val('f-a') } }, '저장했어요'); }
+  if (d.delqa) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'qas', id: d.delqa }, '삭제했어요'); }
+  if (d.trun != null) { if (T.run) { T.acc[T.idx] = tElapsed(T.idx); T.run = false; } else { T.run = true; T.t0 = Date.now(); T.acc[T.idx] = T.acc[T.idx] || 0; } return draw(); }
+  if (d.tnext != null) {
+    const sl = of('slides', curP().id).sort((a, b) => a.no - b.no);
+    T.acc[T.idx] = tElapsed(T.idx); T.t0 = Date.now();
+    if (T.idx < sl.length - 1) { T.idx++; T.acc[T.idx] = 0; AppKit.buzz(); return draw(); }
+    T.run = false; const rows = sl.map((s, i) => ({ id: s.id, last: Math.round(T.acc[i] || 0) }));
+    const tot = rows.reduce((a, r) => a + r.last, 0), goal = sl.reduce((a, s) => a + s.sec, 0);
+    Object.assign(T, { idx: 0, acc: [] });
+    return save('bulk', { table: 'slides', rows }, `연습 끝! 전체 ${mmss(tot)} (목표보다 ${tot > goal ? mmss(tot - goal) + ' 길어요' : mmss(goal - tot) + ' 짧아요'})`);
+  }
+  if (d.treset != null) { if (!AppKit.sure(t, '처음부터 할까요?')) return; Object.assign(T, { run: false, idx: 0, acc: [] }); return draw(); }
+  if (d.slide) return slideSheet(db.slides.find(s => s.id === d.slide));
+  if (d.newslide != null) return slideSheet();
+  if (d.saveslide) { const title = val('f-stitle'); if (!title) return AppKit.toast('장표 이름을 적어 주세요');
+    const m = val('f-ssec').match(/^(\d+)(?::(\d{1,2}))?$/); if (!m) return AppKit.toast('목표 시간은 2:30 처럼 적어 주세요');
+    const old = db.slides.find(s => s.id === d.saveslide) || { pid: curP().id, last: '' };
+    sheet.close(); return save('put', { table: 'slides', row: { ...old, id: d.saveslide, title, no: +val('f-sno') || 1, sec: m[2] != null ? +m[1] * 60 + +m[2] : +m[1] * 60 } }, '저장했어요'); }
+  if (d.delslide) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'slides', id: d.delslide }, '삭제했어요'); }
+  // 설정·관리자
+  if (d.srv != null) { const u = val('srv'); if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return AppKit.toast('주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요');
+    LS.set('srv', u); location.replace(location.pathname); return; }
+  if (d.logout != null) { if (!AppKit.sure(t, '로그아웃할까요?')) return; LS.del('auth'); LS.del('db'); location.replace(location.pathname); return; }
+  if (d.invite != null) return invite(d.invite === 'copy');
+  if (d.approve || d.reject) { const id = d.approve || d.reject; await api('approve', { id, ok: !!d.approve }); if (S.demo) draw(); else refresh(); return AppKit.toast(d.approve ? '승인했어요' : '거절했어요'); }
+  if (d.role) { const m = db.members.find(x => x.id === d.role), role = m.role === 'admin' ? 'member' : 'admin';
+    if (!AppKit.sure(t, role === 'admin' ? '관리자로?' : '팀원으로?')) return; await api('role', { id: m.id, role }); m.role = role; draw(); return AppKit.toast(`${m.name}님을 ${role === 'admin' ? '관리자' : '팀원'}로 바꿨어요`); }
+  if (d.gate) return gateAct(d.gate);
+});
+
+/* ── 초대·로그인 (올포오션 방식: 초대 링크 → 가입 신청 → 관리자 승인 → 숫자 6자리로 처음 한 번 로그인, 이 휴대폰에 기억) ── */
+function inviteText() {
+  const url = location.origin + location.pathname.replace(/index\.html$/, '') + '?join#setup=' + encodeURIComponent(S.srv);
+  return { url, text: `[제안실] 해양SI 1팀 제안 준비 앱 초대예요 (${DB()?.me?.name || ''})
+평가항목·요구사항·제출 체크·발표 연습을 함께 봐요.
+
+1) 아래 주소를 아이폰은 Safari, 안드로이드는 Chrome으로 열기
+2) 홈 화면에 추가 (아이폰: 공유 버튼 → 홈 화면에 추가)
+3) 홈 화면 아이콘으로 열고 이름·팀·숫자 6자리로 가입 신청
+4) 관리자가 승인하면 바로 써요
+
+${url}` };
+}
+async function invite(copyOnly) {
+  if (S.demo) return AppKit.toast('서버를 연결한 뒤에 초대할 수 있어요');
+  const { url, text } = inviteText();
+  if (!copyOnly && navigator.share) { try { await navigator.share({ title: '제안실 초대', text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); AppKit.toast('초대 문구를 복사했어요. 카톡에 붙여 넣으세요'); } catch (e) { prompt('아래 주소를 복사해 보내세요', url); }
+}
+const gate = $('#gate');
+function showGate(msg = '', mode) {
+  mode = mode || (new URLSearchParams(location.search).has('join') ? 'join' : 'login');
+  const join = mode === 'join';
+  $('#gin').innerHTML = `<img src="icon-180-v1.png" alt=""><h2>${join ? '제안실 가입 신청' : '제안실'}</h2>
+    <p>${join ? '이름과 팀, 숫자 6자리를 정해 주세요. 관리자가 승인하면 쓸 수 있어요.' : '처음 한 번만 넣으면 이 휴대폰에 기억돼요.'}</p>
+    <label class="fl"><span>이름</span><input id="gname" autocomplete="name" value="${esc(LS.get('gname', ''))}"></label>
+    ${join ? '<label class="fl"><span>팀</span><input id="gteam" placeholder="해양SI 1팀"></label>' : ''}
+    <label class="fl"><span>숫자 6자리</span><input id="gpin" type="password" inputmode="numeric" autocomplete="${join ? 'new-password' : 'current-password'}" maxlength="6"></label>
+    <div class="err" id="gerr">${esc(msg)}</div>
+    <button class="btn" type="button" data-gate="${join ? 'join' : 'login'}">${join ? '가입 신청' : '들어가기'}</button>
+    <button class="sw" type="button" data-gate="${join ? 'tologin' : 'tojoin'}">${join ? '이미 승인받았어요 → 로그인' : '처음이에요 → 가입 신청'}</button>`;
+  gate.classList.add('on'); AppKit.bootDone();
+}
+let gBusy = false, gLast = '';
+function pinAuto(e) {   // 6자리를 채우면 바로 로그인 — 아이폰 자동 채우기는 input 이 안 올 때가 있어 keyup·change·paste 도
+  if (e.target.id !== 'gpin') return;
+  const el = e.target, v = el.value.replace(/\D/g, '').slice(0, 6); if (v !== el.value) el.value = v;
+  if (v.length < 6) { gLast = ''; return; }
+  const b = gate.querySelector('[data-gate="login"]'); if (!b || gBusy || v === gLast || !val('gname')) return;
+  gLast = v; el.blur(); gateAct('login');
+}
+['input', 'keyup', 'change'].forEach(t => gate.addEventListener(t, pinAuto));
+gate.addEventListener('paste', e => setTimeout(() => pinAuto(e), 0));
+async function gateAct(kind) {
+  if (kind === 'tojoin' || kind === 'tologin') return showGate('', kind === 'tojoin' ? 'join' : 'login');
+  const name = val('gname'), pin = val('gpin'), err = $('#gerr'), b = gate.querySelector(`[data-gate="${kind}"]`);
+  if (!name) return (err.textContent = '이름을 적어 주세요');
+  if (!/^\d{6}$/.test(pin)) return (err.textContent = '숫자 6자리를 넣어 주세요');
+  gBusy = true; b.disabled = true; const old = b.textContent; b.textContent = '확인하고 있어요…'; err.textContent = '';
+  try {
+    if (kind === 'join') { const j = await api('join', { name, team: val('gteam'), pin }); LS.set('gname', name);
+      history.replaceState(null, '', location.pathname);
+      if (!j.first) { showGate('신청했어요. 관리자가 승인하면 로그인해 주세요.', 'login'); return; }
+      AppKit.toast('첫 가입이라 관리자가 됐어요'); }   // 맨 처음 가입한 사람은 바로 관리자 → 이어서 로그인
+    const r = await api('login', { name, pin }); LS.set('auth', r.auth); LS.set('gname', name);
+    gate.classList.remove('on'); await refresh();
+  } catch (e) { err.textContent = errText(e); $('#gpin').value = ''; $('#gpin').focus(); }
+  finally { gBusy = false; if (document.contains(b)) { b.disabled = false; b.textContent = old; } }
+}
+
+/* ── 시작 ── */
+AppKit.poll(refresh, 60000, () => sheet.isOpen || T.run);
+if (!S.demo) S.db = LS.get('db', null);
+if (!S.demo && !LS.get('auth', null)) showGate();
+else { if (S.db) { tabs.redraw(); AppKit.bootDone(); } refresh().finally(AppKit.bootDone); }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
