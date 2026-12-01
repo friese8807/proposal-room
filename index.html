@@ -185,6 +185,32 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .cok{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.cok b{width:100%;font-size:12.5px;color:var(--muted)}
 .cok .chip{padding:5px 11px;font-size:12.5px}.cok .add1{color:var(--accent);border-style:dashed}
 
+
+/* ── PC(넓은 화면, 1000px 이상) ── 아래 탭바 → 왼쪽 메뉴, 바텀시트 → 가운데 창(또는 오른쪽 패널), 카드는 여러 줄 */
+@media (min-width:1000px){
+  html{background:var(--bg)}
+  body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .ak-top{grid-column:1/3;padding:12px 28px;border-bottom:1px solid var(--line);background:var(--top-bg)}
+  .ak-top h1{font-size:21px}
+  .ak-tabs{grid-column:1;grid-row:2;flex-direction:column;gap:2px;border-top:0;border-right:1px solid var(--line);padding:14px 12px;overflow-y:auto}
+  .ak-tabs button{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;font-size:14.5px;letter-spacing:0;color:var(--ink);font-weight:600}
+  .ak-tabs button svg{width:22px;height:22px;padding:0;background:none!important}
+  .ak-tabs button:hover{background:var(--chip)}
+  .ak-tabs button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:800}
+  #sc{grid-column:2;grid-row:2;padding:20px 32px 40px}
+  #sc>*{max-width:1080px;margin-left:auto;margin-right:auto}
+  .pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-bottom:12px}.pcs .pc{margin:0}
+  .rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}.rvgrid .box{margin:0}.rvgrid{margin-bottom:12px}
+  .pc:hover,.lr:hover,.ev:hover,.rq:hover,.ck:hover,.rk:hover,.rf:hover,.pick:hover{background:color-mix(in srgb,var(--accent) 6%,var(--solid))}
+  .pc:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .chips{margin:2px 0 10px;padding:0;flex-wrap:wrap}
+  .ak-sheet{left:50%;right:auto;bottom:auto;top:50%;width:640px;max-width:calc(100vw - 80px);max-height:86vh;border-radius:20px;
+    transform:translate(-50%,calc(-50% + 30px));opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+  .ak-sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+  .ak-sheet::after,.ak-sheet .ak-grab{display:none}
+  .ak-sheet .body{padding-top:22px}
+}
+
 /* 공통 조각 */
 .sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
 .sec i{width:4px;height:15px;border-radius:2px;background:var(--accent)}
@@ -724,7 +750,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796148043';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796148376';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -965,7 +991,7 @@ function homeHTML() {
   return h;
 }
 function homeA(list) {
-  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small></div>` + list.map(p => {
+  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small></div><div class="pcs">` + list.map(p => {
     const s = stats(p), d = focusDay(p);
     return `<button class="pc" type="button" data-open="${p.id}">
       <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
@@ -973,7 +999,7 @@ function homeA(list) {
       <h3>${brk(p.name)}</h3><div class="org">${esc(p.org)}</div>
       <div class="grid3"><div><small>예산</small><b>${eok(p.budget)}</b></div><div><small>제출 마감</small><b>${md(p.due)} ${hm(p.due)}</b></div><div><small>발표</small><b>${md(p.pt)}</b></div></div>
       <div class="prog"><span>평가항목</span><span class="bar"><i style="width:${s.pct}%"></i></span><span class="num">${s.itDone}/${s.it} 완료</span></div></button>`;
-  }).join('');
+  }).join('') + '</div>';
 }
 /* ── 제안 고르기 줄 (평가·요구·제출·발표 맨 위) ── */
 function pickHTML(p) {
@@ -1111,9 +1137,9 @@ function themesHTML(st) {
 }
 function rivalCards(st) {
   if (!st?.rivals?.length) return '<p class="note">경쟁사 분석이 아직 없어요.</p>';
-  return st.rivals.map(r => `<div class="box rvc"><div class="h"><b>${esc(r.name)}</b><span class="tag ${THREAT_T[r.threat] || ''}">위협 ${esc(r.threat || '-')}</span></div>
+  return '<div class="rvgrid">' + st.rivals.map(r => `<div class="box rvc"><div class="h"><b>${esc(r.name)}</b><span class="tag ${THREAT_T[r.threat] || ''}">위협 ${esc(r.threat || '-')}</span></div>
     ${r.rec ? `<p class="rec">${esc(r.rec)}</p>` : ''}
-    <table class="kv"><tr><th>강점</th><td>${esc(r.strong || '-')}</td></tr><tr><th>약점</th><td>${esc(r.weak || '-')}</td></tr><tr><th class="us">우리 대응</th><td><b>${esc(r.counter || '-')}</b></td></tr></table></div>`).join('') +
+    <table class="kv"><tr><th>강점</th><td>${esc(r.strong || '-')}</td></tr><tr><th>약점</th><td>${esc(r.weak || '-')}</td></tr><tr><th class="us">우리 대응</th><td><b>${esc(r.counter || '-')}</b></td></tr></table></div>`).join('') + '</div>' +
     (st.price ? `<div class="box rfa"><div class="sec" style="margin:0 0 6px"><i style="background:var(--p-warn-ink)"></i>가격·투찰</div><p>${esc(st.price)}</p></div>` : '');
 }
 function fitsHTML(p, st) {
@@ -1281,6 +1307,8 @@ function setHTML() {
     <button class="btn" type="button" data-srv>연결하기</button></div>`;
   if (me) h += `<div class="sec"><i></i>내 정보</div><div class="box"><div class="mem"><span class="av">${esc(me.name.slice(-2))}</span><span class="n">${esc(me.name)}<small>${esc(me.team || '')} · ${me.role === 'admin' ? '관리자' : '팀원'}</small></span>
     ${S.demo ? '' : '<button class="btn ghost sm" type="button" data-logout>로그아웃</button>'}</div></div>`;
+  if (installEv) h += `<div class="sec"><i></i>이 컴퓨터에 앱으로 설치</div><button class="btn ghost" type="button" data-install>제안실 앱 설치하기</button>
+    <p class="note">설치하면 바탕화면·작업 표시줄에서 따로 창으로 열려요. 휴대폰과 같은 자료를 써요.</p>`;
   if (d) h += companyHTML();
   if (admin) {
     h += `<div class="sec"><i></i>팀원 부르기</div><div class="row2"><button class="btn" type="button" data-invite>초대 링크 보내기</button><button class="btn ghost" type="button" data-invite="copy">초대 문구 복사</button></div>
@@ -1318,6 +1346,15 @@ const tabs = AppKit.tabs({
   },
 });
 const draw = () => tabs.redraw();
+/* PC 크롬·엣지: '앱으로 설치'를 설정 화면 버튼으로 (브라우저가 설치 가능하다고 알려 줄 때만 보인다) */
+let installEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (tabs.current === 'set') draw(); });
+document.addEventListener('keydown', e => {   // PC: Esc 로 창 닫기, 발표 질문은 ←·→ 로 넘기기, 스페이스로 답 보기
+  if (e.key === 'Escape' && sheet.isOpen) return sheet.close();
+  if (sheet.isOpen || tabs.current !== 'pt' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const b = e.key === 'ArrowRight' ? $('[data-qmove="1"]') : e.key === 'ArrowLeft' ? $('[data-qmove="-1"]') : e.key === ' ' ? $('[data-reveal]') : null;
+  if (b) { e.preventDefault(); b.click(); }
+});
 function openSheet(html) { $('#sb').innerHTML = html; $('#sb').scrollTop = 0; sheet.open(); }
 
 /* 제안 상세(첫 화면 카드를 누르면) */
@@ -1656,6 +1693,7 @@ document.addEventListener('click', async e => {
   if (d.delp) { if (!AppKit.sure(t, '정말 삭제할까요? (평가·체크 모두)')) return; sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요'); }
   if (d.setstage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.setstage } }, `${STAGES[+d.setstage]} 단계로 바꿨어요`); return detailSheet(p.id); }
   if (d.result) { await save('put', { table: 'proposals', row: { id: S.cur, result: d.result } }, '결과를 적었어요'); return detailSheet(S.cur); }
+  if (d.install != null) { const ev = installEv; installEv = null; if (ev) { ev.prompt(); try { await ev.userChoice; } catch (er) {} } return draw(); }
   // 전략
   if (d.sseg) { S.sseg = d.sseg; LS.set('sseg', d.sseg); return draw(); }
   if (d.riskall != null) { S.riskAll = true; return draw(); }
