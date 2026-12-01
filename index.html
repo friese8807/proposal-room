@@ -300,7 +300,8 @@ html{background:var(--solid)}
 .go4 b{font-size:16px;font-variant-numeric:tabular-nums}
 .rv{font-size:13px;border-top:1px solid var(--line);padding:9px 2px}
 .rv b{display:block;font-size:13.5px;word-break:keep-all}
-.rv small{color:var(--muted)}
+.rv small{color:var(--muted);line-height:1.5}
+.rvtop{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .fl{display:block;margin:0 0 10px}
 .fl span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
 .fl input,.fl select,.fl textarea{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px}
@@ -652,7 +653,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796136262';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796137667';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -739,12 +740,14 @@ function demoDB() {
   const SL = [['표지·인사', 30], ['사업 이해', 120], ['추진 전략', 150], ['시스템 구성', 180], ['데이터 구축', 150], ['보안·품질', 90], ['사업 관리', 90], ['투입 인력', 60], ['마무리', 30]];
   ['p1', 'p4'].forEach(pid => SL.forEach(([title, sec], i) => slides.push({ id: pid + 's' + i, pid, no: i + 1, title, sec,
     last: pid === 'p4' ? [34, 141, 162, 175, 171, 88, 96, 55, 41][i] : '' })));
+  // 경쟁사 미리 보기 예시 (업체 이름도 지어낸 것). 실제는 개찰알림 전적에서 서버가 골라 준다
+  const RV = (dt, name, org, n, winner, us, rv) => ({ dt: addD(T, -dt), name, org, n, winner, wonUs: us === 1, us: us ? { rank: us, rate: 87.4 + us } : null, rivals: rv });
   const rivals = [
-    { org: '국립해양조사원', year: 2026, name: '연안 3차원 지형 정보 구축', winner: '바다공간정보(주)', n: 4, rank: 2 },
-    { org: '국립해양조사원', year: 2025, name: '해양 지도 서비스 기능 개선', winner: '우리 회사', n: 3, rank: 1 },
-    { org: '국립해양조사원', year: 2025, name: '수심 자료 관리체계 구축', winner: '한빛해양기술(주)', n: 5, rank: 3 },
-    { org: '해양수산부', year: 2026, name: '항만 시설 디지털 관리 시범', winner: '가람지아이에스(주)', n: 6, rank: 2 },
-    { org: '해양수산부', year: 2025, name: '연안 관리 정보시스템 고도화', winner: '우리 회사', n: 2, rank: 1 },
+    RV(40, '연안 3차원 지형 정보 구축', '국립해양조사원', 4, '바다공간정보(주)', 2, [{ name: '바다공간정보(주)', rank: 1 }]),
+    RV(120, '해양 지도 서비스 기능 개선', '국립해양조사원', 3, '우리 회사', 1, [{ name: '한빛해양기술(주)', rank: 2 }]),
+    RV(210, '수심 자료 관리체계 구축', '국립해양조사원', 5, '한빛해양기술(주)', 3, [{ name: '한빛해양기술(주)', rank: 1 }, { name: '바다공간정보(주)', rank: 2 }]),
+    RV(90, '항만 시설 디지털 관리 시범', '해양수산부', 6, '가람지아이에스(주)', 2, [{ name: '가람지아이에스(주)', rank: 1 }]),
+    RV(300, '연안 관리 정보시스템 고도화', '해양수산부', 2, '우리 회사', 1, []),
   ];
   return { me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals };
 }
@@ -772,6 +775,8 @@ let api = async (action, payload = {}) => {
     await new Promise(r => setTimeout(r, action === 'load' ? 300 : 350));
     if (action === 'load') return S.db && S.db.__demo ? S.db : Object.assign(demoDB(), { __demo: 1 });
     if (action === 'approve') { const d = DB(), m = d.pending.find(x => x.id === payload.id); d.pending = d.pending.filter(x => x.id !== payload.id); if (payload.ok && m) d.members.push({ ...m, role: 'member' }); return {}; }
+    if (action === 'rivals') { const p = DB().proposals.find(x => x.id === payload.pid), list = DB().rivals.filter(r => r.org === p?.org);
+      return { list, total: list.length, top: list.length ? [{ name: '한빛해양기술(주)', n: 2, won: 1 }, { name: '바다공간정보(주)', n: 2, won: 1 }] : [], note: list.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' }; }
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
   }
@@ -786,7 +791,7 @@ let api = async (action, payload = {}) => {
   } catch (e) { if (e.name === 'AbortError') throw new Error('서버 응답이 너무 늦어요. 잠시 후 다시 해 주세요'); throw e; }
   finally { clearTimeout(tm); }
 };
-api = AppKit.wrap(api, a => a === 'load' || a === 'put');   // 체크·상태 바꾸기는 화면이 먼저 바뀌므로 진행 표시 없이
+api = AppKit.wrap(api, a => a === 'load' || a === 'put' || a === 'rivals');   // 체크·상태 바꾸기는 화면이 먼저 바뀌므로 진행 표시 없이
 
 /* 저장: 화면을 먼저 바꾸고(applyLocal) 서버에 보낸다. 실패하면 알리고 다시 불러온다 */
 async function save(action, payload, msg) {
@@ -1017,7 +1022,7 @@ function openSheet(html) { $('#sb').innerHTML = html; $('#sb').scrollTop = 0; sh
 function detailSheet(id) {
   const p = DB().proposals.find(x => x.id === id); if (!p) return;
   S.cur = id; LS.set('cur', id);
-  const s = stats(p), rv = (DB().rivals || []).filter(r => r.org === p.org);
+  const s = stats(p);
   openSheet(`<h2 class="sh-h">${brk(p.name)}</h2><div class="sh-sub">${esc(p.org)}${p.result ? ` · <b>${esc(p.result)}</b>` : ''}</div>
     <div class="stage">${STAGES.map((n, i) => `<button type="button" data-setstage="${i}" class="${i === p.stage ? 'on' : i < p.stage ? 'past' : ''}">${n}</button>`).join('')}</div>
     <table class="kv"><tr><th>예산</th><td>${(+p.budget || 0).toLocaleString('ko-KR')}원 (${eok(p.budget)})</td></tr>
@@ -1028,10 +1033,29 @@ function detailSheet(id) {
       <button type="button" data-goto="sub"><small>제출 준비</small><b>${s.ckDone}/${s.ck}</b></button>
       <button type="button" data-goto="pt"><small>예상 질문</small><b>${of('qas', p.id).length}개</b></button></div>
     ${p.stage >= 5 ? `<div class="opts">${['수주', '실주', '유찰'].map(r => `<button class="chip ${p.result === r ? 'on' : ''}" type="button" data-result="${r}">${r}</button>`).join('')}</div>` : ''}
-    <div class="sec" style="margin-top:4px"><i style="background:var(--p-violet-ink)"></i>같은 기관 지난 입찰 <small>미리 보기</small></div>
-    ${rv.length ? rv.map(r => `<div class="rv"><b>${r.year} · ${esc(r.name)}</b><small>낙찰 ${esc(r.winner)} · ${r.n}개사 참여 · 우리 ${r.rank}위</small></div>`).join('') : '<p class="note">아직 자료가 없어요</p>'}
-    <p class="note">경쟁사 수첩(개찰알림)과 연결하면 실제 자료로 바뀌어요.</p>
+    <div class="sec" style="margin-top:4px"><i style="background:var(--p-violet-ink)"></i>경쟁사 미리 보기 <small>같은 기관·비슷한 사업</small></div>
+    <div id="rvbox"><p class="note">개찰알림 전적을 읽는 중이에요…</p></div>
     <div class="row2" style="margin-top:8px"><button class="btn ghost" type="button" data-editp="${p.id}">정보 고치기</button><button class="btn ghost" type="button" data-delp="${p.id}">제안 삭제</button></div>`);
+  loadRivals(p);
+}
+/* 경쟁사 미리 보기: 상세를 열 때마다 서버가 개찰알림 전적에서 골라 준다(30분 캐시). 늦게 온 응답은 버린다 */
+const rvSeq = AppKit.sequence(), rvMemo = {};
+async function loadRivals(p) {
+  const box = () => $('#rvbox'), mine = rvSeq.next(), key = p.id + '|' + p.name + '|' + p.org;
+  try {
+    const d = rvMemo[key] || (rvMemo[key] = await api('rivals', { pid: p.id }));
+    if (!rvSeq.is(mine) || !box()) return;
+    box().innerHTML = rivalsHTML(d);
+  } catch (e) { delete rvMemo[key]; if (rvSeq.is(mine) && box()) box().innerHTML = `<p class="note">${esc(errText(e))}</p>`; }
+}
+function rivalsHTML(d) {
+  if (!d.list?.length) return `<p class="note">${esc(d.note || '아직 자료가 없어요')}</p>`;
+  const top = d.top?.length ? `<div class="rvtop">${d.top.map(t => `<span class="tag t-violet">${esc(t.name.replace(/\(주\)|주식회사/g, '').trim())} ${t.n}번${t.won ? ` · 1위 ${t.won}` : ''}</span>`).join('')}</div>` : '';
+  return (top ? '<p class="note" style="margin:0 0 6px">비슷한 입찰에서 자주 만난 업체</p>' + top : '') + d.list.map(r => {
+    const us = r.us ? (r.wonUs ? '<span style="color:var(--p-go-ink);font-weight:800">우리 1위</span>' : `우리 ${r.us.rank || '-'}위`) : '우리 안 들어감';
+    const rv = (r.rivals || []).map(x => `${esc(x.name.replace(/\(주\)|주식회사/g, '').trim())} ${x.rank || '-'}위`).join(' · ');
+    return `<div class="rv"><b>${String(r.dt).slice(0, 4)}.${md(r.dt)} · ${brk(r.name)}</b><small>${esc(r.org)} · ${r.n}개사 · 1위 ${esc(r.winner || '-')} · ${us}${rv ? '<br>동종 ' + rv : ''}</small></div>`;
+  }).join('') + `<p class="note">개찰알림 전적(최근 1년)에서 골랐어요${d.total > d.list.length ? ` · ${d.total}건 중 ${d.list.length}건` : ''}.</p>`;
 }
 function pFormSheet(p) {
   const n = !p; p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '' };

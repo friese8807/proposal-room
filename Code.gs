@@ -43,6 +43,7 @@ function handle_(req) {
     const me = auth_(req.auth);
     if (!me) return fail_('다시 로그인해 주세요', 'auth');
     if (a === 'load') { logSeen_(me, req); return { ok: true, data: load_(me) }; }
+    if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'put') return withLock_(() => { put_(req.table, [req.row], me); return { ok: true, data: {} }; });
     if (a === 'bulk') return withLock_(() => { put_(req.table, req.rows || [], me); return { ok: true, data: { n: (req.rows || []).length } }; });
     if (a === 'del') return withLock_(() => { del_(req.table, req.id); return { ok: true, data: {} }; });
@@ -152,6 +153,53 @@ function del_(table, id) {
     const n = TABLE[t], all = rows_(n), keep = all.filter(r => r.pid !== id);
     if (keep.length !== all.length) writeAll_(n, keep);
   });
+}
+
+/* ── 경쟁사 미리 보기 (개찰알림의 전적 자료를 읽기만) ──
+   개찰알림 서버가 매시 자기 시트의 '공유' 탭에 최근 1년 전적(JSON, 4만 자씩 A열)을 써 둔다 — 올포오션도 같은 곳을 읽는다.
+   제안 하나의 발주기관·사업명으로 같은 기관 입찰과 비슷한 사업을 골라 보낸다. 개찰알림 쪽은 아무것도 바꾸지 않는다 */
+const G2B_BOOK = '17bl-lpuAWV4LojDycIWSeraQNkW3-KLxmHXUygFAB2U';   // 개찰알림 데이터 시트 (올포오션 Code.gs 와 같은 값)
+const STOP_ = /^(사업|구축|용역|및|위한|기반|시스템|정보시스템|개선|고도화|유지관리|운영|위탁|차|년|년도|\d+(차|년|년도)?|\(.*\))$/;
+const coN_ = n => String(n || '').replace(/\(주\)|㈜|주식회사|\(유\)|\s/g, '').toLowerCase();
+function g2b_() {
+  const C = CacheService.getScriptCache(), hit = C.get('g2b:meta');
+  if (hit) { const n = +hit, parts = C.getAll(Array.from({ length: n }, (_, i) => 'g2b:' + i)); if (Object.keys(parts).length === n) return JSON.parse(Array.from({ length: n }, (_, i) => parts['g2b:' + i]).join('')); }
+  const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('공유');
+  if (!sh || sh.getLastRow() < 1) return null;
+  const j = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => r[0]).join('');
+  // 캐시 한 칸은 100KB — 한글은 3바이트라 3만 자씩 나눠 넣는다
+  try { const ch = {}, n = Math.ceil(j.length / 30000); for (let i = 0; i < n; i++) ch["g2b:" + i] = j.slice(i * 30000, (i + 1) * 30000); C.putAll(ch, 1800); C.put('g2b:meta', String(n), 1800); } catch (e) { console.warn('전적 캐시', e); }
+  return JSON.parse(j);
+}
+const words_ = t => String(t || '').replace(/[()·,\[\]]/g, ' ').split(/\s+/).map(w => w.replace(/(의|을|를|에|과|와)$/, '')).filter(w => w.length >= 2 && !STOP_.test(w));
+function rivals_(pid) {
+  const p = rows_('제안').find(r => r.id === pid);
+  if (!p) return { list: [], top: [], note: '제안을 찾지 못했어요' };
+  let d; try { d = g2b_(); } catch (e) { return { list: [], top: [], note: '개찰알림 자료를 열지 못했어요: ' + String(e.message || e).slice(0, 80) }; }
+  if (!d || !d.bids) return { list: [], top: [], note: '개찰알림에 아직 전적 자료가 없어요' };
+  const ours = (d.settings && d.settings.ours || []).map(coN_).filter(Boolean);
+  const rivals = [].concat.apply([], (d.settings && d.settings.rivals || []).map(g => String(g).split('/'))).map(coN_).filter(Boolean);
+  const isUs = (n, cons) => { n = coN_(n); return ours.some(o => n.indexOf(o) >= 0) || (cons && n.indexOf(coN_(cons)) >= 0); };
+  const org = coN_(p.org), kw = words_(p.name);
+  const hits = [];
+  d.bids.forEach(b => {
+    const bo = coN_(b.org), same = !!org && (bo.indexOf(org) >= 0 || org.indexOf(bo) >= 0) && bo.length > 1;
+    const score = kw.filter(w => String(b.name).indexOf(w) >= 0).length;
+    if (!same && score < 2) return;   // 같은 기관이면 모두, 다른 기관은 사업명 낱말이 2개 이상 겹칠 때
+    const bd = (b.b || []).map(x => ({ rank: +x[0] || 0, name: String(x[1]), rate: +x[2] || 0 }));
+    const won = bd.filter(x => x.rank === 1)[0] || bd[0] || null, us = bd.filter(x => isUs(x.name, b.cons))[0] || null;
+    hits.push({ score: score + (same ? 2 : 0), same, dt: String(b.dt).slice(0, 10), name: b.name, org: b.org, n: b.prtcpt || bd.length,
+      winner: won ? won.name : '', wonUs: !!(won && us && won.name === us.name), us: us ? { rank: us.rank, rate: us.rate } : null,
+      rivals: bd.filter(x => !isUs(x.name, b.cons) && rivals.some(r => coN_(x.name).indexOf(r) >= 0)).map(x => ({ name: x.name, rank: x.rank })), all: bd });
+  });
+  hits.sort((a, b) => b.score - a.score || b.dt.localeCompare(a.dt));
+  const list = hits.slice(0, 8), met = {};
+  hits.slice(0, 30).forEach(h => h.all.forEach(x => {   // 비슷한 입찰에서 자주 만난 업체(우리 빼고)
+    if (isUs(x.name)) return; const k = coN_(x.name); met[k] = met[k] || { name: x.name, n: 0, won: 0 }; met[k].n++; if (x.rank === 1) met[k].won++;
+  }));
+  list.forEach(h => { delete h.all; delete h.score; });
+  const top = Object.keys(met).map(k => met[k]).filter(m => m.n >= 2).sort((a, b) => b.n - a.n || b.won - a.won).slice(0, 5);
+  return { list, top, total: hits.length, note: hits.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' };
 }
 
 /* ── 시트 ── 한 요청 안에서 스프레드시트는 한 번만 열고, 같은 시트는 한 번만 읽는다 */
