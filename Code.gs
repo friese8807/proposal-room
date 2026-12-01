@@ -389,11 +389,11 @@ function docExtract_(doc) {
   return { items, reqs, checks, pt };
 }
 function probeDocs_(no) {
-  const C = CacheService.getScriptCache(), n = +(C.get('probe') || 0);
-  if (n >= 6) return fail_('잠시 뒤에 다시 해 주세요');
-  C.put('probe', String(n + 1), 3600);
+  const C = CacheService.getScriptCache(), n = +(C.get('probe2') || 0);
+  if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
+  C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { note: d.note, dbg: d.dbg, files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs3', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
