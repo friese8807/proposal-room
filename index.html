@@ -179,6 +179,9 @@ html{background:var(--solid)}
 .fit{padding:11px 12px;border-top:1px solid var(--line)}.fit:first-child{border-top:0}.fit .h{display:flex;align-items:center;gap:8px;justify-content:space-between}.fit .h b{font-size:14.5px}
 .fit p{margin:5px 0 0;font-size:13.5px;line-height:1.5;word-break:keep-all}.fit small{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:keep-all}
 .fit em{display:block;font-style:normal;font-size:13px;margin-top:6px;color:var(--p-violet-ink);font-weight:600;word-break:keep-all}
+.thm{margin-bottom:10px}.thm .th{border-top:0}.thact{border-top:1px dashed var(--line);padding:4px 0 2px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.thact .lb{font-size:12px;font-weight:800;color:var(--accent);padding:6px 12px 0}.thact .lb small{color:var(--muted);font-weight:600;margin-left:4px}.thact .ck{border-top:0;padding:8px 12px}
+.no1{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;background:var(--accent);color:var(--on-accent);font-size:12px;margin-right:6px;vertical-align:1px}
 .act .hot{color:var(--p-stop-ink);font-weight:800}
 .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline}
 blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-violet-ink);background:var(--soft);border-radius:0 10px 10px 0;font-size:13px;line-height:1.55;word-break:keep-all}
@@ -750,7 +753,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796148498';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796148692';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -881,9 +884,10 @@ function demoDB() {
       { item: '데이터 구축·품질 방안', our: '수심 자료 이관·정제 규칙표 보유', proof: '해저지형 자료 통합 DB 구축(2023, 수주)', msg: '' }],
     price: '같은 기관 비슷한 사업 1순위 평균 투찰률 88~90%. 기술 점수에서 앞서면 89% 안팎이 안전해요.',
     risks: [{ cat: '참가자격', level: 'chk', title: '측량업 등록 유효기간', why: '등록증 갱신일이 마감 뒤예요', fix: '경영지원팀에 갱신 확인' }] }];
-  const acts = [['참여 결정 회의', 0, 'm1', true], ['측량업 등록증 유효기간 확인', 1, 'm4'], ['3D 모델링 공동수급 파트너 확정', 2, 'm1'], ['현장 자료 열람 신청(보안서약)', 2, 'm3'],
-    ['투입 인력 이력서 정리', 3, 'm2'], ['시연 화면 3장 시안', 4, 'm5'], ['내부 리뷰(모호한 표현 수치로)', 5, 'm1'], ['제안서 제출', 6, 'm1']]
-    .map(([task, d, who, done], i) => ({ id: 'p1a' + i, pid: 'p1', due: addD(T, d), task, who, done: !!done, by: done ? '김해온' : '', at: done ? addD(T, 0) : '', src: 'claude' }));
+  const acts = [[1, '지난 두 사업 자료 구조 정리표', 1, 'm3', true], [1, '이어 받기 일정(착수 첫 달) 그림', 2, 'm1'], [1, '같은 기관 실적증명서 발급 신청', 2, 'm4'],
+    [2, '해안선·수심 변화 시연 화면 3장 시안', 3, 'm5'], [2, '기능 요구사항 15점 대응표', 4, 'm2'], [2, '시연 리허설', 8, 'm1'],
+    [3, '공개 SW 구성도와 라이선스 비용 비교', 3, 'm3'], [3, '기술 지원 계약 견적', 4, 'm6'], [3, '투찰률 89% 기준 가격 확정', 5, 'm1']]
+    .map(([st, task, d, who, done], i) => ({ id: 'p1a' + i, pid: 'p1', st, due: addD(T, d), task, who, done: !!done, by: done ? '김해온' : '', at: done ? addD(T, 0) : '', src: 'claude' }));
   const company = [['면허·등록', '소프트웨어사업자'], ['면허·등록', '측량업'], ['직접생산 품목', '정보시스템유지관리서비스'], ['인증', 'ISO 9001'], ['기업 규모', '중소기업'], ['신용등급', 'A0']]
     .map(([kind, name], i) => ({ id: 'co' + i, kind, name, note: '' }));
   return { routine: true, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
@@ -1134,9 +1138,12 @@ function goCard(p, st) {
     ${st?.goWhy || why ? `<p>${esc(st?.goWhy || why)}</p>` : ''}
     <div class="sum rks"><div class="${c.no ? 'hot' : ''}"><b>${m?.done ? c.no : '…'}</b><small>안 돼요</small></div><div><b>${m?.done ? c.chk : '…'}</b><small>확인 필요</small></div><div><b>${m?.done ? c.warn : '…'}</b><small>부담</small></div><div><b>${m?.done ? c.ok : '…'}</b><small>충족</small></div></div></div>`;
 }
-function themesHTML(st) {
+function themesHTML(p, st) {
   if (!st?.themes?.length) return '';
-  return `<div class="box thm">${st.themes.map((t, i) => `<div class="th"><span class="no">${i + 1}</span><span class="n"><b>${esc(t.t || t)}</b>${t.why ? `<small>${esc(t.why)}</small>` : ''}</span></div>`).join('')}</div>`;
+  const acts = of('acts', p.id);
+  return st.themes.map((t, i) => { const L = acts.filter(a => +a.st === i + 1).sort(actSort);
+    return `<div class="box thm"><div class="th"><span class="no">${i + 1}</span><span class="n"><b>${esc(t.t || t)}</b>${t.why ? `<small>${esc(t.why)}</small>` : ''}</span></div>
+      ${L.length ? `<div class="thact"><div class="lb">액션 플랜 <small>${L.filter(a => a.done).length}/${L.length}</small></div>${L.map(actRow).join('')}</div>` : ''}</div>`; }).join('');
 }
 function rivalCards(st) {
   if (!st?.rivals?.length) return '<p class="note">경쟁사 분석이 아직 없어요.</p>';
@@ -1151,16 +1158,21 @@ function fitsHTML(p, st) {
   return `<div class="box">${st.fits.map(f => `<div class="fit"><div class="h"><b>${esc(f.item)}</b>${sc(f.item) != null ? `<span class="tag">${sc(f.item)}점</span>` : ''}</div>
     <p>${esc(f.our)}</p>${f.proof ? `<small>근거 · ${esc(f.proof)}</small>` : ''}${f.msg ? `<em>“${esc(f.msg)}”</em>` : ''}</div>`).join('')}</div>`;
 }
-function actsHTML(p, { limit } = {}) {
-  const all = of('acts', p.id).slice().sort((a, b) => (a.done - b.done) || String(a.due || '9').localeCompare(String(b.due || '9')));
-  const list = limit ? all.filter(a => !a.done).slice(0, limit) : all, done = all.filter(a => a.done).length;
-  const row = a => { const d = dday(a.due), hot = !a.done && d != null && d <= 0;
-    return `<div class="ck act ${a.done ? 'done' : ''}" data-act="${a.id}"><span class="bx">${IC.ok}</span><span class="n"><b>${brk(a.task)}</b>
-      <small>${a.due ? `<span class="${hot ? 'hot' : ''}">${md(a.due)} ${ddTxt(d)}</span> · ` : ''}${a.done ? esc(a.by) + ' 완료' : esc(nameOf(a.who) || '담당 없음')}${a.src === 'claude' ? ' · Claude 제안' : ''}</small></span></div>`; };
+/* 액션 플랜: 전략(승부수) 하나에 3개씩. st = 전략 번호(1~3), 빈칸 = 공통 */
+const actSort = (a, b) => (a.done - b.done) || String(a.due || '9').localeCompare(String(b.due || '9'));
+function actRow(a) {
+  const d = dday(a.due), hot = !a.done && d != null && d <= 0;
+  return `<div class="ck act ${a.done ? 'done' : ''}" data-act="${a.id}"><span class="bx">${IC.ok}</span><span class="n"><b>${brk(a.task)}</b>
+    <small>${a.due ? `<span class="${hot ? 'hot' : ''}">${md(a.due)} ${ddTxt(d)}</span> · ` : ''}${a.done ? esc(a.by) + ' 완료' : esc(nameOf(a.who) || '담당 없음')}${a.src === 'claude' ? ' · Claude 제안' : ''}</small></span></div>`;
+}
+function actsHTML(p) {
+  const all = of('acts', p.id), done = all.filter(a => a.done).length, th = of('strat', p.id)[0]?.themes || [];
+  const grp = (t, L) => L.length ? `<div class="sub2">${t} <small>${L.filter(a => a.done).length}/${L.length}</small></div><div class="box">${L.slice().sort(actSort).map(actRow).join('')}</div>` : '';
+  const body = th.map((t, i) => grp(`<span class="no1">${i + 1}</span>${esc(t.t || t)}`, all.filter(a => +a.st === i + 1))).join('') +
+    grp(th.length ? '공통' : '할 일', all.filter(a => !(+a.st >= 1 && +a.st <= th.length)));
   return `<div class="box" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px"><span>제출 ${md(p.due)} ${ddTxt(dday(p.due))} · 발표 ${md(p.pt)}</span><span class="num">${done} / ${all.length}</span></div><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div></div>
-    <div class="box">${list.map(row).join('') || '<div class="ak-empty">할 일이 없어요</div>'}</div>
-    ${limit && all.length - done > list.length ? `<button class="btn ghost sm" type="button" data-sseg="act" style="margin:-4px 0 8px">남은 할 일 ${all.length - done}개 모두 보기</button>` : ''}
-    ${limit ? '' : `<button class="add" type="button" data-newact>＋ 할 일 추가</button><p class="note">칸을 ${T_().tap} 완료, ${T_().dbl} 고쳐요. Claude 제안 할 일도 고치거나 지울 수 있어요.</p>`}`;
+    ${body || '<div class="box"><div class="ak-empty">할 일이 없어요</div></div>'}
+    <button class="add" type="button" data-newact>＋ 할 일 추가</button><p class="note">전략마다 액션 플랜 3개씩이에요. 칸을 ${T_().tap} 완료, ${T_().dbl} 고쳐요. Claude 제안 할 일도 고치거나 지울 수 있어요.</p>`;
 }
 function stratAsk(p, st) {   // 참고자료와 같은 예약 작업이 전략도 함께 채운다
   const asked = p.refReq && (!st || p.refReq > st.at), can = DB().routine;
@@ -1181,7 +1193,7 @@ function stratHTML() {
   if (seg === 'act') return h + actsHTML(p);
   if (!st) { loadRisk(p); return h + `<div class="ak-empty">아직 전략이 없어요</div>` + stratAsk(p, st); }
   if (seg === 'rival') return h + rivalCards(st) + stratAsk(p, st);
-  return h + goCard(p, st) + sec('승부수') + themesHTML(st) + sec('평가항목별 우리 강점', 'var(--p-go-ink)', '배점 큰 순') + fitsHTML(p, st) + stratAsk(p, st);
+  return h + goCard(p, st) + sec('전략 3가지', '', '전략마다 액션 플랜 3개') + themesHTML(p, st) + sec('평가항목별 우리 강점', 'var(--p-go-ink)', '배점 큰 순') + fitsHTML(p, st) + stratAsk(p, st);
 }
 function riskSheet(r) {
   openSheet(`<div class="tags" style="margin-bottom:6px"><span class="tag ${LV[r.level][1]}">${LV[r.level][0]}</span><span class="tag">${esc(r.cat)}</span><span class="tag">${esc(r.by)}</span></div>
@@ -1191,11 +1203,12 @@ function riskSheet(r) {
     <button class="btn ghost" type="button" data-risk2act="${esc(r.title)}" style="margin-top:10px">할 일로 만들기</button>`);
 }
 function actSheet(a) {
-  const n = !a, p = curP(); a = a || { id: uid(), pid: p.id, due: kToday(), task: '', who: DB().me.id, done: false, by: '', at: '', src: '' };
+  const n = !a, p = curP(); a = a || { id: uid(), pid: p.id, due: kToday(), task: '', who: DB().me.id, done: false, by: '', at: '', src: '', st: '' };
   openSheet(`<h2 class="sh-h">${n ? '할 일 추가' : '할 일 고치기'}</h2>
     <label class="fl"><span>할 일</span><textarea id="f-task" style="min-height:70px">${esc(a.task)}</textarea></label>
     <div class="row2"><label class="fl"><span>언제까지</span><input id="f-due" type="date" value="${esc(String(a.due || '').slice(0, 10))}"></label>
       <label class="fl"><span>담당</span><select id="f-awho"><option value="">없음</option>${DB().members.map(m => `<option value="${m.id}" ${m.id === a.who ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
+    ${(() => { const th = of('strat', p.id)[0]?.themes || []; return th.length ? `<label class="fl"><span>어느 전략</span><select id="f-ast"><option value="">공통</option>${th.map((t, i) => `<option value="${i + 1}" ${+a.st === i + 1 ? 'selected' : ''}>${i + 1}. ${esc(t.t || t)}</option>`).join('')}</select></label>` : ''; })()}
     <button class="btn" type="button" data-saveact="${a.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delact="${a.id}" style="margin-top:8px">삭제</button>`}`);
 }
 /* 설정: 회사 정보 — 제약 점검의 기준. 서버(시트)에만 저장한다 */
@@ -1710,7 +1723,7 @@ document.addEventListener('click', async e => {
   if (d.newact != null) return actSheet();
   if (d.saveact) { const task = val('f-task'); if (!task) return AppKit.toast('할 일을 적어 주세요');
     const old = (db.acts || []).find(x => x.id === d.saveact) || { pid: curP().id, done: false, by: '', at: '', src: '' };
-    sheet.close(); return save('put', { table: 'acts', row: { ...old, id: d.saveact, task, due: val('f-due'), who: val('f-awho') } }, '저장했어요'); }
+    sheet.close(); return save('put', { table: 'acts', row: { ...old, id: d.saveact, task, due: val('f-due'), who: val('f-awho'), st: $('#f-ast') ? val('f-ast') : (old.st || '') } }, '저장했어요'); }
   if (d.delact) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'acts', id: d.delact }, '삭제했어요'); }
   if (d.co) return coSheet((db.company || []).find(c => c.id === d.co));
   if (d.newco) return coSheet(null, d.newco);

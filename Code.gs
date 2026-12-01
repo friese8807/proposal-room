@@ -15,7 +15,7 @@ const SHEETS = {
   'RFP본문': ['no', 'at', 'name', 'text'],   // 긴 RFP는 4만5천 자씩 나눠 no, no#2, no#3 … 줄로
   // 전략 탭: Claude 예약 작업이 경쟁사·우리 강점·지난 사업을 보고 채운다(JSON 글). 할 일은 팀이 체크·추가한다
   '전략': ['pid', 'at', 'go', 'goWhy', 'themes', 'rivals', 'fits', 'price', 'risks'],
-  '할일': ['id', 'pid', 'due', 'task', 'who', 'done', 'by', 'at', 'src', 'updBy', 'updAt'],
+  '할일': ['id', 'pid', 'due', 'task', 'who', 'done', 'by', 'at', 'src', 'st', 'updBy', 'updAt'],   // st = 전략 번호(1~3, 빈칸 = 공통)
   // 회사 정보: 제약사항 자동 점검의 기준(면허·직접생산 품목·인증·규모·신용등급·자격증·근무 거점·강점·대표 실적)
   '회사': ['id', 'kind', 'name', 'note', 'updBy', 'updAt'],
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt'],
