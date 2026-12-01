@@ -750,7 +750,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796148376';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796148498';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -782,6 +782,9 @@ const hm = d => (String(d).match(/T(\d\d:\d\d)/) || [])[1] || '';
 const eok = n => { n = +n || 0; if (n >= 1e8) return (Math.round(n / 1e7) / 10).toLocaleString('ko-KR') + '억'; if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만'; return n.toLocaleString('ko-KR') + '원'; };
 const brk = t => esc(t).replace(/(\S)\(/g, '$1\u200B(');   // 띄어쓰기 없는 괄호 앞에서 줄이 바뀌게
 const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+/* PC(넓은 화면)·휴대폰에 맞춘 안내 말 */
+const isPC = () => matchMedia('(min-width:1000px)').matches;
+const T_ = () => isPC() ? { tap: '클릭하면', dbl: '두 번 클릭하면', dbl2: '두 번 클릭해요', dev: '이 컴퓨터', on: '클릭해' } : { tap: '누르면', dbl: '두 번 누르면', dbl2: '두 번 눌러요', dev: '이 휴대폰', on: '눌러' };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const IC = {
   down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
@@ -1021,7 +1024,7 @@ function evalHTML() {
       <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
       <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
     <button class="add" type="button" data-newitem>＋ 평가항목 추가</button>
-    <p class="note">상태 칸을 누르면 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
+    <p class="note">상태 칸을 ${T_().tap} 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
 }
 
 /* ── 요구사항 대응표 ── */
@@ -1157,7 +1160,7 @@ function actsHTML(p, { limit } = {}) {
   return `<div class="box" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px"><span>제출 ${md(p.due)} ${ddTxt(dday(p.due))} · 발표 ${md(p.pt)}</span><span class="num">${done} / ${all.length}</span></div><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div></div>
     <div class="box">${list.map(row).join('') || '<div class="ak-empty">할 일이 없어요</div>'}</div>
     ${limit && all.length - done > list.length ? `<button class="btn ghost sm" type="button" data-sseg="act" style="margin:-4px 0 8px">남은 할 일 ${all.length - done}개 모두 보기</button>` : ''}
-    ${limit ? '' : `<button class="add" type="button" data-newact>＋ 할 일 추가</button><p class="note">칸을 누르면 완료, 두 번 누르면 고쳐요. Claude 제안 할 일도 고치거나 지울 수 있어요.</p>`}`;
+    ${limit ? '' : `<button class="add" type="button" data-newact>＋ 할 일 추가</button><p class="note">칸을 ${T_().tap} 완료, ${T_().dbl} 고쳐요. Claude 제안 할 일도 고치거나 지울 수 있어요.</p>`}`;
 }
 function stratAsk(p, st) {   // 참고자료와 같은 예약 작업이 전략도 함께 채운다
   const asked = p.refReq && (!st || p.refReq > st.at), can = DB().routine;
@@ -1225,7 +1228,7 @@ function subHTML() {
         <small>${c.done ? `${esc(c.by)} 확인 · ${md(c.at)}` : '담당 ' + esc(nameOf(c.who) || '없음')}</small></span>${c.qty ? `<span class="q">${esc(c.qty)}</span>` : ''}</div>`).join('') + '</div>'; }).join('') +
     (all.length ? '' : `<div class="ak-empty">아직 목록이 없어요</div>`) +
     `<div class="row2"><button class="btn ghost" type="button" data-newck>항목 추가</button><button class="btn ghost" type="button" data-copyck>${all.length ? '빠진 기본 항목 넣기' : '기본 목록 넣기'}</button></div>
-    <p class="note">칸을 누르면 체크돼요. 누가 언제 확인했는지 남아요. 길게 고치려면 항목 이름을 두 번 눌러요.</p>`;
+    <p class="note">칸을 ${T_().tap} 체크돼요. 누가 언제 확인했는지 남아요. 고치려면 항목 이름을 ${T_().dbl2}.</p>`;
 }
 
 /* ── 발표 연습 ── */
@@ -1257,8 +1260,8 @@ function qaHTML(p) {
         <button class="btn ghost known ${k[q.id] ? 'on' : ''}" type="button" data-known="${q.id}">${k[q.id] ? '✓ 외웠어요' : '외웠어요'}</button>
         <button class="btn ghost" type="button" data-qmove="1" aria-label="다음 질문">${IC.r}</button></div>
       <div class="row2" style="margin-top:10px"><button class="btn ghost sm" type="button" data-editqa="${q.id}">이 질문 고치기</button><button class="btn ghost sm" type="button" data-newqa>질문 추가</button></div>`
-      : `<div class="ak-empty">${all.length ? '다 외웠어요! 전체를 눌러 다시 볼 수 있어요' : '예상 질문을 추가해 보세요'}</div><button class="add" type="button" data-newqa>＋ 질문 추가</button>`) +
-    `<p class="note">'외웠어요'는 이 휴대폰에만 기억해요. 팀원마다 따로 연습할 수 있어요.</p>`;
+      : `<div class="ak-empty">${all.length ? `다 외웠어요! 전체를 ${T_().on} 다시 볼 수 있어요` : '예상 질문을 추가해 보세요'}</div><button class="add" type="button" data-newqa>＋ 질문 추가</button>`) +
+    `<p class="note">'외웠어요'는 ${T_().dev}에만 기억해요. 팀원마다 따로 연습할 수 있어요.${isPC() ? ' 키보드 ←·→로 넘기고 스페이스로 답을 봐요.' : ''}</p>`;
 }
 function tElapsed(i) { return (T.acc[i] || 0) + (T.run && i === T.idx ? (Date.now() - T.t0) / 1000 : 0); }
 function timerHTML(p) {
@@ -1347,6 +1350,7 @@ const tabs = AppKit.tabs({
 });
 const draw = () => tabs.redraw();
 /* PC 크롬·엣지: '앱으로 설치'를 설정 화면 버튼으로 (브라우저가 설치 가능하다고 알려 줄 때만 보인다) */
+matchMedia('(min-width:1000px)').addEventListener?.('change', () => { if (!sheet.isOpen) draw(); });   // 창 크기가 PC↔휴대폰 폭을 넘나들면 안내 말도 다시
 let installEv = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (tabs.current === 'set') draw(); });
 document.addEventListener('keydown', e => {   // PC: Esc 로 창 닫기, 발표 질문은 ←·→ 로 넘기기, 스페이스로 답 보기
@@ -1820,6 +1824,7 @@ function inviteText() {
 2) 홈 화면에 추가 (아이폰: 공유 버튼 → 홈 화면에 추가)
 3) 홈 화면 아이콘으로 열고 이름·팀·숫자 6자리로 가입 신청
 4) 관리자가 승인하면 바로 써요
+※ PC에서는 같은 주소를 크롬·엣지로 열고 로그인하면 돼요(설정 → 제안실 앱 설치하기로 바탕화면 앱도 돼요)
 
 ${url}` };
 }
@@ -1834,7 +1839,7 @@ function showGate(msg = '', mode) {
   mode = mode || (new URLSearchParams(location.search).has('join') ? 'join' : 'login');
   const join = mode === 'join';
   $('#gin').innerHTML = `<img src="icon-180-v1.png" alt=""><h2>${join ? '제안실 가입 신청' : '제안실'}</h2>
-    <p>${join ? '이름과 팀, 숫자 6자리를 정해 주세요. 관리자가 승인하면 쓸 수 있어요.' : '처음 한 번만 넣으면 이 휴대폰에 기억돼요.'}</p>
+    <p>${join ? '이름과 팀, 숫자 6자리를 정해 주세요. 관리자가 승인하면 쓸 수 있어요.' : `처음 한 번만 넣으면 ${T_().dev}에 기억돼요.`}</p>
     <label class="fl"><span>이름</span><input id="gname" autocomplete="name" value="${esc(LS.get('gname', ''))}"></label>
     ${join ? '<label class="fl"><span>팀</span><input id="gteam" placeholder="해양SI 1팀"></label>' : ''}
     <label class="fl"><span>숫자 6자리</span><input id="gpin" type="password" inputmode="numeric" autocomplete="${join ? 'new-password' : 'current-password'}" maxlength="6"></label>
