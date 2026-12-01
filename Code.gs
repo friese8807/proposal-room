@@ -284,7 +284,7 @@ function g2bConn_(req) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs7:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs8:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
@@ -324,7 +324,7 @@ function noticeDocs_(no) {
       got.checks.forEach(c => { if (out.checks.indexOf(c) < 0) out.checks.push(c); });
       if (!out.pt && got.pt) out.pt = got.pt;
       if (!out.text && rank(f.name) <= 1 && doc.paras.length > 20) { out.text = doc.paras.filter(Boolean).join('\n').slice(0, 45000); out.textName = f.name; }
-    } catch (e) { rec.why = '읽다가 멈췄어요: ' + String(e.message || e).slice(0, 60); }
+    } catch (e) { rec.why = '읽다가 멈췄어요: ' + String(e.message || e).slice(0, 200); }
   });
   out.checks = out.checks.slice(0, 15);
   if (out.text) { try { withLock_(() => { const R = rows_('RFP본문').filter(x => x.no !== no); R.push({ no, at: now_(), name: out.textName, text: out.text }); writeAll_('RFP본문', R); return {}; }); } catch (e) { console.warn('RFP 본문 저장', e); } }
@@ -344,7 +344,8 @@ function pdfRead_(blob, name) {
     method: 'post', contentType: 'multipart/related; boundary=' + bd, payload: head.concat(blob.getBytes(), tail),
     headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
   let id = ''; try { id = JSON.parse(up.getContentText()).id || ''; } catch (e) {}
-  if (!id) throw new Error('PDF 바꾸기 실패(' + up.getResponseCode() + ')');
+  if (!id) { let why = ''; try { const e = JSON.parse(up.getContentText()).error; why = (e.errors && e.errors[0] && e.errors[0].reason || '') + ' ' + (e.message || ''); } catch (x) {}
+    throw new Error('PDF 바꾸기 실패(' + up.getResponseCode() + ') ' + why.slice(0, 140)); }
   try {
     const ex = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=' + encodeURIComponent('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
       { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
@@ -429,7 +430,7 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { ver: 'docs7', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs8', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
