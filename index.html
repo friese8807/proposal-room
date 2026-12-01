@@ -724,7 +724,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796147600';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796148043';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -894,7 +894,7 @@ let api = async (action, payload = {}) => {
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
   }
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), action === 'noticeDocs' || action === 'docsSync' ? 200000 : 60000);   // RFP 읽기(PDF 바꾸기 포함)는 길게
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), action === 'noticeDocs' || action === 'docsSync' || action === 'riskCheck' ? 200000 : 60000);   // RFP 읽기(PDF 바꾸기 포함)는 길게
   try {
     const r = await fetch(S.srv, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, auth: LS.get('auth', null), meta: AppKit.device(), ...payload }) });
@@ -905,7 +905,7 @@ let api = async (action, payload = {}) => {
   } catch (e) { if (e.name === 'AbortError') throw new Error('서버 응답이 너무 늦어요. 잠시 후 다시 해 주세요'); throw e; }
   finally { clearTimeout(tm); }
 };
-api = AppKit.wrap(api, a => a === 'load' || a === 'put' || a === 'rivals');   // 체크·상태 바꾸기는 화면이 먼저 바뀌므로 진행 표시 없이
+api = AppKit.wrap(api, a => a === 'load' || a === 'put' || a === 'rivals' || a === 'riskCheck');   // 제약 점검은 화면 안에 따로 표시   // 체크·상태 바꾸기는 화면이 먼저 바뀌므로 진행 표시 없이
 
 /* 저장: 화면을 먼저 바꾸고(applyLocal) 서버에 보낸다. 실패하면 알리고 다시 불러온다 */
 async function save(action, payload, msg) {
