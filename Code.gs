@@ -135,6 +135,8 @@ function log_(u, action, meta) {
 function load_(me) {
   const ppl = rows_('사람'), d = { me: pub_(me), members: ppl.filter(u => u.status === 'active').map(pub_), rivals: [] };
   d.g2b = { search: !!(prop_('G2B_URL') && prop_('G2B_TOKEN')) }; d.routine = !!prop_('ROUTINE_TOKEN');
+  // 관리자에게만: 서버 권한(드라이브 등)이 빠졌으면 바로 허용하러 가는 링크
+  if (me.role === 'admin') { try { const ai = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL); if (ai.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED) d.authUrl = ai.getAuthorizationUrl(); } catch (e) {} }
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });

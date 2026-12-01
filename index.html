@@ -691,7 +691,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796144150';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796144768';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1091,6 +1091,9 @@ setInterval(() => {
 function setHTML() {
   const d = DB(), me = d?.me, admin = me?.role === 'admin';
   let h = '';
+  if (d?.authUrl) h += `<div class="box" style="padding:14px;border-color:var(--p-stop-ink)"><div class="sec" style="margin:0 0 6px"><i style="background:var(--p-stop-ink)"></i>서버 권한 허용이 필요해요</div>
+    <p class="note" style="text-align:left;margin:0 0 10px">RFP PDF 읽기 등에 필요한 구글 권한이 아직 허용되지 않았어요. 아래를 눌러 구글 화면에서 <b>허용</b>을 눌러 주세요. '확인되지 않은 앱'이 나오면 <b>고급 → 제안실(으)로 이동</b>을 눌러요.</p>
+    <a class="btn" href="${esc(d.authUrl)}" target="_blank" rel="noopener" style="text-decoration:none">허용하러 가기</a></div>`;
   if (S.demo) h += `<div class="box" style="padding:14px"><div class="sec" style="margin:0 0 8px"><i></i>먼저 서버를 연결해 주세요</div>
     <p class="note" style="margin:0 0 10px">지금은 지어낸 예시 자료로 보여 드리고 있어요. 관리자가 보낸 초대 링크로 열면 바로 연결돼요.</p>
     <label class="fl"><span>서버 주소</span><input id="srv" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.srv)}"></label>
