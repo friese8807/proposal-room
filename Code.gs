@@ -251,7 +251,7 @@ function notices_(q) {
   return out;
 }
 const pickN_ = w => ({ no: String(w.no || ''), name: String(w.name || ''), org: String(w.org || ''), demand: String(w.demand || ''),
-  price: Number(w.price) || 0, closeDt: String(w.closeDt || ''), opengDt: String(w.opengDt || ''), url: String(w.url || '') });
+  price: Number(w.price) || 0, closeDt: String(w.closeDt || ''), opengDt: String(w.opengDt || ''), postDt: String(w.postDt || w.addedAt || ''), url: String(w.url || '') });
 function g2bCall_(url, tok, body) {
   try {
     const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify(Object.assign({ token: tok }, body)), muteHttpExceptions: true, followRedirects: true });
