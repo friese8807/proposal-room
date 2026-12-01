@@ -175,7 +175,7 @@ html{background:var(--solid)}
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;border:0;border-radius:13px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:15px;font-weight:800;padding:11px;cursor:pointer}
 .btn.ghost{background:var(--solid);color:var(--ink);border:1px solid var(--line)}
 .btn.sm{min-height:38px;font-size:13.5px;width:auto;padding:8px 14px}
-.row2{display:flex;gap:8px}.row2>*{flex:1}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
 .note{color:var(--muted);font-size:12.5px;line-height:1.55;margin:10px 4px}
 .box{background:var(--solid);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
 .bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden}
@@ -215,6 +215,14 @@ html{background:var(--solid)}
 .lr .d b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
 .lr .d b.hot{color:var(--p-stop-ink)}
 
+/* ── 공고 고르기 ── */
+.nt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:11px 12px;cursor:pointer}
+.nt:first-child{border-top:0}
+.nt .n{flex:1;min-width:0}.nt .n b{display:block;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word;color:var(--title)}
+.nt .n small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.nsrch{display:flex;gap:6px}.nsrch input{flex:1;min-width:0;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:9px 12px;font:inherit;font-size:16px}
+.fromn{background:var(--p-blue);color:var(--p-blue-ink);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px;word-break:keep-all}
+.sec .chip.r{margin-left:auto;padding:5px 10px;font-size:12px}
 /* ── 평가항목 ── */
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .sum div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
@@ -304,7 +312,7 @@ html{background:var(--solid)}
 .rvtop{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 .fl{display:block;margin:0 0 10px}
 .fl span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
-.fl input,.fl select,.fl textarea{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px}
+.fl input,.fl select,.fl textarea{width:100%;min-width:0;display:block;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px}
 .fl textarea{min-height:110px;resize:vertical;line-height:1.5}
 .opts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .opts .chip{padding:9px 14px}
@@ -653,7 +661,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796137667';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796138467';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -777,6 +785,7 @@ let api = async (action, payload = {}) => {
     if (action === 'approve') { const d = DB(), m = d.pending.find(x => x.id === payload.id); d.pending = d.pending.filter(x => x.id !== payload.id); if (payload.ok && m) d.members.push({ ...m, role: 'member' }); return {}; }
     if (action === 'rivals') { const p = DB().proposals.find(x => x.id === payload.pid), list = DB().rivals.filter(r => r.org === p?.org);
       return { list, total: list.length, top: list.length ? [{ name: '한빛해양기술(주)', n: 2, won: 1 }, { name: '바다공간정보(주)', n: 2, won: 1 }] : [], note: list.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' }; }
+    if (action === 'notices') return demoNotices(payload.q);
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
   }
@@ -996,6 +1005,13 @@ function setHTML() {
   if (admin) {
     h += `<div class="sec"><i></i>팀원 부르기</div><div class="row2"><button class="btn" type="button" data-invite>초대 링크 보내기</button><button class="btn ghost" type="button" data-invite="copy">초대 문구 복사</button></div>
       <p class="note">링크를 연 사람이 이름·팀·숫자 6자리로 가입을 신청하면, 여기서 승인해야 쓸 수 있어요.</p>`;
+    const on = d.g2b?.search || S.demo;
+    h += `<div class="sec"><i style="background:var(--p-violet-ink)"></i>개찰알림 연결 <small>${on ? '연결됨 ✓' : '공고 검색에 필요'}</small></div>
+      <details class="box" style="padding:12px 14px" ${on ? '' : 'open'}><summary style="cursor:pointer;font-size:13.5px;font-weight:700">${on ? '연결 정보 바꾸기' : '개찰알림 서버 주소·연결 암호 넣기'}</summary>
+      <p class="note" style="text-align:left;margin:8px 0 10px">개찰알림 앱 → 설정 → 서버 연결 칸에 있는 주소와 연결 암호를 그대로 넣어 주세요. 이 서버에만 저장되고 팀원에게는 보이지 않아요. 감시 중인 공고는 연결 없이도 보여요.</p>
+      <label class="fl"><span>개찰알림 서버 주소</span><input id="g2url" type="url" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="fl"><span>연결 암호</span><input id="g2tok" type="text" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <button class="btn" type="button" data-g2b>연결하고 시험하기</button></details>`;
     if (d.pending?.length) h += `<div class="sec"><i style="background:var(--p-stop-ink)"></i>가입 승인 대기 <small>${d.pending.length}</small></div><div class="box">` +
       d.pending.map(m => `<div class="mem"><span class="av">${esc(m.name.slice(-2))}</span><span class="n">${esc(m.name)}<small>${esc(m.team)} · ${md(m.at)} 신청</small></span>
         <button class="btn sm" type="button" data-approve="${m.id}">승인</button><button class="btn ghost sm" type="button" data-reject="${m.id}">거절</button></div>`).join('') + '</div>';
@@ -1057,15 +1073,57 @@ function rivalsHTML(d) {
     return `<div class="rv"><b>${String(r.dt).slice(0, 4)}.${md(r.dt)} · ${brk(r.name)}</b><small>${esc(r.org)} · ${r.n}개사 · 1위 ${esc(r.winner || '-')} · ${us}${rv ? '<br>동종 ' + rv : ''}</small></div>`;
   }).join('') + `<p class="note">개찰알림 전적(최근 1년)에서 골랐어요${d.total > d.list.length ? ` · ${d.total}건 중 ${d.list.length}건` : ''}.</p>`;
 }
+/* ── 나라장터 공고에서 고르기 ── 제안실 서버가 개찰알림 서버에 물어본다(감시 중인 공고 + 검색). 예시 모드는 지어낸 공고 */
+function demoNotices(q) {
+  const T = kToday(), N = (no, name, demand, price, d, h = '10:00') => ({ no, name, org: '조달청', demand, price, closeDt: addD(T, d) + ' ' + h, opengDt: addD(T, d) + ' 11:00', url: '' });
+  const watch = [N('R26BK0000101', '2027년 해양조사 자료 통합 플랫폼 구축', '국립해양조사원', 1650000000, 9), N('R26BK0000102', '항만 물류 디지털트윈 시범 구축(2단계)', '해양수산부', 2200000000, 15, '14:00'),
+    N('R26BK0000103', '해양 기상정보 표출 시스템 유지관리', '국립해양조사원', 380000000, 5, '17:00'), N('R26BK0000104', '연안 정비 공간정보 DB 구축', '해양수산부', 540000000, 20)];
+  const pool = watch.concat([N('R26BK0000105', '해양 공간계획 지원 시스템 고도화', '해양수산부', 910000000, 12), N('R26BK0000106', '전자해도 제작 공정 개선 용역', '국립해양조사원', 470000000, 18),
+    N('R26BK0000107', '국가 공간정보 품질 검사 용역', '국토지리정보원', 820000000, 11)]);
+  const t = String(q || '').replace(/\s/g, '');
+  return { watch, found: t ? pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase())) : null, note: '' };
+}
+async function noticeFetch(q) {
+  S.nbusy = true; S.nq = q || '';
+  try { S.nres = await api('notices', { q: S.nq }); } catch (e) { S.nres = { watch: [], found: [], note: errText(e) }; }
+  S.nbusy = false;
+}
+const ddOf = dt => ddTxt(dday(String(dt).slice(0, 10)));
+function noticeRows(list) {
+  S.nlist = list;
+  return list.map((n, i) => `<button class="nt" type="button" data-pickn="${i}"><span class="n"><b>${brk(n.name)}</b>
+    <small>${esc(n.demand || n.org)} · ${n.price ? eok(n.price) : '금액 미정'} · 마감 ${md(n.closeDt)} ${esc(String(n.closeDt).slice(11, 16))}</small></span>
+    <span class="tag dd ${dday(String(n.closeDt).slice(0, 10)) <= 3 ? 't-stop' : ''}">${ddOf(n.closeDt)}</span></button>`).join('');
+}
+function noticeBody() {
+  const r = S.nres;
+  if (!r) return '<p class="note">개찰알림에서 공고를 불러오는 중이에요…</p>';
+  const list = r.found ? r.found : r.watch;
+  return `<form class="nsrch" data-nform><input id="nq" type="search" enterkeyhint="search" placeholder="사업명·기관·공고번호로 검색" value="${esc(S.nq || '')}"><button class="btn sm" type="submit">검색</button></form>
+    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건 · 최근 30일</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건</small>`}
+      ${r.found ? '<button class="chip r" type="button" data-nclear>감시 목록 보기</button>' : ''}</div>
+    <div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 공고가 없어요' : '감시 중인 공고가 없어요. 검색해 보세요'))}</div>`}</div>
+    <button class="btn ghost" type="button" data-direct>공고 없이 직접 입력</button>`;
+}
+function fromNotice(n) {
+  const due = String(n.closeDt || '').replace(' ', 'T').slice(0, 16);
+  return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
+}
+async function newProposal() {   // 공고부터 고르고(감시 중 + 검색) 채워진 입력 화면으로. 공고가 없으면 '직접 입력'
+  openSheet(`<h2 class="sh-h">어느 공고로 제안할까요?</h2><div class="sh-sub">나라장터 공고를 고르면 사업명·기관·예산·마감이 채워져요</div><div id="nbody">${noticeBody()}</div>`);
+  if (!S.nres || S.nq) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); }
+}
 function pFormSheet(p) {
-  const n = !p; p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '' };
+  const n = !p || !DB().proposals.some(x => x.id === p.id), from = p && p.notice && n;
+  p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '', notice: '' };
   openSheet(`<h2 class="sh-h">${n ? '새 제안' : '제안 정보 고치기'}</h2>
+    ${from ? `<div class="fromn">공고 ${esc(p.notice)} 에서 채웠어요. 발표일은 공고문을 보고 고쳐 주세요.</div>` : ''}
     <label class="fl"><span>사업명</span><input id="f-name" value="${esc(p.name)}" placeholder="나라장터 공고의 사업명"></label>
     <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
     <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
     <label class="fl"><span>사업 예산(원, 부가세 포함)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
     <div class="row2"><label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label><label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label></div>
-    <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
+    <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
 }
 function itemSheet(it) {
   const n = !it, p = curP(); it = it || { id: uid(), pid: p.id, name: '', score: 5, who: DB().me.id, st: 0 };
@@ -1169,12 +1227,15 @@ document.addEventListener('click', async e => {
   if (d.goto) { sheet.close(); return tabs.go(d.goto); }
   if (d.pick != null) return pickSheet();
   if (d.choose) { S.cur = d.choose; LS.set('cur', d.choose); S.qi = 0; S.reveal = false; sheet.close(); return draw(); }
-  if (d.newp != null) return pFormSheet();
+  if (d.newp != null) return newProposal();
+  if (d.direct != null) return pFormSheet();
+  if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
+  if (d.nclear != null) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.editp) return pFormSheet(db.proposals.find(p => p.id === d.editp));
   if (d.savep) {
     const name = val('f-name'); if (!name) return AppKit.toast('사업명을 적어 주세요');
     const old = db.proposals.find(p => p.id === d.savep) || { stage: 0, result: '', pm: db.me.id };
-    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt') };
+    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt'), notice: d.notice || old.notice || '' };
     sheet.close(); S.cur = row.id; LS.set('cur', row.id);
     await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
     if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });
@@ -1254,12 +1315,20 @@ document.addEventListener('click', async e => {
     LS.set('srv', u); location.replace(location.pathname); return; }
   if (d.logout != null) { if (!AppKit.sure(t, '로그아웃할까요?')) return; LS.del('auth'); LS.del('db'); location.replace(location.pathname); return; }
   if (d.invite != null) return invite(d.invite === 'copy');
+  if (d.g2b != null) { const url = val('g2url'), token = val('g2tok');
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) || !token) return AppKit.toast('주소(…/exec)와 연결 암호를 넣어 주세요');
+    try { await api('g2bConn', { url, token }); db.g2b = { search: true }; S.nres = null; draw(); AppKit.toast('개찰알림과 연결했어요. 이제 공고를 검색할 수 있어요'); }
+    catch (er) { AppKit.toast(errText(er)); } return; }
   if (d.approve || d.reject) { const id = d.approve || d.reject; await api('approve', { id, ok: !!d.approve }); if (S.demo) draw(); else refresh(); return AppKit.toast(d.approve ? '승인했어요' : '거절했어요'); }
   if (d.role) { const m = db.members.find(x => x.id === d.role), role = m.role === 'admin' ? 'member' : 'admin';
     if (!AppKit.sure(t, role === 'admin' ? '관리자로?' : '팀원으로?')) return; await api('role', { id: m.id, role }); m.role = role; draw(); return AppKit.toast(`${m.name}님을 ${role === 'admin' ? '관리자' : '팀원'}로 바꿨어요`); }
   if (d.gate) return gateAct(d.gate);
 });
 
+document.addEventListener('submit', async e => {
+  if (!e.target.matches('[data-nform]')) return; e.preventDefault();
+  const q = val('nq'); $('#nq').blur(); await noticeFetch(q); const b = $('#nbody'); if (b) b.innerHTML = noticeBody();
+});
 /* ── 초대·로그인 (올포오션 방식: 초대 링크 → 가입 신청 → 관리자 승인 → 숫자 6자리로 처음 한 번 로그인, 이 휴대폰에 기억) ── */
 function inviteText() {
   const url = location.origin + location.pathname.replace(/index\.html$/, '') + '?join#setup=' + encodeURIComponent(S.srv);

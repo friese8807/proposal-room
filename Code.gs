@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'updBy', 'updAt'],
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'updBy', 'updAt'],
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'updBy', 'updAt'],
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
@@ -44,6 +44,8 @@ function handle_(req) {
     if (!me) return fail_('다시 로그인해 주세요', 'auth');
     if (a === 'load') { logSeen_(me, req); return { ok: true, data: load_(me) }; }
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
+    if (a === 'notices') return { ok: true, data: notices_(req.q) };
+    if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
     if (a === 'put') return withLock_(() => { put_(req.table, [req.row], me); return { ok: true, data: {} }; });
     if (a === 'bulk') return withLock_(() => { put_(req.table, req.rows || [], me); return { ok: true, data: { n: (req.rows || []).length } }; });
     if (a === 'del') return withLock_(() => { del_(req.table, req.id); return { ok: true, data: {} }; });
@@ -119,6 +121,7 @@ function log_(u, action, meta) {
 /* ── 자료 ── 팀 규모(수십 명·제안 수십 건)라 한 번에 모두 보낸다 */
 function load_(me) {
   const ppl = rows_('사람'), d = { me: pub_(me), members: ppl.filter(u => u.status === 'active').map(pub_), rivals: [] };
+  d.g2b = { search: !!(prop_('G2B_URL') && prop_('G2B_TOKEN')) };
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
@@ -202,6 +205,55 @@ function rivals_(pid) {
   return { list, top, total: hits.length, note: hits.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' };
 }
 
+/* ── 나라장터 공고 고르기 ──
+   ① 개찰알림이 감시 중인 공고: 개찰알림 시트 '감시' 탭을 읽기만 한다(나라장터 호출 없음)
+   ② 검색: 개찰알림 서버의 search 에 대신 물어본다 — 나라장터 호출 한도·주소 개편 처리를 개찰알림 한곳에서 하도록.
+      개찰알림 서버 주소·연결 암호는 관리자가 앱 설정에서 넣고, 스크립트 속성(G2B_URL·G2B_TOKEN)에만 둔다 */
+function notices_(q) {
+  q = String(q || '').trim().slice(0, 60);
+  const out = { watch: [], found: null, note: '' }, today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  try {
+    const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('감시'), n = sh ? sh.getLastRow() : 0;
+    if (n > 1) out.watch = sh.getRange(2, 7, n - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } })
+      .filter(w => w && w.no && (!w.closeDt || String(w.closeDt).slice(0, 10) >= today)).map(pickN_)
+      .sort((a, b) => String(a.closeDt).localeCompare(String(b.closeDt)));
+  } catch (e) { out.note = '개찰알림 감시 목록을 열지 못했어요: ' + String(e.message || e).slice(0, 80); }
+  if (!q) return out;
+  const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
+  if (!url || !tok) { out.found = []; out.note = '검색은 관리자가 설정에서 개찰알림을 연결하면 돼요. 지금은 감시 중인 공고만 고를 수 있어요'; return out; }
+  const C = CacheService.getScriptCache(), ck = 'nq:' + Utilities.base64EncodeWebSafe(q).slice(0, 200), hit = C.get(ck);
+  if (hit) { out.found = JSON.parse(hit); return out; }
+  const r = g2bCall_(url, tok, { action: 'search', text: q, days: 30, kinds: ['Servc'] });
+  if (!r.ok) { out.found = []; out.note = r.message; return out; }
+  out.found = (r.data.items || []).map(pickN_).sort((a, b) => String(b.closeDt).localeCompare(String(a.closeDt))).slice(0, 40);
+  if (!out.found.length && r.data.note) out.note = '찾는 공고가 없어요 (최근 30일 용역)';
+  try { C.put(ck, JSON.stringify(out.found), 600); } catch (e) {}
+  return out;
+}
+const pickN_ = w => ({ no: String(w.no || ''), name: String(w.name || ''), org: String(w.org || ''), demand: String(w.demand || ''),
+  price: Number(w.price) || 0, closeDt: String(w.closeDt || ''), opengDt: String(w.opengDt || ''), url: String(w.url || '') });
+function g2bCall_(url, tok, body) {
+  try {
+    const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify(Object.assign({ token: tok }, body)), muteHttpExceptions: true, followRedirects: true });
+    const j = JSON.parse(res.getContentText());
+    if (!j.ok) return { ok: false, message: j.code === 'auth' ? '개찰알림 연결 암호가 맞지 않아요. 설정에서 다시 넣어 주세요' : '개찰알림: ' + (j.message || '처리하지 못했어요') };
+    return { ok: true, data: j.data || {} };
+  } catch (e) { return { ok: false, message: '개찰알림 서버에 연결하지 못했어요: ' + String(e.message || e).slice(0, 80) }; }
+}
+function g2bConn_(req) {
+  const url = String(req.url || '').trim(), tok = String(req.token || '').trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) || !tok) return fail_('개찰알림 서버 주소(…/exec)와 연결 암호를 넣어 주세요');
+  const r = g2bCall_(url, tok, { action: 'search', text: 'R00BK00000000', days: 1, kinds: ['Servc'] });   // 공고번호 검색 한 번으로 시험(호출 1~2번)
+  if (!r.ok) return fail_(r.message);
+  const P = PropertiesService.getScriptProperties(); P.setProperty('G2B_URL', url); P.setProperty('G2B_TOKEN', tok);
+  return { ok: true, data: { search: true } };
+}
+/* 편집기에서 한 번 실행: 다른 서버(개찰알림)에 연결하는 권한 허용 창을 띄운다 */
+function allowFetch() {
+  UrlFetchApp.fetch('https://www.google.com/', { muteHttpExceptions: true });
+  console.log('✓ 허용됐어요. 이제 앱 설정에서 개찰알림을 연결해 주세요');
+}
+
 /* ── 시트 ── 한 요청 안에서 스프레드시트는 한 번만 열고, 같은 시트는 한 번만 읽는다 */
 let ss0_ = null, sh0_ = {}, rows0_ = {};
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
@@ -217,6 +269,7 @@ function rows_(name) {
 /* 시트 전체를 한 번에 다시 쓴다(한 칸씩 쓰지 않는다). 칸 서식은 글자(@) — 날짜·쪽 번호를 시트가 바꾸지 않게 */
 function writeAll_(name, rows) {
   const cols = SHEETS[name], s = sh_(name), n = rows.length, last = s.getLastRow();
+  if (s.getLastColumn() < cols.length) s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');   // 칸이 늘었으면 제목 줄도
   if (last > 1) s.getRange(2, 1, last - 1, cols.length).clearContent();
   if (n) s.getRange(2, 1, n, cols.length).setNumberFormat('@').setValues(rows.map(r => cols.map(k => r[k] == null ? '' : String(r[k]))));
   rows0_[name] = rows.map(o => Object.assign({}, o));
