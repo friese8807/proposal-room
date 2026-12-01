@@ -45,6 +45,8 @@ function handle_(req) {
     if (a === 'load') { logSeen_(me, req); return { ok: true, data: load_(me) }; }
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
+    if (a === 'kwGet') return { ok: true, data: { words: kwList_(), custom: !!prop_('KW') } };
+    if (a === 'kwSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return kwSet_(req); }
     if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
     if (a === 'put') return withLock_(() => { put_(req.table, [req.row], me); return { ok: true, data: {} }; });
     if (a === 'bulk') return withLock_(() => { put_(req.table, req.rows || [], me); return { ok: true, data: { n: (req.rows || []).length } }; });
@@ -209,14 +211,31 @@ function rivals_(pid) {
    ① 개찰알림이 감시 중인 공고: 개찰알림 시트 '감시' 탭을 읽기만 한다(나라장터 호출 없음)
    ② 검색: 개찰알림 서버의 search 에 대신 물어본다 — 나라장터 호출 한도·주소 개편 처리를 개찰알림 한곳에서 하도록.
       개찰알림 서버 주소·연결 암호는 관리자가 앱 설정에서 넣고, 스크립트 속성(G2B_URL·G2B_TOKEN)에만 둔다 */
+/* 관심 단어 — 올포오션 기본 관심 단어(friese8807/badapan Code.gs DEFAULT_KW.words, 2026-12)를 그대로 가져왔다.
+   관리자가 앱 설정에서 고치면 스크립트 속성 KW 에 저장한다. 점수는 올포오션과 같다: 제목에 들어간 단어 수, 같으면 긴 단어(4자 이상)가 많은 쪽 */
+const KW_DEFAULT = ["해양공간", "해양정보", "해양조사", "해양관측", "해양안전", "해양환경", "해양빅데이터", "해양데이터", "연안", "항만", "전자해도", "해도", "수로", "조석", "해저", "수심", "갯벌", "해상", "선박", "VTS", "디지털트윈", "공간정보", "지리정보", "GIS", "측량", "해양", "해수욕장 이용환경", "위성영상", "해상 디지털", "EEZ", "ISP", "S-102", "S-100", "e-Navigation", "공간정보시스템", "국가어항", "국가어항시설물", "국가해양공간정보", "국가해양기본조사", "국립해양조사원", "대축척", "바다로드뷰", "바다봄", "바다지도", "비디지털자료", "소나", "사이드스캔", "소형선용", "수로도서지", "수로측량", "수중부", "어항정보", "연안관리정보시스템", "연안재해취약성", "연안침식", "연안해역정밀조사", "연안해역조사", "원격조사", "이안류", "장기관측", "장기조류관측", "장기조석관측", "정밀수로측량", "정밀해저지형조사", "조류정보", "조석조류", "지도서비스", "지형도면", "천부지층", "초해상화", "항계안전", "항만해역", "항만해역정밀수로측량", "항해용", "해도제작", "해수유동", "해안선변화조사", "해양공간계획", "해양공간계획체계", "해양공간계획체제", "해양공간관리계획", "해양공간정보DB", "해양관할구역", "해양기본조사", "해양기상", "해양수산정보", "해양안전정보", "해양안전지도", "해양영토", "해양예보", "해양예보방송", "해양예보정보", "해양예측정보", "해양위성", "해양조사자료", "해양지도", "해양환경정보", "해양활동", "해저관측기지", "해저면", "해저지형조사", "해저지형표면", "환경관리해역", "관할해역", "무인도서", "관측자료", "해수욕장", "인공어초", "바다숲", "남해바다숲", "동해바다숲", "바다정원화", "방조제", "토목조사", "전복산업", "농림수산식품", "투자정보", "지하시설물", "해양수산", "해양수산분야", "생태분야", "이용실태", "사후영향조사", "시설상태조사", "적지조사", "조성해역", "조성지", "설치예정지", "해역", "해역별", "외해역", "주요해역", "특정해역", "주요연안", "서해연안", "남해역", "서남해역", "북부해역", "가거도서부", "강원", "강화도", "거제부근", "경기만", "경북해역", "경인항", "고성", "군산외항", "남해안", "동해안", "동해안EEZ해역", "목포항", "보령", "보령항", "부산항", "부안군", "새만금", "서해", "서해안", "여수", "여수동부", "여수산단", "연도항", "완도군", "울릉도남부", "울산", "울진동부해역", "인니", "인천", "인천항", "임자도", "전남", "전북", "제부도부근", "제주", "제주도", "제주도동부", "제주서부", "추자도부근", "충남해역", "치르본", "태안", "태안부근", "태안서부", "태안항", "흑산도서부", "상태도", "DB", "DB구축", "R&D", "SW", "가시화", "가용성", "감시", "감시예측", "감시체계", "개발", "개방", "개방전략", "개방체계", "개선", "개선방안", "검증", "계획", "고도화", "고시", "공동활용", "공동활용체계", "관리", "관리계획", "관리시스템", "관리유형", "관리활용시스템", "구축", "국가", "기능", "기반", "기반구축", "기반마련", "기초데이터", "데이터", "도구", "도면제작", "디지털", "마련", "맞춤형", "보완", "분석", "비교검증", "사용자", "사전", "산업육성", "산업화", "서비스", "선진화", "설치", "수립", "수록", "수집관리체계", "시범", "시범구축", "시설물", "시스템", "실시간", "연계", "연계분석", "연구", "영상", "영상정보", "예방", "운영", "유지관리", "유지보수", "융복합", "융합서비스", "의사결정", "이용환경", "이행평가", "인프라", "자료분석", "전환기반", "정보", "정보관리시스템", "정보시스템", "정보시스템구축", "정확도", "제고", "제공시스템", "제작", "조사", "조성관리", "종합분석", "주기적", "중점개방", "지능형", "지역", "지원", "지원사업", "지원체계", "채널", "체계", "체계적", "통신", "통합관리", "통합관리체계", "특화", "평가체계", "표준", "표출", "프로토타입", "플랫폼", "현행화", "현황", "현황도", "현황조사", "확대", "활성화", "활용", "활용도", "활용시스템", "활용체계", "획정", "정밀조사"];
+function kwList_() { try { const k = JSON.parse(prop_('KW') || 'null'); if (k && k.length) return k; } catch (e) {} return KW_DEFAULT; }
+const qN_ = t => String(t || '').toLowerCase().replace(/\s+/g, '');
+function kwMark_(list) {
+  const K = kwList_().map(w => [w, qN_(w)]).filter(x => x[1].length >= 2);
+  list.forEach(n => { const t = qN_(n.name), hit = []; K.forEach(([w, k]) => { if (t.indexOf(k) >= 0 && hit.indexOf(w) < 0) hit.push(w); });
+    n.kw = hit; n.rel = hit.length * 100 + hit.reduce((a, w) => a + (qN_(w).length >= 4 ? 2 : 1), 0); });
+  return list.sort((a, b) => b.rel - a.rel || String(a.closeDt).localeCompare(String(b.closeDt)));   // 관심 단어 많은 것 → 마감 가까운 것
+}
+function kwSet_(req) {
+  const words = (Array.isArray(req.words) ? req.words : String(req.words || '').split(/[,\n]/)).map(w => String(w).trim().slice(0, 30)).filter(w => w.length >= 2);
+  const uniq = words.filter((w, i) => words.indexOf(w) === i).slice(0, 600);
+  if (!uniq.length) PropertiesService.getScriptProperties().deleteProperty('KW'); else PropertiesService.getScriptProperties().setProperty('KW', JSON.stringify(uniq));
+  return { ok: true, data: { n: kwList_().length, words: kwList_() } };
+}
 function notices_(q) {
   q = String(q || '').trim().slice(0, 60);
   const out = { watch: [], found: null, note: '' }, today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   try {
     const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('감시'), n = sh ? sh.getLastRow() : 0;
     if (n > 1) out.watch = sh.getRange(2, 7, n - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } })
-      .filter(w => w && w.no && (!w.closeDt || String(w.closeDt).slice(0, 10) >= today)).map(pickN_)
-      .sort((a, b) => String(a.closeDt).localeCompare(String(b.closeDt)));
+      .filter(w => w && w.no && (!w.closeDt || String(w.closeDt).slice(0, 10) >= today)).map(pickN_);
+    kwMark_(out.watch);
   } catch (e) { out.note = '개찰알림 감시 목록을 열지 못했어요: ' + String(e.message || e).slice(0, 80); }
   if (!q) return out;
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
@@ -225,7 +244,8 @@ function notices_(q) {
   if (hit) { out.found = JSON.parse(hit); return out; }
   const r = g2bCall_(url, tok, { action: 'search', text: q, days: 30, kinds: ['Servc'] });
   if (!r.ok) { out.found = []; out.note = r.message; return out; }
-  out.found = (r.data.items || []).map(pickN_).sort((a, b) => String(b.closeDt).localeCompare(String(a.closeDt))).slice(0, 40);
+  // 지난 공고는 빼고, 관심 단어 많은 순으로 (40건까지)
+  out.found = kwMark_((r.data.items || []).map(pickN_).filter(n => !n.closeDt || String(n.closeDt).slice(0, 10) >= today)).slice(0, 40);
   if (!out.found.length && r.data.note) out.note = '찾는 공고가 없어요 (최근 30일 용역)';
   try { C.put(ck, JSON.stringify(out.found), 600); } catch (e) {}
   return out;

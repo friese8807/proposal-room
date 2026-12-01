@@ -220,6 +220,7 @@ html{background:var(--solid)}
 .nt:first-child{border-top:0}
 .nt .n{flex:1;min-width:0}.nt .n b{display:block;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word;color:var(--title)}
 .nt .n small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.kwb{height:20px;font-size:11px;margin-bottom:4px}
 .nsrch{display:flex;gap:6px}.nsrch input{flex:1;min-width:0;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:9px 12px;font:inherit;font-size:16px}
 .fromn{background:var(--p-blue);color:var(--p-blue-ink);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px;word-break:keep-all}
 .sec .chip.r{margin-left:auto;padding:5px 10px;font-size:12px}
@@ -661,7 +662,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796138467';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796139278';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -786,6 +787,7 @@ let api = async (action, payload = {}) => {
     if (action === 'rivals') { const p = DB().proposals.find(x => x.id === payload.pid), list = DB().rivals.filter(r => r.org === p?.org);
       return { list, total: list.length, top: list.length ? [{ name: '한빛해양기술(주)', n: 2, won: 1 }, { name: '바다공간정보(주)', n: 2, won: 1 }] : [], note: list.length ? '' : '같은 기관·비슷한 사업의 지난 입찰이 아직 없어요' }; }
     if (action === 'notices') return demoNotices(payload.q);
+    if (action === 'kwSet') return { n: String(payload.words || '').split(/[,\n]/).filter(w => w.trim()).length };
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
   }
@@ -1012,6 +1014,7 @@ function setHTML() {
       <label class="fl"><span>개찰알림 서버 주소</span><input id="g2url" type="url" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
       <label class="fl"><span>연결 암호</span><input id="g2tok" type="text" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <button class="btn" type="button" data-g2b>연결하고 시험하기</button></details>`;
+    h += `<button class="btn ghost" type="button" data-kwedit style="margin-top:8px">관심 단어 고치기 <small style="font-weight:600;color:var(--muted)">공고 정렬 기준</small></button>`;
     if (d.pending?.length) h += `<div class="sec"><i style="background:var(--p-stop-ink)"></i>가입 승인 대기 <small>${d.pending.length}</small></div><div class="box">` +
       d.pending.map(m => `<div class="mem"><span class="av">${esc(m.name.slice(-2))}</span><span class="n">${esc(m.name)}<small>${esc(m.team)} · ${md(m.at)} 신청</small></span>
         <button class="btn sm" type="button" data-approve="${m.id}">승인</button><button class="btn ghost sm" type="button" data-reject="${m.id}">거절</button></div>`).join('') + '</div>';
@@ -1081,7 +1084,10 @@ function demoNotices(q) {
   const pool = watch.concat([N('R26BK0000105', '해양 공간계획 지원 시스템 고도화', '해양수산부', 910000000, 12), N('R26BK0000106', '전자해도 제작 공정 개선 용역', '국립해양조사원', 470000000, 18),
     N('R26BK0000107', '국가 공간정보 품질 검사 용역', '국토지리정보원', 820000000, 11)]);
   const t = String(q || '').replace(/\s/g, '');
-  return { watch, found: t ? pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase())) : null, note: '' };
+  const KW = ['해양조사', '해양', '항만', '전자해도', '해도', '디지털트윈', '공간정보', '연안', 'DB', '플랫폼', '유지관리', '고도화'];
+  const mark = l => l.map(n => { const tt = n.name.toLowerCase().replace(/\s/g, ''), kw = KW.filter(w => tt.includes(w.toLowerCase()));
+    return { ...n, kw, rel: kw.length * 100 + kw.filter(w => w.length >= 4).length * 2 + kw.length }; }).sort((a, b) => b.rel - a.rel || a.closeDt.localeCompare(b.closeDt));
+  return { watch: mark(watch), found: t ? mark(pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase()))) : null, note: '' };
 }
 async function noticeFetch(q) {
   S.nbusy = true; S.nq = q || '';
@@ -1091,7 +1097,7 @@ async function noticeFetch(q) {
 const ddOf = dt => ddTxt(dday(String(dt).slice(0, 10)));
 function noticeRows(list) {
   S.nlist = list;
-  return list.map((n, i) => `<button class="nt" type="button" data-pickn="${i}"><span class="n"><b>${brk(n.name)}</b>
+  return list.map((n, i) => `<button class="nt" type="button" data-pickn="${i}"><span class="n">${n.kw?.length ? `<span class="tag t-violet kwb" title="${esc(n.kw.join(', '))}">관심 단어 ${n.kw.length}개</span>` : ''}<b>${brk(n.name)}</b>
     <small>${esc(n.demand || n.org)} · ${n.price ? eok(n.price) : '금액 미정'} · 마감 ${md(n.closeDt)} ${esc(String(n.closeDt).slice(11, 16))}</small></span>
     <span class="tag dd ${dday(String(n.closeDt).slice(0, 10)) <= 3 ? 't-stop' : ''}">${ddOf(n.closeDt)}</span></button>`).join('');
 }
@@ -1100,7 +1106,7 @@ function noticeBody() {
   if (!r) return '<p class="note">개찰알림에서 공고를 불러오는 중이에요…</p>';
   const list = r.found ? r.found : r.watch;
   return `<form class="nsrch" data-nform><input id="nq" type="search" enterkeyhint="search" placeholder="사업명·기관·공고번호로 검색" value="${esc(S.nq || '')}"><button class="btn sm" type="submit">검색</button></form>
-    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건 · 최근 30일</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건</small>`}
+    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건 · 관심 단어 많은 순</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건 · 관심 단어 많은 순</small>`}
       ${r.found ? '<button class="chip r" type="button" data-nclear>감시 목록 보기</button>' : ''}</div>
     <div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 공고가 없어요' : '감시 중인 공고가 없어요. 검색해 보세요'))}</div>`}</div>
     <button class="btn ghost" type="button" data-direct>공고 없이 직접 입력</button>`;
@@ -1315,6 +1321,13 @@ document.addEventListener('click', async e => {
     LS.set('srv', u); location.replace(location.pathname); return; }
   if (d.logout != null) { if (!AppKit.sure(t, '로그아웃할까요?')) return; LS.del('auth'); LS.del('db'); location.replace(location.pathname); return; }
   if (d.invite != null) return invite(d.invite === 'copy');
+  if (d.kwedit != null) { let k; try { k = S.demo ? { words: ['해양조사', '해양', '항만', '전자해도', '해도', '디지털트윈', '공간정보', '연안', 'DB', '플랫폼', '유지관리', '고도화'], custom: false } : await api('kwGet'); } catch (er) { return AppKit.toast(errText(er)); }
+    return openSheet(`<h2 class="sh-h">관심 단어 <small style="color:var(--muted);font-size:13px">${k.words.length}개</small></h2>
+      <div class="sh-sub kw">공고 제목에 들어간 관심 단어가 많을수록 위에 보여요. 처음 목록은 올포오션 기본 관심 단어와 같아요. 쉼표나 줄바꿈으로 나눠 적어요.</div>
+      <label class="fl"><textarea id="kwt" style="min-height:220px">${esc(k.words.join(', '))}</textarea></label>
+      <button class="btn" type="button" data-kwsave>저장</button>${k.custom ? '<button class="btn ghost" type="button" data-kwreset style="margin-top:8px">올포오션 기본 목록으로 되돌리기</button>' : ''}`); }
+  if (d.kwsave != null || d.kwreset != null) { if (d.kwreset != null && !AppKit.sure(t, '되돌릴까요?')) return;
+    try { const r = await api('kwSet', { words: d.kwreset != null ? [] : val('kwt') }); sheet.close(); S.nres = null; AppKit.toast(`관심 단어 ${r?.n ?? ''}개로 정렬할게요`); } catch (er) { AppKit.toast(errText(er)); } return; }
   if (d.g2b != null) { const url = val('g2url'), token = val('g2tok');
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) || !token) return AppKit.toast('주소(…/exec)와 연결 암호를 넣어 주세요');
     try { await api('g2bConn', { url, token }); db.g2b = { search: true }; S.nres = null; draw(); AppKit.toast('개찰알림과 연결했어요. 이제 공고를 검색할 수 있어요'); }
