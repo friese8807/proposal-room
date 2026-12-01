@@ -321,6 +321,8 @@ html{background:var(--solid)}
 .fl{display:block;margin:0 0 10px}
 .fl span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
 .fl input,.fl select,.fl textarea{width:100%;min-width:0;display:block;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px}
+.fl input[type=date],.fl input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left}
+.fl input::-webkit-date-and-time-value{text-align:left}
 .fl textarea{min-height:110px;resize:vertical;line-height:1.5}
 .opts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .opts .chip{padding:9px 14px}
@@ -669,7 +671,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796139698';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796139952';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1148,12 +1150,13 @@ function pFormSheet(p) {
   const n = !p || !DB().proposals.some(x => x.id === p.id), from = p && p.notice && n;
   p = p || { id: uid(), name: '', org: '', budget: '', due: addD(kToday(), 14) + 'T10:00', pt: addD(kToday(), 20), stage: 0, pm: DB().me.id, result: '', notice: '' };
   openSheet(`<h2 class="sh-h">${n ? '새 제안' : '제안 정보 고치기'}</h2>
-    ${from ? `<div class="fromn">공고 ${esc(p.notice)} 에서 채웠어요. 발표일은 공고문을 보고 고쳐 주세요.</div>` : ''}
+    ${from ? `<div class="fromn">공고 ${esc(p.notice)} 에서 채웠어요. 예산은 공고의 추정가격(부가세 별도)이고, 발표일은 공고문을 보고 고쳐 주세요.</div>` : ''}
     <label class="fl"><span>사업명</span><input id="f-name" value="${esc(p.name)}" placeholder="나라장터 공고의 사업명"></label>
     <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
     <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
-    <label class="fl"><span>사업 예산(원, 부가세 포함)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
-    <div class="row2"><label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label><label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label></div>
+    <label class="fl"><span>사업 예산(원)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
+    <label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label>
+    <label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label>
     <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
 }
 function itemSheet(it) {
