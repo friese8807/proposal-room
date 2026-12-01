@@ -24,6 +24,8 @@ const SHEETS = {
   '질문': ['id', 'pid', 'q', 'a', 'updBy', 'updAt'],
   '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt'],
   '접속': ['at', 'who', 'action', 'dev', 'via'],
+  // 지운 자료 보관(되살리기용): 무엇을 누가 언제 지웠는지와 지운 줄 그대로(JSON)
+  '휴지통': ['at', 'who', 'table', 'id', 'data'],
 };
 const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표', acts: '할일', company: '회사' };
 const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1, year: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
@@ -67,7 +69,7 @@ function handle_(req) {
     if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
     if (a === 'put') return withLock_(() => { put_(req.table, [req.row], me); return { ok: true, data: {} }; });
     if (a === 'bulk') return withLock_(() => { put_(req.table, req.rows || [], me); return { ok: true, data: { n: (req.rows || []).length } }; });
-    if (a === 'del') return withLock_(() => { del_(req.table, req.id); return { ok: true, data: {} }; });
+    if (a === 'del') { if (!req.id) return fail_('지울 대상이 없어요'); return withLock_(() => { del_(req.table, String(req.id), me); log_(me, 'del ' + req.table + ' ' + req.id, req.meta); return { ok: true, data: {} }; }); }
     if (a === 'approve' || a === 'role') {
       if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm');
       return withLock_(() => a === 'approve' ? approve_(req.id, req.ok) : role_(req.id, req.role, me));
@@ -176,9 +178,15 @@ function put_(table, list, me) {
   });
   writeAll_(name, rows);
 }
-function del_(table, id) {
+function del_(table, id, me) {
   const name = TABLE[table]; if (!name) throw new Error('모르는 표: ' + table);
-  writeAll_(name, rows_(name).filter(r => r.id !== id));
+  const all0 = rows_(name), gone = all0.filter(r => r.id === id), at = now_(), who = me ? me.name : '';
+  if (!gone.length) return;
+  const bin = [];   // 휴지통에 먼저 담고 지운다
+  gone.forEach(r => bin.push([at, who, table, id, JSON.stringify(r)]));
+  if (table === 'proposals') Object.keys(TABLE).slice(1).filter(t => t !== 'company').forEach(t => rows_(TABLE[t]).filter(r => r.pid === id).forEach(r => bin.push([at, who, t, r.id, JSON.stringify(r)])));
+  const sh = sh_('휴지통'); sh.getRange(sh.getLastRow() + 1, 1, bin.length, 5).setNumberFormat('@').setValues(bin);
+  writeAll_(name, all0.filter(r => r.id !== id));
   if (table === 'proposals') Object.keys(TABLE).slice(1).filter(t => t !== 'company').forEach(t => {   // 제안을 지우면 딸린 자료도 함께
     const n = TABLE[t], all = rows_(n), keep = all.filter(r => r.pid !== id);
     if (keep.length !== all.length) writeAll_(n, keep);
@@ -667,6 +675,8 @@ function rows_(name) {
 /* 시트 전체를 한 번에 다시 쓴다(한 칸씩 쓰지 않는다). 칸 서식은 글자(@) — 날짜·쪽 번호를 시트가 바꾸지 않게 */
 function writeAll_(name, rows) {
   const cols = SHEETS[name], s = sh_(name), n = rows.length, last = s.getLastRow();
+  // 안전장치: 제안은 한 번에 하나만 지운다. 여러 줄이 한꺼번에 사라지는 쓰기는 막는다(원인 모를 일괄 삭제 방지)
+  if (name === '제안' && last - 1 - n > 1) throw new Error('제안 여러 개를 한꺼번에 지우려 해서 멈췄어요(' + (last - 1) + '→' + n + ')');
   if (s.getLastColumn() < cols.length) s.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');   // 칸이 늘었으면 제목 줄도
   if (last > 1) s.getRange(2, 1, last - 1, cols.length).clearContent();
   if (n) s.getRange(2, 1, n, cols.length).setNumberFormat('@').setValues(rows.map(r => cols.map(k => r[k] == null ? '' : String(r[k]))));
