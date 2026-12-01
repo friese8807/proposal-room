@@ -682,9 +682,11 @@ function probeDocs_(no) {
   const C = CacheService.getScriptCache(), n = +(C.get('probe2') || 0);
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
+  let cal = ''; try { const c = calSync_(); cal = 'ok ' + Object.keys(JSON.parse(prop_('CAL_MAP') || '{}')).length + '개'; } catch (e) { cal = 'err ' + String(e.message || e).slice(0, 100); }
+  if (no === 'CAL') return { ok: true, data: { cal } };   // 캘린더만 점검
   const d = noticeDocs_(no);
   let auth = ''; try { auth = String(ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus()); } catch (e) { auth = 'err'; }
-  return { ok: true, data: { ver: 'docs10', auth, note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs10', cal, auth, note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), descN: d.items.filter(x => x.desc).length, detailN: d.reqs.filter(x => x.detail).length, detail0: (d.reqs[0] && d.reqs[0].detail || '').slice(0, 80), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
