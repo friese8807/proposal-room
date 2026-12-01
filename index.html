@@ -222,6 +222,11 @@ html{background:var(--solid)}
 .nt .n{flex:1;min-width:0}.nt .n b{display:block;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:break-word;color:var(--title)}
 .nt .n small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .kwb{height:20px;font-size:11px;margin-bottom:4px}
+.rfptab{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;margin:0 0 14px;border-top:2px solid var(--accent);table-layout:fixed}
+.rfptab th{background:var(--chip);color:var(--top-ink);font-weight:700;text-align:center;padding:7px 5px;border:1px solid var(--line);word-break:keep-all;vertical-align:middle;font-size:12px}
+.rfptab th.s{background:var(--soft)}
+.rfptab td{padding:7px 9px;border:1px solid var(--line);vertical-align:top;word-break:keep-all;overflow-wrap:break-word}
+.rfptab td.pre{white-space:pre-wrap}
 .rfpd{background:var(--soft);border-radius:13px;padding:10px 12px;margin:0 0 12px}.rfpt{font-size:12px;font-weight:800;color:var(--p-violet-ink);margin-bottom:5px}
 .rfpx{font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word;max-height:320px;overflow-y:auto}
 .docsl{margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--p-blue-ink) 25%,transparent);font-weight:600}
@@ -691,7 +696,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796145899';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796146254';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1284,6 +1289,33 @@ function rfpBox(title, text, p) {
   if (p && p.notice && !S.demo && !S.synced[p.id]) return `<div class="rfpd"><div class="rfpt">${title}</div><div class="rfpx" style="color:var(--muted)"><span class="spin1"></span> RFP에서 상세 내용을 읽고 있어요…</div></div>`;
   return '';
 }
+/* RFP 원래 표 모양으로: 요구사항(분류·고유번호·명칭·상세설명[정의·세부내용]·산출정보·관련요구사항), 평가항목(평가 부문·세부 평가항목·평가기준·배점) */
+const DET_LAB = ['정의', '세부내용', '세부요구사항', '산출정보', '산출물', '관련요구사항', '요구사항출처', '수용여부', '비고'];
+function parseDetail(t) {
+  const out = []; let cur = null;
+  String(t || '').split('\n').forEach(line => {
+    const m = line.match(/^\s*([^:：]{2,10})\s*[:：]\s*(.*)$/), lab = m && m[1].replace(/\s/g, '');
+    if (m && DET_LAB.includes(lab)) { cur = { lab, v: m[2] }; out.push(cur); }
+    else if (cur) cur.v += (cur.v ? '\n' : '') + line;
+    else { cur = { lab: '세부내용', v: line }; out.push(cur); }
+  });
+  return out.map(x => ({ lab: x.lab, v: x.v.trim() }));
+}
+const LAB_T = { 정의: '정의', 세부내용: '세부내용', 세부요구사항: '세부 요구사항', 산출정보: '산출정보', 산출물: '산출물', 관련요구사항: '관련 요구사항', 요구사항출처: '요구사항 출처', 수용여부: '수용 여부', 비고: '비고' };
+function reqTable(r, p) {
+  const F = parseDetail(r.detail), inDet = F.filter(x => /^(정의|세부내용|세부요구사항)$/.test(x.lab)), rest = F.filter(x => !inDet.includes(x));
+  const loading = !r.detail && p && p.notice && !S.demo && !S.synced[p.id];
+  const cell = v => `<td colspan="2" class="pre">${esc(v || '')}</td>`;
+  return `<table class="rfptab"><colgroup><col style="width:5.6em"><col style="width:4.6em"><col></colgroup><tr><th>요구사항 분류</th>${cell(r.kind)}</tr><tr><th>요구사항 고유번호</th>${cell(r.rid)}</tr><tr><th>요구사항 명칭</th>${cell(r.name)}</tr>
+    ${inDet.length ? inDet.map((x, i) => `<tr>${i === 0 ? `<th rowspan="${inDet.length}">요구사항 상세설명</th>` : ''}<th class="s">${LAB_T[x.lab]}</th><td class="pre">${esc(x.v)}</td></tr>`).join('')
+      : `<tr><th>요구사항 상세설명</th><td colspan="2" class="pre" style="color:var(--muted)">${loading ? '<span class="spin1"></span> RFP에서 읽고 있어요…' : (r.detail ? '' : 'RFP에 상세 내용이 없어요')}</td></tr>`}
+    ${rest.map(x => `<tr><th>${LAB_T[x.lab]}</th>${cell(x.v)}</tr>`).join('')}</table>`;
+}
+function evalTable(it, p) {
+  const loading = !it.desc && p && p.notice && !S.demo && !S.synced[p.id];
+  return `<table class="rfptab"><colgroup><col style="width:6.2em"><col></colgroup><tr><th>평가 부문</th><td>${esc(it.cat || '-')}</td></tr><tr><th>세부 평가항목</th><td>${esc(it.name)}</td></tr>
+    <tr><th>평가기준</th><td class="pre">${it.desc ? esc(it.desc) : `<span style="color:var(--muted)">${loading ? '<span class="spin1"></span> RFP에서 읽고 있어요…' : 'RFP에 평가기준이 없어요'}</span>`}</td></tr><tr><th>배점 한도</th><td>${esc(it.score)}점</td></tr></table>`;
+}
 async function syncDocs(p, reopen) {
   if (!p || !p.notice || S.demo || S.synced[p.id]) return;
   S.synced[p.id] = 'busy';
@@ -1298,7 +1330,7 @@ function itemSheet(it) {
     <div class="row2"><label class="fl"><span>배점</span><input id="f-score" inputmode="decimal" value="${esc(it.score)}"></label>
       <label class="fl"><span>담당</span><select id="f-who">${DB().members.map(m => `<option value="${m.id}" ${m.id === it.who ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
     <div class="opts">${ST.map((s, i) => `<button class="chip ${i === it.st ? 'on' : ''}" type="button" data-pickst="${i}">${s}</button>`).join('')}</div>
-    ${n ? '' : rfpBox('RFP 평가기준' + (it.cat ? ' · ' + esc(it.cat) : ''), it.desc, p)}
+    ${n ? '' : `<div class="rfpt">RFP 평가배점 기준표</div>${evalTable(it, p)}`}
     <button class="btn" type="button" data-saveitem="${it.id}" data-st="${it.st}">저장</button>
     ${n ? '' : `<button class="btn ghost" type="button" data-delitem="${it.id}" style="margin-top:8px">항목 삭제</button>`}`);
   if (!n && !it.desc) syncDocs(p, () => itemSheet(DB().items.find(x => x.id === it.id) || it));
@@ -1308,7 +1340,7 @@ function reqSheet(r) {
   openSheet(`<h2 class="sh-h">${n ? '요구사항 추가' : esc(r.rid)}</h2>${n ? '' : `<div class="sh-sub kw">${esc(r.name)}</div>`}
     ${n ? `<div class="row2"><label class="fl"><span>요구사항 ID</span><input id="f-rid" placeholder="SFR-001"></label><label class="fl"><span>분류</span><input id="f-kind" placeholder="기능"></label></div>
       <label class="fl"><span>요구사항 이름</span><input id="f-rname"></label>` : ''}
-    ${n ? '' : rfpBox('RFP 요구사항 상세' + (r.kind ? ' · ' + esc(r.kind) : ''), r.detail, p)}
+    ${n ? '' : `<div class="rfpt">RFP 요구사항</div>${reqTable(r, p)}`}
     <div class="opts">${RESP.map(s => `<button class="chip ${s === r.resp ? 'on' : ''}" type="button" data-pickresp="${s}">${s}</button>`).join('')}</div>
     <label class="fl"><span>제안서 쪽 번호</span><input id="f-page" inputmode="numeric" value="${esc(r.page)}" placeholder="예: 34 또는 34~36"></label>
     <button class="btn" type="button" data-savereq="${r.id}" data-resp="${esc(r.resp)}">저장</button>
