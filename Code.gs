@@ -281,14 +281,20 @@ function noticeDocs_(no) {
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 공고문도 읽어요' };
-  const r = g2bCall_(url, tok, { action: 'search', text: no, days: 1, kinds: ['Servc'] });
-  if (!r.ok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: r.message };
-  const it = (r.data.items || []).filter(x => String(x.no).toUpperCase() === no).sort((a, b) => String(b.ord).localeCompare(String(a.ord)))[0];
-  const files = it && it.files || [];
-  if (!files.length) return { files: [], items: [], reqs: [], checks: [], pt: '', note: it ? '공고에 첨부파일이 없어요' : '개찰알림에서 공고를 찾지 못했어요' };
+  // 첨부 목록: 개찰알림 noticeFiles(공고 첨부 + e발주 첨부 — 제안요청서는 주로 e발주 쪽). 예전 개찰알림이면 검색 결과의 files
+  let files = [], dbg = [];
+  const nf = g2bCall_(url, tok, { action: 'noticeFiles', no });
+  if (nf.ok && nf.data.files) { files = nf.data.files; dbg = nf.data.dbg || []; }
+  else {
+    const r = g2bCall_(url, tok, { action: 'search', text: no, days: 1, kinds: ['Servc'] });
+    if (!r.ok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: r.message };
+    const it = (r.data.items || []).filter(x => String(x.no).toUpperCase() === no).sort((a, b) => String(b.ord).localeCompare(String(a.ord)))[0];
+    files = it && it.files || [];
+  }
+  if (!files.length) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고에 읽을 첨부파일이 없어요', dbg };
   const rank = n => /제안요청|과업지시|과업내용/.test(n) ? 0 : /평가/.test(n) ? 1 : /공고/.test(n) ? 2 : 3;
-  const order = files.map(f => ({ name: f[0], url: f[1] })).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
-  const out = { files: [], items: [], reqs: [], checks: [], pt: '', note: '' }, t0 = Date.now();
+  const order = files.map(f => ({ name: f[0], url: f[1] })).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 8);
+  const out = { files: [], items: [], reqs: [], checks: [], pt: '', note: '', dbg }, t0 = Date.now();
   order.forEach(f => {
     const ext = (String(f.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(), rec = { name: f.name, ok: false, why: '' };
     out.files.push(rec);
@@ -349,7 +355,7 @@ function docExtract_(doc) {
       const c = r.map(x => String(x || '').trim()).filter(Boolean); if (c.length < 2) return;
       c.forEach(x => { if (/\(\s*\d+\s*\)$/.test(x) && x.length < 30) cat = x; });
       const last = c[c.length - 1]; if (!NUM.test(last)) return;
-      const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/\s*\(\s*\d+\s*\)$/, '').trim();
+      const crit = c[c.length - 2], name = (crit.length >= 15 && c.length >= 3 ? c[c.length - 3] : crit).replace(/^[\s\-ㅇ○●□■·*①-⑳]+/, '').replace(/\s*\(\s*\d+\s*점?\s*\)$/, '').trim();
       if (!name || SUM.test(name.replace(/\s/g, '')) || name.length > 40) return;
       got.push({ name, score: Number(last), cat: cat.replace(/\s*\(\s*\d+\s*\)$/, '') });
     });
@@ -387,7 +393,7 @@ function probeDocs_(no) {
   if (n >= 6) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { note: d.note, files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { note: d.note, dbg: d.dbg, files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
