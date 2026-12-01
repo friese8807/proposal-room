@@ -484,7 +484,7 @@ function probeDocs_(no) {
   const d = noticeDocs_(no);
   let auth = ''; try { auth = String(ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus()); } catch (e) { auth = 'err'; }
   return { ok: true, data: { ver: 'docs10', auth, note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
-    sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
+    sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), descN: d.items.filter(x => x.desc).length, detailN: d.reqs.filter(x => x.detail).length, detail0: (d.reqs[0] && d.reqs[0].detail || '').slice(0, 80), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
 /* 편집기에서 한 번 실행: PDF 를 읽으려고 구글 드라이브 권한 허용 창을 띄운다 */
