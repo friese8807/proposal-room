@@ -8,7 +8,11 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'updBy', 'updAt'],
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'updBy', 'updAt'],
+  // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
+  '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
+  'RFP분석': ['pid', 'at', 'summary', 'similar'],
+  'RFP본문': ['no', 'at', 'name', 'text'],
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'updBy', 'updAt'],
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
@@ -17,7 +21,7 @@ const SHEETS = {
   '접속': ['at', 'who', 'action', 'dev', 'via'],
 };
 const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표' };
-const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
+const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1, year: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
 const BOOL = { done: 1 };
 
 /* ── 요청 받기 ── 응답은 { ok:true, data } / { ok:false, code, message } */
@@ -129,6 +133,9 @@ function load_(me) {
   if (me.role === 'admin') d.pending = ppl.filter(u => u.status === 'pending').map(u => ({ id: u.id, name: u.name, team: u.team, at: u.at.slice(0, 10) }));
   else d.pending = [];
   Object.keys(TABLE).forEach(t => { d[t] = rows_(TABLE[t]).map(typed_); });
+  const J = (v, d0) => { try { const x = JSON.parse(v); return x == null ? d0 : x; } catch (e) { return v ? String(v).split('\n') : d0; } };
+  d.refs = rows_('참고').map(typed_);
+  d.rfpa = rows_('RFP분석').filter(r => r.pid).map(r => ({ id: r.pid, pid: r.pid, at: r.at, summary: J(r.summary, []), similar: J(r.similar, []) }));
   return d;
 }
 const pub_ = u => ({ id: u.id, name: u.name, team: u.team, role: u.role });   // 비밀번호 해시·열쇠는 절대 보내지 않는다
@@ -277,10 +284,10 @@ function g2bConn_(req) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs5:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs7:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
-  if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 공고문도 읽어요' };
+  if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
   // 첨부 목록: 개찰알림 noticeFiles(공고 첨부 + e발주 첨부 — 제안요청서는 주로 e발주 쪽). 예전 개찰알림이면 검색 결과의 files
   let files = [], dbg = [];
   const nf = g2bCall_(url, tok, { action: 'noticeFiles', no });
@@ -294,28 +301,56 @@ function noticeDocs_(no) {
   }
   if (!files.length) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고에 읽을 첨부파일이 없어요', dbg };
   const rank = n => /제안요청|과업지시|과업내용/.test(n) ? 0 : /평가/.test(n) ? 1 : /공고/.test(n) ? 2 : 3;
-  const order = files.map(f => ({ name: f[0], url: f[1] })).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 8);
+  const pdfLast = n => /\.pdf$/i.test(n) ? 1 : 0;
+  const order = files.map(f => ({ name: f[0], url: f[1] })).sort((a, b) => rank(a.name) - rank(b.name) || pdfLast(a.name) - pdfLast(b.name)).slice(0, 8);
   const out = { files: [], items: [], reqs: [], checks: [], pt: '', note: '', dbg }, t0 = Date.now();
   order.forEach(f => {
     const ext = (String(f.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(), rec = { name: f.name, ok: false, why: '' };
     out.files.push(rec);
-    if (!/^(hwpx|docx)$/.test(ext)) { rec.why = ext === 'hwp' ? '옛 한글(.hwp)은 아직 못 읽어요' : ext === 'pdf' ? 'PDF는 아직 못 읽어요' : '읽지 않는 파일'; return; }
-    if (Date.now() - t0 > 60000) { rec.why = '시간이 모자라 건너뜀'; return; }
+    if (!/^(hwpx|docx|pdf)$/.test(ext)) { rec.why = ext === 'hwp' ? '옛 한글(.hwp)은 아직 못 읽어요' : '읽지 않는 파일'; return; }
+    // 같은 이름의 .hwpx 가 있으면 PDF(같은 문서)는 건너뛴다
+    if (ext === 'pdf' && order.some(g => g !== f && /\.(hwpx|docx)$/i.test(g.name) && g.name.replace(/\.[^.]+$/, '') === f.name.replace(/\.[^.]+$/, ''))) { rec.why = '같은 문서의 한글 파일로 읽었어요'; rec.dup = true; return; }
+    if (Date.now() - t0 > 150000) { rec.why = '시간이 모자라 건너뜀'; return; }
     try {
       const res = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true, followRedirects: true });
-      const b = res.getBlob(), by = b.getBytes();
-      if (res.getResponseCode() >= 400 || by.length < 4 || by[0] !== 0x50 || by[1] !== 0x4B) { rec.why = '내려받지 못했어요(' + res.getResponseCode() + ')'; return; }
-      const doc = ext === 'hwpx' ? hwpxRead_(b) : docxRead_(b), got = docExtract_(doc);
+      const b = res.getBlob(), by = b.getBytes(), isPdf = ext === 'pdf';
+      const okHead = isPdf ? by.length > 4 && by[0] === 0x25 && by[1] === 0x50 : by.length > 4 && by[0] === 0x50 && by[1] === 0x4B;   // %P(DF) / PK(zip)
+      if (res.getResponseCode() >= 400 || !okHead) { rec.why = '내려받지 못했어요(' + res.getResponseCode() + ')'; return; }
+      if (isPdf && by.length > 20 * 1024 * 1024) { rec.why = 'PDF가 너무 커요(20MB 넘음)'; return; }
+      const doc = ext === 'hwpx' ? hwpxRead_(b) : isPdf ? pdfRead_(b, f.name) : docxRead_(b), got = docExtract_(doc);
       rec.ok = true; rec.found = { items: got.items.length, reqs: got.reqs.length, checks: got.checks.length };
       if (got.items.length > out.items.length) out.items = got.items;
       got.reqs.forEach(q => { if (!out.reqs.some(x => x.rid === q.rid)) out.reqs.push(q); });
       got.checks.forEach(c => { if (out.checks.indexOf(c) < 0) out.checks.push(c); });
       if (!out.pt && got.pt) out.pt = got.pt;
+      if (!out.text && rank(f.name) <= 1 && doc.paras.length > 20) { out.text = doc.paras.filter(Boolean).join('\n').slice(0, 45000); out.textName = f.name; }
     } catch (e) { rec.why = '읽다가 멈췄어요: ' + String(e.message || e).slice(0, 60); }
   });
   out.checks = out.checks.slice(0, 15);
+  if (out.text) { try { withLock_(() => { const R = rows_('RFP본문').filter(x => x.no !== no); R.push({ no, at: now_(), name: out.textName, text: out.text }); writeAll_('RFP본문', R); return {}; }); } catch (e) { console.warn('RFP 본문 저장', e); } }
+  delete out.text; delete out.textName;
   try { C.put(ck, JSON.stringify(out), 21600); } catch (e) {}
   return out;
+}
+/* PDF: 구글 드라이브가 구글 문서로 바꾸게 한 뒤(글자 인식 포함) 워드(.docx)로 내보내 표를 읽고, 임시 문서는 바로 휴지통으로.
+   표가 그림으로만 된 PDF 는 표 모양이 흐트러질 수 있다 */
+function pdfRead_(blob, name) {
+  const tok = ScriptApp.getOAuthToken(), bd = 'pr' + rand_(16);
+  const head = Utilities.newBlob('--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({ name: '제안실 임시 ' + String(name || 'rfp').slice(0, 60), mimeType: 'application/vnd.google-apps.document' }) +
+    '\r\n--' + bd + '\r\nContent-Type: application/pdf\r\n\r\n').getBytes();
+  const tail = Utilities.newBlob('\r\n--' + bd + '--').getBytes();
+  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ko&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + bd, payload: head.concat(blob.getBytes(), tail),
+    headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
+  let id = ''; try { id = JSON.parse(up.getContentText()).id || ''; } catch (e) {}
+  if (!id) throw new Error('PDF 바꾸기 실패(' + up.getResponseCode() + ')');
+  try {
+    const ex = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=' + encodeURIComponent('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+      { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
+    if (ex.getResponseCode() >= 400) throw new Error('PDF 내보내기 실패(' + ex.getResponseCode() + ')');
+    return docxRead_(ex.getBlob());
+  } finally { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { console.warn('임시 문서 정리', e); } }
 }
 /* hwpx = zip 안의 Contents/section*.xml. 표(tbl>tr>tc)와 문단(p>t)을 순서대로 모은다 */
 function hwpxRead_(blob) {
@@ -394,10 +429,15 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   const d = noticeDocs_(no);
-  return { ok: true, data: { ver: 'docs5', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
+  return { ok: true, data: { ver: 'docs7', note: d.note, dbg: d.dbg || [], files: d.files.map(f => f.name.replace(/^.*\./, '*.') + ':' + (f.ok ? '읽음' + JSON.stringify(f.found) : f.why)), items: d.items.length, itemSum: d.items.reduce((a, x) => a + x.score, 0),
     sampleItems: d.items.slice(0, 4).map(x => x.name + ' ' + x.score), reqs: d.reqs.length, sampleReqs: d.reqs.slice(0, 3).map(x => x.rid + ' ' + x.name), checks: d.checks.slice(0, 6), pt: d.pt } };
 }
 
+/* 편집기에서 한 번 실행: PDF 를 읽으려고 구글 드라이브 권한 허용 창을 띄운다 */
+function allowDrive() {
+  DriveApp.getRootFolder();
+  console.log('✓ 허용됐어요. 이제 RFP PDF도 읽어요');
+}
 /* 편집기에서 한 번 실행: 다른 서버(개찰알림)에 연결하는 권한 허용 창을 띄운다 */
 function allowFetch() {
   UrlFetchApp.fetch('https://www.google.com/', { muteHttpExceptions: true });
@@ -408,7 +448,12 @@ function allowFetch() {
 let ss0_ = null, sh0_ = {}, rows0_ = {};
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
 function ss_() { return ss0_ || (ss0_ = SpreadsheetApp.openById(prop_('SHEET_ID'))); }
-function sh_(name) { return sh0_[name] || (sh0_[name] = ss_().getSheetByName(name)); }
+function sh_(name) {
+  if (sh0_[name]) return sh0_[name];
+  let sh = ss_().getSheetByName(name);
+  if (!sh && SHEETS[name]) { sh = ss_().insertSheet(name); sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return (sh0_[name] = sh);
+}
 function rows_(name) {
   if (!rows0_[name]) {
     const s = sh_(name), v = s.getDataRange().getValues(), h = v.shift().map(String);

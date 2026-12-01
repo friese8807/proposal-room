@@ -156,6 +156,7 @@ html{background:var(--solid)}
   padding:2px 14px;box-sizing:content-box;border-radius:15px;transition:background .2s}
 .ak-tabs button.on svg{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 .ak-tabs button{font-size:10.5px}
+.ak-tabs button svg{padding:2px 10px}
 
 /* 공통 조각 */
 .sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
@@ -237,6 +238,16 @@ html{background:var(--solid)}
 .nsrch{display:flex;gap:6px}.nsrch input{flex:1;min-width:0;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:9px 12px;font:inherit;font-size:16px}
 .fromn{background:var(--p-blue);color:var(--p-blue-ink);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px;word-break:keep-all}
 .sec .chip.r{margin-left:auto;padding:5px 10px;font-size:12px}
+/* ── 참고자료 ── */
+.rf{padding:11px 12px;border-top:1px solid var(--line);cursor:pointer}.rf:first-child{border-top:0}
+.rf1{display:flex;gap:5px;align-items:center;margin-bottom:5px}.rf1 .tag{height:20px;font-size:11px}.rfy{margin-left:auto;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rf b{display:block;font-size:14.5px;line-height:1.35;color:var(--title);word-break:keep-all}.rf small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.rf em{display:block;font-style:normal;font-size:12.5px;margin-top:5px;color:var(--p-violet-ink);word-break:keep-all}
+.sub2{margin:12px 4px 6px;font-size:13.5px;font-weight:800}.sub2 small{color:var(--muted);font-weight:600;margin-left:4px}
+.rfa{padding:12px 14px}.rfa p{margin:0 0 6px;font-size:13.5px;line-height:1.5;word-break:keep-all}.rfa p:last-child{margin:0}
+.sim{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}.sim:first-child{border-top:0}
+.sim .n{flex:1;min-width:0}.sim .n b{display:block;font-size:14px;word-break:keep-all}.sim .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:keep-all}
+.sim .d{flex:none;text-align:right;font-size:12px;display:grid;gap:3px;justify-items:end}
 /* ── 평가항목 ── */
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .sum div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
@@ -364,6 +375,7 @@ html{background:var(--solid)}
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>제안</button>
   <button type="button" data-tab="eval"><svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9.5 3.5h5v2.5h-5zM9 16.5v-3M12 16.5v-6M15 16.5v-4"/></svg>평가</button>
   <button type="button" data-tab="req"><svg viewBox="0 0 24 24"><path d="M4 6.5l1.5 1.5L8.5 5M11 6.5h9M4 12.5l1.5 1.5 3-3M11 12.5h9M11 18.5h9"/><circle cx="6" cy="18.5" r="1.2"/></svg>요구사항</button>
+  <button type="button" data-tab="ref"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>참고</button>
   <button type="button" data-tab="sub"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8.5l9 5.5 9-5.5"/></svg>제출</button>
   <button type="button" data-tab="pt"><svg viewBox="0 0 24 24"><path d="M3 4.5h18M4.5 4.5v10h15v-10M12 14.5v3.5M8.5 21l3.5-3 3.5 3"/></svg>발표</button>
 </nav>
@@ -677,7 +689,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796140653';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796142772';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -773,7 +785,25 @@ function demoDB() {
     RV(90, '항만 시설 디지털 관리 시범', '해양수산부', 6, '가람지아이에스(주)', 2, [{ name: '가람지아이에스(주)', rank: 1 }]),
     RV(300, '연안 관리 정보시스템 고도화', '해양수산부', 2, '우리 회사', 1, []),
   ];
-  return { me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals };
+  // 참고자료 예시 — 사업·파일·경로 모두 지어낸 것 (실제는 Claude가 회사 NAS 장표·문서 색인에서 찾아 시트에 채운다)
+  const RF = (cat, item, title, project, year, kind, tier, why, no) => ({ cat, item, title, project, year, kind, tier, why, no, path: `\\\\NAS\\예시\\${project}\\${kind}.pptx` });
+  const refs = [
+    RF('사업 이해·추진 전략', '사업 이해도', '사업 추진 배경과 목표', '연안 3차원 지형 정보 구축', 2025, '제안서', '최종본', '같은 기관 · 3차원 지형 사업의 배경 설명 구조가 같아요', 7),
+    RF('사업 이해·추진 전략', '추진전략', '단계별 추진 전략(구축→검증→확산)', '해양 지도 서비스 고도화', 2024, '발표자료', '최종본', '수주한 사업 · 추진 전략 3단계 그림', 5),
+    RF('시스템 구성도', '기능 요구사항 대응', '목표 시스템 구성도', '연안 3차원 지형 정보 구축', 2025, '제안서', '최종본', '3차원 지형 모델·공간정보 서비스 구성이 비슷해요', 31),
+    RF('시스템 구성도', '기능 요구사항 대응', '데이터 수집·처리 흐름도', '해저지형 자료 통합 DB 구축', 2023, '제안서', '최종본', '수심 자료 이관·정제 흐름', 28),
+    RF('데이터 흐름', '데이터 구축·품질 방안', '자료 정제·품질 검사 절차', '해저지형 자료 통합 DB 구축', 2023, '제안서', '최종본', 'DAR 요구사항(이관·정제) 대응', 44),
+    RF('조직·투입인력', '투입 인력 구성', '사업 수행 조직도', '해양 지도 서비스 고도화', 2024, '제안서', '최종본', '같은 규모(투입 8명) 조직도', 52),
+    RF('추진 일정', '사업 관리(일정·위험)', '월별 추진 일정표', '연안 3차원 지형 정보 구축', 2025, '발표자료', '최종본', '10개월 일정 · 착수·중간·완료 보고 표시', 12),
+    RF('보안', '보안 대책', '보안 관리 체계', '해양 기상 관측망 표출 시스템', 2024, '제안서', '최종본', 'SER 요구사항 대응 표', 60),
+    RF('교육·기술지원', '교육·기술 이전', '교육 계획(관리자·사용자)', '해양 지도 서비스 고도화', 2024, '제안서', '', '교육 대상·횟수 표', 71),
+  ].map((r, i) => ({ id: 'p1f' + i, pid: 'p1', ...r }));
+  const rfpa = [{ id: 'p1', pid: 'p1', at: addD(T, 0) + 'T09:10', similar: [
+      { project: '연안 3차원 지형 정보 구축', year: 2025, won: false, why: '같은 기관·같은 3차원 지형 · 평가항목 11개 같음' },
+      { project: '해양 지도 서비스 고도화', year: 2024, won: true, why: '같은 기관 · 수주 · 추진 전략·교육 장표 재사용 가능' },
+      { project: '해저지형 자료 통합 DB 구축', year: 2023, won: true, why: '수심 자료 이관·정제(DAR) 대응' }],
+    summary: ['사업기간 10개월 · 예산 18.4억(부가세 포함) · 협상에 의한 계약', '핵심 과업: 3차원 지형 모델 고도화, 해안선 변화 비교, 수심 시계열 표출', '평가 특징: 정성 90점 중 기능 요구사항 대응 15점이 가장 큼 · 차등점수제(3점)', '요구사항 19개 — 기능 6 · 데이터 2 · 보안 2 · 연계 2 · 관리 2'] }];
+  return { me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
 }
 /* 사업마다 복사하는 기본 제출 목록 [묶음, 이름, 부수] */
 const DEFAULT_CHECKS = [
@@ -807,7 +837,7 @@ let api = async (action, payload = {}) => {
     if (action === 'role') { const m = DB().members.find(x => x.id === payload.id); if (m) m.role = payload.role; return {}; }
     return {};
   }
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), action === 'noticeDocs' ? 200000 : 60000);   // RFP 읽기(PDF 바꾸기 포함)는 길게
   try {
     const r = await fetch(S.srv, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, auth: LS.get('auth', null), meta: AppKit.device(), ...payload }) });
@@ -930,6 +960,47 @@ function reqHTML() {
     <p class="note">엑셀은 'RFP 분석'에서 만든 요구사항 추적표를 그대로 쓰면 돼요. 요구사항 ID가 같으면 이름만 고치고 대응·쪽 번호는 지켜요.</p>`;
 }
 
+/* ── 참고자료 ── RFP를 분석해 지난 제안서·발표 장표 중 참고할 것을 분류해 보여 준다 (시안 스위치 window.__DV) */
+const KIND_T = { '제안서': 't-blue', '발표자료': 't-violet', '보고회': 't-go', '요약서': 't-warn' };
+function refCard(r) {
+  return `<div class="rf" data-ref="${r.id}"><div class="rf1"><span class="tag ${KIND_T[r.kind] || ''}">${esc(r.kind)}</span>${r.tier === '최종본' ? '<span class="tag t-go">최종본</span>' : ''}<span class="rfy">${r.year} · ${r.no}쪽</span></div>
+    <b>${brk(r.title)}</b><small>${esc(r.project)}</small>${r.why ? `<em>${esc(r.why)}</em>` : ''}</div>`;
+}
+function refHTML() {   // 위: RFP 분석·비슷한 지난 사업(C) → 아래: [평가항목별(A) | 장표 유형별(B)] 바꿔 보기
+  const p = curP(); if (!p) return noP();
+  const R = of('refs', p.id), A = of('rfpa', p.id)[0];
+  let h = pickHTML(p);
+  // 회사 NAS는 Claude만 볼 수 있어서, 평일 아침·점심 Claude 예약 작업이 시트에 채운다. 앱은 '다시 찾아 주세요' 요청만 남긴다
+  const asked = p.refReq && (!A || p.refReq > A.at);
+  const reqBtn = asked ? `<p class="note">다시 찾아 달라고 요청했어요 · ${md(p.refReq)} ${hm(p.refReq)} — 다음 확인 때 채워요</p>`
+    : `<button class="btn ghost" type="button" data-refreq style="margin-top:4px">${A ? '다시 찾아 달라고 하기' : '먼저 찾아 달라고 하기'}</button>`;
+  const when = '<p class="note">평일 오전 8시·오후 1시쯤 Claude가 RFP를 분석하고 회사 NAS의 지난 제안서·발표 장표에서 참고할 것을 골라 채워요.</p>';
+  if (!R.length && !A) return h + `<div class="ak-empty">아직 참고자료가 없어요</div>` + when + reqBtn;
+  if (A) h += `<div class="box rfa"><div class="sec" style="margin:0 0 8px"><i></i>RFP 분석<small class="r">${md(A.at)} ${hm(A.at)}</small></div>${A.summary.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+    <div class="sec"><i style="background:var(--p-violet-ink)"></i>가장 비슷한 지난 사업</div><div class="box">${A.similar.map(x => `<div class="sim"><span class="n"><b>${esc(x.project)}</b><small>${esc(x.why)}</small></span><span class="d"><b>${x.year}</b>${x.won ? '<span class="tag t-go">수주</span>' : ''}</span></div>`).join('')}</div>`;
+  if (!R.length) return h + reqBtn;
+  const by = S.refBy || LS.get('refBy', 'item');
+  h += `<div class="sec"><i></i>참고할 장표 <small>${R.length}장</small></div>
+    <div class="seg" style="margin-bottom:10px"><button type="button" data-refby="item" class="${by === 'item' ? 'on' : ''}">평가항목별</button><button type="button" data-refby="cat" class="${by === 'cat' ? 'on' : ''}">장표 유형별</button></div>`;
+  if (by === 'cat') {
+    const cats = [...new Set(R.map(r => r.cat))], cur = cats.includes(S.refCat) ? S.refCat : cats[0];
+    return h + `<div class="chips">${cats.map(c => `<button class="chip ${c === cur ? 'on' : ''}" type="button" data-refcat="${esc(c)}">${esc(c)} <b>${R.filter(r => r.cat === c).length}</b></button>`).join('')}</div>
+      <div class="box">${R.filter(r => r.cat === cur).map(refCard).join('')}</div>` + reqBtn;
+  }
+  const its = of('items', p.id).slice().sort((a, b) => b.score - a.score), used = new Set();
+  its.forEach(it => { const L = R.filter(r => r.item === it.name); if (!L.length) return; L.forEach(r => used.add(r.id));
+    h += `<div class="sub2">${esc(it.name)} <small>${it.score}점 · ${esc(nameOf(it.who) || '담당 없음')}</small></div><div class="box">${L.map(refCard).join('')}</div>`; });
+  const rest = R.filter(r => !used.has(r.id));
+  if (rest.length) h += `<div class="sub2">그 밖에 <small>${rest.length}장</small></div><div class="box">${rest.map(refCard).join('')}</div>`;
+  return h + reqBtn;
+}
+function refSheet(r) {
+  openSheet(`<h2 class="sh-h">${brk(r.title)}</h2><div class="sh-sub">${esc(r.project)} · ${r.year} · ${esc(r.kind)} ${r.no}쪽</div>
+    ${r.why ? `<div class="fromn">${esc(r.why)}</div>` : ''}
+    <table class="kv"><tr><th>분류</th><td>${esc(r.cat)}</td></tr><tr><th>평가항목</th><td>${esc(r.item || '-')}</td></tr><tr><th>파일 위치</th><td style="word-break:break-all;font-size:12px">${esc(r.path)}</td></tr></table>
+    <button class="btn" type="button" data-copypath="${r.id}">파일 위치 복사</button>
+    <p class="note">회사 PC 파일 탐색기 주소창에 붙여 넣으면 바로 열려요.</p>`);
+}
 /* ── 제출 체크리스트 ── */
 function subHTML() {
   const p = curP(); if (!p) return noP();
@@ -1043,11 +1114,11 @@ function setHTML() {
 /* ── 화면 그리기 ── */
 const sheet = AppKit.sheet('#sheet');
 const tabs = AppKit.tabs({
-  ids: ['home', 'eval', 'req', 'sub', 'pt', 'set'], remember: 'proposal-room.tab',
+  ids: ['home', 'eval', 'req', 'ref', 'sub', 'pt', 'set'], remember: 'proposal-room.tab',
   render(id) {
     const sc = $('#sc');
     if (!S.db) { sc.innerHTML = ''; return; }
-    sc.innerHTML = { home: homeHTML, eval: evalHTML, req: reqHTML, sub: subHTML, pt: ptHTML, set: setHTML }[id]();
+    sc.innerHTML = { home: homeHTML, eval: evalHTML, req: reqHTML, ref: refHTML, sub: subHTML, pt: ptHTML, set: setHTML }[id]();
   },
 });
 const draw = () => tabs.redraw();
@@ -1149,10 +1220,10 @@ function fromNotice(n) {
   const due = String(n.closeDt || '').replace(' ', 'T').slice(0, 16);
   return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
 }
-/* ── 공고문 본문으로 채우기 ── 공고를 고르면 서버가 제안요청서·공고문(.hwpx)을 읽어 평가항목·요구사항·제출 서류·발표일을 찾는다.
+/* ── RFP 본문으로 채우기 ── 공고를 고르면 서버가 RFP(제안요청서·과업지시서)·공고문(.hwpx)을 읽어 평가항목·요구사항·제출 서류·발표일을 찾는다.
    만들기를 누르면 제안과 함께 넣는다. 못 읽은 파일(옛 한글·PDF)은 이름과 까닭을 보여 준다 */
 function demoDocs() {
-  return { files: [{ name: '제안요청서.hwpx', ok: true }, { name: '입찰공고문.hwp', ok: false, why: '옛 한글(.hwp)은 아직 못 읽어요' }],
+  return { files: [{ name: '제안요청서.hwpx', ok: true }, { name: '입찰공고문.hwp', ok: false, why: '옛 한글(.hwp)은 아직 못 읽어요' }, { name: '과업지시서.pdf', ok: true }],
     items: [['경영상태', 5], ['유사 사업실적', 5], ['사업 이해도', 10], ['추진전략', 5], ['추진체계', 10], ['사업추진 방법론', 5], ['운영', 10], ['예방 및 점검', 5], ['장애대응 및 복구', 5], ['보안 요구사항', 5], ['제약사항', 5], ['일정관리', 5], ['위험 및 이슈관리', 10], ['교육훈련', 5], ['인수인계', 5], ['기술지원', 5]].map(([name, score]) => ({ name, score })),
     reqs: [['SER-001', '보안 기본사항 준수', '보안'], ['SER-002', '관리적·물리적 보안 준수', '보안'], ['MPR-001', '유지보수 및 운영 업무범위', '관리'], ['MPR-002', '시스템 운영 관리', '관리'], ['MHR-001', '유지관리 인력 관리', '인력']].map(([rid, name, kind]) => ({ rid, name, kind })),
     checks: ['제안서 및 제안요약서', '신용평가등급 확인서', '유사사업 수행실적 증명서'], pt: addD(kToday(), 16), note: '' };
@@ -1161,10 +1232,10 @@ S.docs = {};
 function docsFetch(no) { if (!S.docs[no]) S.docs[no] = api('noticeDocs', { no }).then(d => (S.docs[no] = { done: true, d })).catch(e => (S.docs[no] = { done: true, d: { files: [], items: [], reqs: [], checks: [], pt: '', note: errText(e) } })); return S.docs[no]; }
 function docsLine(no) {
   const x = S.docs[no];
-  if (!x || !x.done) return '<span class="spin1"></span> 공고문 본문을 읽고 있어요…';
+  if (!x || !x.done) return '<span class="spin1"></span> RFP(제안요청서) 본문을 읽고 있어요…';
   const d = x.d, got = [d.items.length && `평가항목 ${d.items.length}개`, d.reqs.length && `요구사항 ${d.reqs.length}개`, d.checks.length && `제출 서류 ${d.checks.length}개`, d.pt && `발표일 ${md(d.pt)}`].filter(Boolean);
-  const bad = d.files.filter(f => !f.ok && f.why && !/읽지 않는/.test(f.why));
-  return (got.length ? `공고문에서 <b>${got.join(' · ')}</b>를 찾았어요. 만들 때 함께 넣어요.` : esc(d.note || '공고문에서 채울 내용을 찾지 못했어요.'))
+  const bad = d.files.filter(f => !f.ok && f.why && !/읽지 않는|같은 문서/.test(f.why));
+  return (got.length ? `RFP 본문에서 <b>${got.join(' · ')}</b>를 찾았어요. 만들 때 함께 넣어요.` : esc(d.note || 'RFP 본문에서 채울 내용을 찾지 못했어요.'))
     + (bad.length ? `<details class="badf"><summary>못 읽은 파일 ${bad.length}개</summary>${bad.map(f => `<div>${esc(f.name)} — ${esc(f.why)}</div>`).join('')}</details>` : '');
 }
 async function docsShow(no) {
@@ -1285,7 +1356,7 @@ $('#xfile').addEventListener('change', async e => {
 /* ── 누르기 (data-* 한 곳에서) ── */
 const val = id => ($('#' + id)?.value || '').trim();
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,[data-open],[data-item],[data-req],[data-ck],[data-slide],[data-reveal]'); if (!t) return;
+  const t = e.target.closest('button,[data-open],[data-item],[data-req],[data-ck],[data-slide],[data-reveal],[data-ref]'); if (!t) return;
   const d = t.dataset, db = DB();
   if (t.id === 'refresh') return refresh();
   if (d.retry != null) return refresh();
@@ -1296,6 +1367,11 @@ document.addEventListener('click', async e => {
   if (d.choose) { S.cur = d.choose; LS.set('cur', d.choose); S.qi = 0; S.reveal = false; sheet.close(); return draw(); }
   if (d.newp != null) return newProposal();
   if (d.direct != null) return pFormSheet();
+  if (d.refreq != null) { const p = curP(); return save('put', { table: 'proposals', row: { id: p.id, refReq: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16) } }, '요청했어요. 다음 확인 때 Claude가 채워요'); }
+  if (d.refcat) { S.refCat = d.refcat; return draw(); }
+  if (d.refby) { S.refBy = d.refby; LS.set('refBy', d.refby); return draw(); }
+  if (d.ref) return refSheet(db.refs.find(r => r.id === d.ref));
+  if (d.copypath) return AppKit.copy(db.refs.find(r => r.id === d.copypath).path);
   if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
   if (d.nclear != null) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
@@ -1308,16 +1384,16 @@ document.addEventListener('click', async e => {
     await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
     if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });
     if (d.new && row.notice && S.docs[row.notice]) {
-      if (!S.docs[row.notice].done) AppKit.toast('공고문을 마저 읽고 넣을게요…');
+      if (!S.docs[row.notice].done) AppKit.toast('RFP를 마저 읽고 넣을게요…');
       const x = await docsFetch(row.notice), D = (x && x.d) || S.docs[row.notice].d, me = db.me.id, put = [];
       if (D.items.length) put.push(save('bulk', { table: 'items', rows: D.items.map(it => ({ id: uid(), pid: row.id, name: it.name, score: it.score, who: me, st: 0 })) }));
       if (D.reqs.length) put.push(save('bulk', { table: 'reqs', rows: D.reqs.map(q => ({ id: uid(), pid: row.id, rid: q.rid, kind: q.kind || q.rid.replace(/-?\d+$/, ''), name: q.name, resp: '', page: '' })) }));
       const have = DEFAULT_CHECKS.map(c => c[1].replace(/\s/g, ''));
       const ck = D.checks.filter(c => !have.some(h => h.includes(c.replace(/\s/g, '')) || c.replace(/\s/g, '').includes(h)));
-      if (ck.length) put.push(save('bulk', { table: 'checks', rows: ck.map(c => ({ id: uid(), pid: row.id, grp: '공고문 제출 서류', name: c, qty: '', who: '', done: false, by: '', at: '' })) }));
+      if (ck.length) put.push(save('bulk', { table: 'checks', rows: ck.map(c => ({ id: uid(), pid: row.id, grp: 'RFP 제출 서류', name: c, qty: '', who: '', done: false, by: '', at: '' })) }));
       await Promise.all(put);
       const got = [D.items.length && `평가항목 ${D.items.length}개`, D.reqs.length && `요구사항 ${D.reqs.length}개`, ck.length && `제출 서류 ${ck.length}개`].filter(Boolean);
-      if (got.length) AppKit.toast(`공고문에서 ${got.join('·')}를 넣었어요`);
+      if (got.length) AppKit.toast(`RFP에서 ${got.join('·')}를 넣었어요`);
     }
     return;
   }

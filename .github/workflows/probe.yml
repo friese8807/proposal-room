@@ -16,6 +16,6 @@ jobs:
           . ./server-ids.env
           U="https://script.google.com/macros/s/$DEPLOY_ID/exec"
           for no in $(grep -oE '[A-Z0-9]{10,20}' tools/probe.txt); do
-            R=$(curl -sL -m 120 -H 'Content-Type: text/plain;charset=utf-8' --data "{\"action\":\"probeDocs\",\"no\":\"$no\"}" "$U" || true)
+            R=$(curl -sL -m 280 -H 'Content-Type: text/plain;charset=utf-8' --data "{\"action\":\"probeDocs\",\"no\":\"$no\"}" "$U" || true)
             echo "::notice::$no $(echo "$R" | head -c 900 | tr '\n' ' ')"
           done
