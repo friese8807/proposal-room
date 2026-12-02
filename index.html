@@ -186,7 +186,7 @@ html{background:var(--solid)}
 .thact .lb{font-size:12px;font-weight:800;color:var(--accent);padding:6px 12px 0}.thact .lb small{color:var(--muted);font-weight:600;margin-left:4px}.thact .ck{border-top:0;padding:8px 12px}
 .no1{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;background:var(--accent);color:var(--on-accent);font-size:12px;margin-right:6px;vertical-align:1px}
 .act .hot{color:var(--p-stop-ink);font-weight:800}
-.lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;padding:0;cursor:pointer;text-decoration:underline;padding:7px 0;margin:-7px 0}
 blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-violet-ink);background:var(--soft);border-radius:0 10px 10px 0;font-size:13px;line-height:1.55;word-break:keep-all}
 .cok{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.cok b{width:100%;font-size:12.5px;color:var(--muted)}
 .cok .chip{padding:5px 11px;font-size:12.5px}.cok .add1{color:var(--accent);border-style:dashed}
@@ -408,7 +408,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:9px 12px}.vt td{padding:9px 12px;border-top:1px solid var(--line)}.vt td:nth-child(2),.vt td:nth-child(3),.vt th:nth-child(2),.vt th:nth-child(3){text-align:right;white-space:nowrap}
 .seg.s5{grid-template-columns:repeat(5,1fr)}.seg.s5 button{font-size:13px;padding:8px 1px}
 .plc{padding:0 0 4px}.plh{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}.plh .no{flex:none;width:22px;height:22px;border-radius:7px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:12.5px;font-weight:800}
-.plh b{flex:1;font-size:15px}.plh .tag{font-size:11px}.plh .lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:2px 0}
+.plh b{flex:1;font-size:15px}.plh .tag{font-size:11px}.plh .lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:9px 0;margin:-7px 0}
 .plc .kv{margin:0 14px 8px;width:calc(100% - 28px)}.plc .kv th{width:5.4em;vertical-align:top}.plc .kv td{line-height:1.55;word-break:keep-all}.plc .kv small{color:var(--muted)}
 .plc .pe{margin:0 14px 10px;font-size:13px;color:var(--muted)}
 .pth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px;padding:6px 0;border-top:2px solid var(--accent);font-size:12px;font-weight:800;color:var(--muted)}.pth.three{grid-template-columns:4.5em 1fr 1fr}
@@ -820,7 +820,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796179996';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796180503';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1355,7 +1355,7 @@ function stratHTML() {
   const sec = (t, c, small) => `<div class="sec"><i${c ? ` style="background:${c}"` : ''}></i>${t}${small ? ` <small>${small}</small>` : ''}</div>`;
   const seg = S.sseg || LS.get('sseg', 'doc');
   const c = riskCount(riskList(p));
-  h += `<div class="seg s5">${[['doc', '계획서'], ['plan', '전략'], ['rival', '경쟁사'], ['risk', '제약' + (c.no + c.chk ? ` <b class="dotn">${c.no + c.chk}</b>` : '')], ['act', '할 일']].map(([k, n]) => `<button type="button" data-sseg="${k}" class="${seg === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  h += `<div class="seg s5">${[['doc', '계획서'], ['plan', '전략'], ['rival', '경쟁사'], ['risk', '제약' + (rkMemo[p.id]?.done && c.no + c.chk ? ` <b class="dotn">${c.no + c.chk}</b>` : '')], ['act', '할 일']].map(([k, n]) => `<button type="button" data-sseg="${k}" class="${seg === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (seg === 'doc') return h + planHTML(p);
   if (seg === 'risk') return h + goCard(p, st) + riskBox(p, { only: !S.riskAll });
   if (seg === 'act') return h + actsHTML(p);
