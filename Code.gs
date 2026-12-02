@@ -714,6 +714,9 @@ function probeDocs_(no) {
   if (n >= 20) return fail_('잠시 뒤에 다시 해 주세요');
   C.put('probe2', String(n + 1), 3600);
   let cal = ''; try { const c = calSync_(); cal = 'ok ' + Object.keys(JSON.parse(prop_('CAL_MAP') || '{}')).length + '개'; } catch (e) { cal = 'err ' + String(e.message || e).slice(0, 400); }
+  if (no === 'LOAD') { const t0 = Date.now(), adm = rows_('사람').filter(u => u.role === 'admin' && u.status === 'active')[0]; let d = {}, er = '';
+    try { d = load_(adm); } catch (e) { er = String(e.message || e).slice(0, 300); }
+    return { ok: true, data: { ms: Date.now() - t0, er, sz: JSON.stringify(d).length, cal: d.cal && (d.cal.err || 'ok'), n: Object.keys(d).filter(k => Array.isArray(d[k])).map(k => k + ':' + d[k].length).join(' ') } }; }   // 앱 첫 화면 불러오기 점검(건수·시간만)
   if (no === 'FILL') return { ok: true, data: fillAll_() };   // 공고번호 찾기 + RFP로 평가항목·요구사항 채우기(건수만)
   if (no === 'CAL') { let au = ''; try { au = String(ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus()); } catch (e) { au = 'err'; }
     return { ok: true, data: { cal: cal.replace(/^err /, 'err ').slice(0, 400), auth: au } }; }   // 캘린더만 점검
