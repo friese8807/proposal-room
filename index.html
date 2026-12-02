@@ -783,7 +783,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796175896';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796176236';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1078,7 +1078,7 @@ const GRP_C = ['해양', 'SD', 'DX', '기타'];
 const grpC = p => { const g = String(p.grp || ''); return /해양/.test(g) ? '해양' : /^SD/i.test(g) ? 'SD' : /^DX/i.test(g) ? 'DX' : '기타'; };
 const calGOn = () => S.calG || (S.calG = LS.get('calG', GRP_C.slice()));
 function calGrpBar() {
-  const on = calGOn(), all = DB()?.proposals || [];
+  const on = calGOn(), all = active();
   return `<div class="cgrp" data-noswipe>${GRP_C.map(g => { const n = all.filter(p => grpC(p) === g).length;
     return `<label class="${on.includes(g) ? 'on' : ''}"><input type="checkbox" data-calg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${n}</small></label>`; }).join('')}</div>`;
 }
@@ -1093,11 +1093,12 @@ function calHTML() {
 }
 
 function homeHTML() {
-  const list = active(), done = (DB()?.proposals || []).filter(p => p.stage >= 5), hv = S.homeV || LS.get('homeV', 'list');
+  const list0 = active(), done0 = (DB()?.proposals || []).filter(p => p.stage >= 5), hv = S.homeV || LS.get('homeV', 'list');
   const seg = `<div class="seg" style="margin-top:4px"><button type="button" data-homev="list" class="${hv === 'list' ? 'on' : ''}">목록</button><button type="button" data-homev="cal" class="${hv === 'cal' ? 'on' : ''}">달력</button></div>`;
   if (hv === 'cal') return seg + calHTML();
-  let h = seg + homeA(list);
-  if (!list.length) h += '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
+  const on = calGOn(), list = list0.filter(p => on.includes(grpC(p))), done = done0.filter(p => on.includes(grpC(p)));
+  let h = seg + calGrpBar() + homeA(list);
+  if (!list.length) h += list0.length ? '<div class="ak-empty">고른 그룹에 진행 중인 제안이 없어요.<br>위 체크박스를 켜 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
   if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
     ${done.map(p => `<button class="lr" type="button" data-open="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${eok(p.budget)}</small></span>
