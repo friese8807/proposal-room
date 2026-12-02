@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'updBy', 'updAt'],   // posted = 공고일, grp = 담당그룹(해양·SD·DX…)
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt'],   // posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
@@ -18,6 +18,8 @@ const SHEETS = {
   '할일': ['id', 'pid', 'due', 'task', 'who', 'done', 'by', 'at', 'src', 'st', 'updBy', 'updAt'],   // st = 전략 번호(1~3, 빈칸 = 공통)
   // 회사 정보: 제약사항 자동 점검의 기준(면허·직접생산 품목·인증·규모·신용등급·자격증·근무 거점·강점·대표 실적)
   '회사': ['id', 'kind', 'name', 'note', 'updBy', 'updAt'],
+  '목차': ['id', 'pid', 'ord', 'num', 'lvl', 'title', 'how', 'rid', 'item', 'pg', 'spg', 'who', 'who2', 'st', 'due', 'updBy', 'updAt'],   // 스토리보드 목차: lvl 1=장 2=절 3=항, pg 분량(쪽), spg 요약본 쪽, who/who2 담당(정/부), st 0~3
+  '일정': ['id', 'pid', 'd', 'lane', 'title', 'done', 'updBy', 'updAt'],   // 스토리보드 일정: lane 서류준비·제안서·발표자료·내외부 점검
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt'],
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
@@ -27,8 +29,8 @@ const SHEETS = {
   // 지운 자료 보관(되살리기용): 무엇을 누가 언제 지웠는지와 지운 줄 그대로(JSON)
   '휴지통': ['at', 'who', 'table', 'id', 'data'],
 };
-const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표', acts: '할일', company: '회사' };
-const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1, year: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
+const TABLE = { proposals: '제안', items: '평가', reqs: '요구', checks: '체크', qas: '질문', slides: '장표', acts: '할일', company: '회사', toc: '목차', miles: '일정' };
+const NUM = { budget: 1, stage: 1, score: 1, st: 1, no: 1, sec: 1, year: 1, ord: 1, lvl: 1, pg: 1, spg: 1, pgMax: 1 };   // 숫자로 돌려줄 칸 (시트에는 글자로 둔다)
 const BOOL = { done: 1 };
 
 /* ── 요청 받기 ── 응답은 { ok:true, data } / { ok:false, code, message } */
