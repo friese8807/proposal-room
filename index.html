@@ -204,7 +204,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
   .ak-tabs button:hover{background:var(--chip)}
   .ak-tabs button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:800}
   #sc{grid-column:2;grid-row:2;padding:20px 32px 40px}
-  #sc>*{max-width:1080px;margin-left:auto;margin-right:auto}
+  #sc>*{max-width:1080px;margin-left:auto!important;margin-right:auto!important}
   .pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-bottom:12px}.pcs .pc{margin:0}
   .rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}.rvgrid .box{margin:0}.rvgrid{margin-bottom:12px}
   .pc:hover,.lr:hover,.ev:hover,.rq:hover,.ck:hover,.rk:hover,.rf:hover,.pick:hover{background:color-mix(in srgb,var(--accent) 6%,var(--solid))}
@@ -404,6 +404,17 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .vb{padding:12px 14px}.vr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;padding:5px 0}.vr .l{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vr .b{height:9px;border-radius:9px;background:var(--chip);overflow:hidden}.vr .b i{display:block;height:100%;background:var(--accent);border-radius:9px}.vr .v{font-size:13px;font-weight:700;white-space:nowrap}.vr .v small{color:var(--muted);font-weight:600}
 .vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:9px 12px}.vt td{padding:9px 12px;border-top:1px solid var(--line)}.vt td:nth-child(2),.vt td:nth-child(3),.vt th:nth-child(2),.vt th:nth-child(3){text-align:right;white-space:nowrap}
+.seg.s5{grid-template-columns:repeat(5,1fr)}.seg.s5 button{font-size:13px;padding:8px 1px}
+.plc{padding:0 0 4px}.plh{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}.plh .no{flex:none;width:22px;height:22px;border-radius:7px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:12.5px;font-weight:800}
+.plh b{flex:1;font-size:15px}.plh .tag{font-size:11px}.plh .lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:2px 0}
+.plc .kv{margin:0 14px 8px;width:calc(100% - 28px)}.plc .kv th{width:5.4em;vertical-align:top}.plc .kv td{line-height:1.55;word-break:keep-all}.plc .kv small{color:var(--muted)}
+.plc .pe{margin:0 14px 10px;font-size:13px;color:var(--muted)}
+.pth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px;padding:6px 0;border-top:2px solid var(--accent);font-size:12px;font-weight:800;color:var(--muted)}.pth.three{grid-template-columns:4.5em 1fr 1fr}
+.pt{width:calc(100% - 28px);margin:0 14px 8px;border-collapse:collapse;font-size:13.5px;table-layout:fixed}.pt td{border-top:1px solid var(--line);padding:8px 8px 8px 0;vertical-align:top;line-height:1.5;word-break:keep-all}.pt td.fx{color:var(--p-go-ink);font-weight:600}
+.pth.three+.pt td:first-child{width:4.5em;font-weight:700}
+.sw,.csf{width:calc(100% - 28px);margin:0 14px 8px;border-collapse:collapse;font-size:13px;table-layout:fixed}.sw th,.csf th{background:var(--chip);padding:7px;font-size:12px}.sw td,.csf td{border-top:1px solid var(--line);padding:7px;vertical-align:top;line-height:1.5;word-break:keep-all}.sw tr>th:first-child{width:3.2em}
+.csf td.cmp{text-align:center;font-weight:800;color:var(--accent)}.csf th:nth-child(4){width:2.4em}
+.ours{margin:0 14px 10px;font-size:13.5px;line-height:1.55}.ours b{display:block;margin-bottom:3px}.ours div{color:var(--muted)}
 .cgrp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.cgrp label{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;user-select:none}.cgrp label.on{background:var(--ink);color:var(--bg)}.cgrp input{width:15px;height:15px;margin:0;accent-color:currentColor}.cgrp small{font-weight:600;opacity:.75}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);border-radius:9px;padding:8px;cursor:pointer}
@@ -807,7 +818,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796177364';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796178581';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -955,7 +966,14 @@ function demoDB() {
   const miles = [[-3, '내외부 점검', '제안 Kick-off', true], [-1, '제안서', '제안 목차·스토리보드 확정', true], [1, '제안서', '제안서 1차 리뷰'], [2, '발표자료', 'PT 스토리보드'], [3, '내외부 점검', '제안전략 VRB 2차'], [4, '제안서', '제안서 RED 리뷰'], [5, '제안서', '제안서·요약서 PDF 변환']]
     .map(([n, lane, title, done = false], i) => ({ id: 'ms' + i, pid: 'p1', d: addD(T, n), lane, title, done }));
   P[0].pgMax = 80;
-  return { toc, miles, routine: true, cal: { url: 'https://calendar.google.com/calendar/r' }, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
+  const plan = [{ id: 'p1', pid: 'p1', at: addD(T, -1) + 'T09:00', updBy: 'Claude', abbr: '3차원 지도', client: { m: '국립해양조사원', o: '국립해양조사원', s: '' }, period: '계약일 ~ 240일', scope: '3차원 해양지도 고도화, 서비스 개선, 데이터 품질관리',
+    goals: ['3차원 해양지도 서비스 대상 해역 확대', '대용량 3D 데이터 경량화·스트리밍', '해양공간 의사결정 지원 기능 강화'], related: [{ name: '해양공간 디지털트윈 기술 개발', rel: '중', link: '3D 시각화 연동' }],
+    traits: [{ t: '3년 연속 사업 — 지난해 기능 고도화 요구 다수', fix: '운영유지 사업단 사전 분석 완료' }, { t: '대상 해역 물량 미정', fix: '단계별 물량 산정·변경관리 절차 제시' }],
+    brisks: [{ t: '짧은 사업기간(240일)', fix: '착수 1개월 내 설계 확정, 병행 개발' }, { t: '경쟁사의 요구사항 선점 가능성', fix: '요구사항 사전 분석·추가제안으로 차별화' }],
+    vocs: [], swot: { ours: '올포랜드', rivals: '한빛해양기술, 바다공간정보', os: ['GS인증 GIS 엔진 보유', '해양 3D 지도 구축 실적'], ow: ['신규 과업 PoC 부족'], rs: [], rw: [] },
+    rplans: [{ t: '전차 사업자 이점 최대 활용', fix: '운영유지 사업단과 협업 강조' }], csf: [{ area: '공통', csf: '3D 구축 경험', our: '최근 3년 3건', cmp: '>', rival: '1건' }, { area: '기술', csf: 'GIS 엔진', our: 'GS인증 자사 엔진', cmp: '>', rival: '상용 엔진 구매' }],
+    etc: { submit: '', evalDay: '', pm: '', spec: '80쪽 이내 · PDF', sspec: '쪽 제한 없음', print: '', weight: '기술 90% + 가격 10%', consort: '', design: '', ptDesign: '', printer: '', place: '마곡사옥' } }];
+  return { plan, toc, miles, routine: true, cal: { url: 'https://calendar.google.com/calendar/r' }, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
 }
 /* 사업마다 복사하는 기본 제출 목록 [묶음, 이름, 부수] */
 const DEFAULT_CHECKS = [
@@ -968,7 +986,7 @@ const DEFAULT_CHECKS = [
 
 /* ── 서버 호출 ── 예시 모드는 같은 동작을 이 휴대폰 안의 예시 자료에 그대로 한다(화면 전체가 움직이게) */
 const DB = () => S.db;
-const TABLES = ['proposals', 'items', 'reqs', 'checks', 'qas', 'slides', 'acts', 'toc', 'miles'];
+const TABLES = ['proposals', 'items', 'reqs', 'checks', 'qas', 'slides', 'acts', 'toc', 'miles', 'plan'];
 function applyLocal(action, p) {
   const db = DB();
   if (action === 'put') { const t = db[p.table] || (db[p.table] = []), i = t.findIndex(r => r.id === p.row.id); if (i < 0) t.push(p.row); else t[i] = { ...t[i], ...p.row }; }
@@ -1333,9 +1351,10 @@ function stratHTML() {
   loadRisk(p);   // 제약 점검은 처음 한 번 서버에 묻고 기억한다
   let h = pickHTML(p);
   const sec = (t, c, small) => `<div class="sec"><i${c ? ` style="background:${c}"` : ''}></i>${t}${small ? ` <small>${small}</small>` : ''}</div>`;
-  const seg = S.sseg || LS.get('sseg', 'plan');
+  const seg = S.sseg || LS.get('sseg', 'doc');
   const c = riskCount(riskList(p));
-  h += `<div class="seg s4">${[['plan', '전략'], ['rival', '경쟁사'], ['risk', '제약' + (c.no + c.chk ? ` <b class="dotn">${c.no + c.chk}</b>` : '')], ['act', '할 일']].map(([k, n]) => `<button type="button" data-sseg="${k}" class="${seg === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  h += `<div class="seg s5">${[['doc', '계획서'], ['plan', '전략'], ['rival', '경쟁사'], ['risk', '제약' + (c.no + c.chk ? ` <b class="dotn">${c.no + c.chk}</b>` : '')], ['act', '할 일']].map(([k, n]) => `<button type="button" data-sseg="${k}" class="${seg === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (seg === 'doc') return h + planHTML(p);
   if (seg === 'risk') return h + goCard(p, st) + riskBox(p, { only: !S.riskAll });
   if (seg === 'act') return h + actsHTML(p);
   if (!st) { loadRisk(p); return h + `<div class="ak-empty">아직 전략이 없어요</div>` + stratAsk(p, st); }
@@ -1352,7 +1371,9 @@ const tocOf = pid => of('toc', pid).sort((a, b) => (+a.ord || 0) - (+b.ord || 0)
 function tocTree(pid) {
   const L = tocOf(pid), ch = []; let cur = null;
   L.forEach(r => { if (+r.lvl <= 1 || !cur) { cur = { r, kids: [] }; ch.push(cur); if (+r.lvl > 1) cur.kids.push(r); } else cur.kids.push(r); });
-  return ch.map(c => ({ ...c, pg: c.kids.length ? c.kids.reduce((a, k) => a + (+k.pg || 0), 0) : (+c.r.pg || 0) }));
+  // 분량은 맨 아래 줄(아래에 더 깊은 줄이 없는 것)만 더한다 — 절과 항에 모두 쪽수가 있어도 두 번 세지 않게
+  return ch.map(c => { const lf = c.kids.filter((k, i) => !(c.kids[i + 1] && +c.kids[i + 1].lvl > +k.lvl));
+    return { ...c, lf, pg: c.kids.length ? lf.reduce((a, k) => a + (+k.pg || 0), 0) : (+c.r.pg || 0) }; });
 }
 const tocLeaves = pid => { const L = tocOf(pid); return L.filter((r, i) => !(L[i + 1] && +L[i + 1].lvl > +r.lvl)); };
 function sbHTML() {
@@ -1380,8 +1401,8 @@ function tocHTML(p) {
     ${mx ? `<div class="bar ${over ? 'bad' : ''}"><i style="width:${pct}%"></i></div>${over ? `<p class="warnl">한도보다 ${tot - mx}쪽 많아요</p>` : ''}` : ''}</div>`;
   const open = S.tocOpen || (S.tocOpen = {});
   h += T.map((c, ci) => { const k = c.r.id, isOpen = open[k] ?? ci === 0, d = c.kids.length ? c.kids : [];
-    const cd = (d.length ? d : [c.r]).filter(r => +r.st >= 3).length;
-    return `<div class="box toc ${isOpen ? 'open' : ''}"><button class="tch" type="button" data-tocopen="${k}"><span class="no">${esc(c.r.num || '')}</span><span class="n"><b>${esc(c.r.title)}</b><small>${d.length ? `${d.length}개 · 완료 ${cd}` : (c.r.who ? esc(c.r.who) : '담당 미정')}</small></span><span class="pg">${c.pg}<small>쪽</small></span><span class="cv">${IC.down}</span></button>
+    const cd = (d.length ? c.lf : [c.r]).filter(r => +r.st >= 3).length;
+    return `<div class="box toc ${isOpen ? 'open' : ''}"><button class="tch" type="button" data-tocopen="${k}"><span class="no">${esc(c.r.num || '')}</span><span class="n"><b>${esc(c.r.title)}</b><small>${d.length ? `${c.lf.length}개 · 완료 ${cd}` : (c.r.who ? esc(c.r.who) : '담당 미정')}</small></span><span class="pg">${c.pg}<small>쪽</small></span><span class="cv">${IC.down}</span></button>
       ${isOpen ? `<div class="tcb">${d.map(tocRow).join('')}<div class="tadd"><button class="chip add1" type="button" data-newtoc="${k}">＋ 아래에 추가</button><button class="chip" type="button" data-edittoc="${k}">장 고치기</button></div></div>` : ''}</div>`; }).join('');
   return h + `<button class="add" type="button" data-newtoc="">＋ 장 추가</button>` + sbAsk(p, true);
 }
@@ -1469,6 +1490,144 @@ function sbTemplate(p) {
     m(b(3), '제안서', '제안서 RED 리뷰'); m(b(2), '서류준비', '제출 서류·증빙 준비 완료'); m(b(1), '제안서', '제안서·요약서 PDF 변환'); m(b(1), '서류준비', '제출물 최종 점검');
     if (pt && pt > due) { m(addD(due, 1), '발표자료', 'PT 디자인'); m(addD(pt, -1), '발표자료', '발표 리허설'); } }
   return { rows, M };
+}
+
+/* ── 제안전략계획서 ── 제안서 쓰기 전에 꼭 쓰는 문서. 회사 양식(표지·제안 일정·1~9장) 순서 그대로.
+   시트 '계획서'(id = pid, 목록·표는 JSON). 자사 전략은 전략 탭(전략 3개·액션), 일정은 스토리보드, 경쟁사·위험은 전략 분석에서 끌어온다 */
+const PL_JSON = ['client', 'goals', 'related', 'traits', 'brisks', 'vocs', 'swot', 'rplans', 'csf', 'etc'];
+const planOf = pid => (DB()?.plan || []).find(r => r.pid === pid) || null;
+const ETC_F = [['submit', '제안서 마감 및 제출처'], ['evalDay', '제안 평가일자'], ['pm', '제안PM / 사업PM'], ['spec', '제안서 규격'], ['sspec', '요약서 규격'], ['print', '제안서·요약서 출력'],
+  ['weight', '평가비중'], ['consort', '제안 컨소시엄 구성'], ['design', '디자인 업체'], ['ptDesign', '제안PT 디자인 업체'], ['printer', '인쇄소'], ['place', '제안작업 장소']];
+const PL_SEC = [['ov', '사업개요'], ['traits', '사업특성'], ['brisks', '사업 위험요소'], ['vocs', '고객 VOC'], ['swot', '자사 및 경쟁사 분석'], ['ours', '자사 전략'], ['rplans', '경쟁사 전략 예상'], ['csf', '제안 차별화 포인트'], ['etc', '기타']];
+const arr = v => Array.isArray(v) ? v.filter(x => x && (typeof x !== 'object' || Object.values(x).some(Boolean))) : [];
+function plFilled(p, pl) {
+  const st = of('strat', p.id)[0], sw = pl?.swot || {}, et = pl?.etc || {};
+  return { ov: !!(pl && (pl.scope || arr(pl.goals).length)), traits: arr(pl?.traits).length > 0, brisks: arr(pl?.brisks).length > 0, vocs: arr(pl?.vocs).length > 0,
+    swot: !!(arr(sw.os).length || arr(sw.rs).length || st?.rivals?.length), ours: !!st?.themes?.length, rplans: arr(pl?.rplans).length > 0, csf: arr(pl?.csf).length > 0, etc: Object.values(et).some(Boolean) };
+}
+const plRows = (L, cols) => `<table class="pt">${L.map(r => `<tr>${cols.map((c, i) => `<td class="${i === cols.length - 1 && cols.length > 1 ? 'fx' : ''}">${esc(r[c] || '')}</td>`).join('')}</tr>`).join('')}</table>`;
+function planHTML(p) {
+  const pl = planOf(p.id), st = of('strat', p.id)[0], F = plFilled(p, pl), n = Object.values(F).filter(Boolean).length;
+  let h = `<div class="box sbtop"><div class="g" style="grid-template-columns:1fr auto"><div><small>제안전략계획서</small><b>${n}/9</b><em>칸 채움</em></div>
+    <button class="btn sm" type="button" data-plppt>PPT로 내려받기</button></div><div class="bar"><i style="width:${Math.round(n / 9 * 100)}%"></i></div>
+    ${pl?.at ? `<p class="note" style="text-align:left;margin:8px 0 0">${pl.updBy === 'Claude' || !pl.updBy ? 'Claude 초안' : '고친 사람 ' + esc(pl.updBy)} · ${md(String(pl.at).slice(0, 10))}</p>` : ''}</div>`;
+  const card = (k, i, body) => `<div class="box plc"><div class="plh"><span class="no">${i + 1}</span><b>${PL_SEC[i][1]}</b>${F[k] ? '' : '<span class="tag">비었음</span>'}${k === 'ours' ? `<button class="lnk" type="button" data-sseg="plan">전략 보기</button>` : `<button class="lnk" type="button" data-pledit="${k}">고치기</button>`}</div>${body}</div>`;
+  const empty = t => `<p class="pe">${t}</p>`;
+  const cl = pl?.client || {};
+  h += card('ov', 0, `<table class="kv">
+    <tr><th>사업명</th><td><b>${esc(p.name)}</b>${pl?.abbr ? ` <small>(${esc(pl.abbr)})</small>` : ''}</td></tr>
+    <tr><th>고객사</th><td>${esc([cl.m && '주관 ' + cl.m, cl.o && '발주 ' + cl.o, cl.s && '감독 ' + cl.s].filter(Boolean).join(' · ') || p.org || '-')}</td></tr>
+    <tr><th>사업기간</th><td>${esc(pl?.period || '-')}</td></tr><tr><th>사업규모</th><td>사업비 ${eok(p.budget)}${pl?.scope ? `<br>${esc(pl.scope)}` : ''}</td></tr>
+    ${arr(pl?.goals).length ? `<tr><th>사업일반</th><td>${arr(pl.goals).map(g => `<div>ㅇ ${esc(g)}</div>`).join('')}</td></tr>` : ''}
+    ${arr(pl?.related).length ? `<tr><th>관련사업</th><td>${arr(pl.related).map(r => `<div>ㅇ ${esc(r.name)} <span class="tag">${esc(r.rel || '-')}</span>${r.link ? ` → ${esc(r.link)}` : ''}</div>`).join('')}</td></tr>` : ''}</table>`);
+  h += card('traits', 1, arr(pl?.traits).length ? `<div class="pth"><span>사업특징</span><span>해소방안</span></div>` + plRows(arr(pl.traits), ['t', 'fix']) : empty('사업의 특징(연속사업·신규 과업·물량 미정 등)과 우리 해소방안'));
+  h += card('brisks', 2, arr(pl?.brisks).length ? `<div class="pth"><span>위험요소</span><span>해소방안</span></div>` + plRows(arr(pl.brisks), ['t', 'fix']) : empty('짧은 기간·도메인 이해·연계·경쟁사 선점 같은 위험과 대응'));
+  h += card('vocs', 3, arr(pl?.vocs).length ? `<div class="pth three"><span>구분</span><span>VOC</span><span>해소방안</span></div>` + plRows(arr(pl.vocs), ['cat', 'voc', 'fix']) : empty('고객이 원하는 것(사전 미팅·RFP·의견조회) — 팀이 들은 이야기를 적어 주세요'));
+  const sw = pl?.swot || {}, rv = st?.rivals || [];
+  h += card('swot', 4, (arr(sw.os).length || arr(sw.rs).length || rv.length) ? `<table class="sw"><tr><th></th><th>${esc(sw.ours || '올포랜드')}</th><th>${esc(sw.rivals || rv.map(r => r.name).slice(0, 2).join(', ') || '경쟁사')}</th></tr>
+    <tr><th>강점</th><td>${arr(sw.os).map(x => `<div>· ${esc(x)}</div>`).join('') || '-'}</td><td>${(arr(sw.rs).length ? arr(sw.rs) : rv.map(r => `${r.name}: ${r.strong}`)).map(x => `<div>· ${esc(x)}</div>`).join('') || '-'}</td></tr>
+    <tr><th>약점</th><td>${arr(sw.ow).map(x => `<div>· ${esc(x)}</div>`).join('') || '-'}</td><td>${(arr(sw.rw).length ? arr(sw.rw) : rv.map(r => `${r.name}: ${r.weak}`)).map(x => `<div>· ${esc(x)}</div>`).join('') || '-'}</td></tr></table>` : empty('우리와 경쟁사의 강점·약점'));
+  const th = st?.themes || [], acts = of('acts', p.id);
+  h += card('ours', 5, th.length ? th.map((t, i) => `<div class="ours"><b>${i + 1}. ${esc(t.t || t)}</b>${acts.filter(a => +a.st === i + 1).map(a => `<div>· ${esc(a.task)}</div>`).join('')}</div>`).join('') : empty('전략 탭에서 전략 3개·액션 플랜을 만들면 여기에 들어와요'));
+  h += card('rplans', 6, arr(pl?.rplans).length ? `<div class="pth"><span>경쟁사 예상 전략</span><span>대응 방안</span></div>` + plRows(arr(pl.rplans), ['t', 'fix']) : empty('전차 사업자 이점 활용 같은 경쟁사 예상 전략과 우리 대응'));
+  h += card('csf', 7, arr(pl?.csf).length ? `<table class="csf"><tr><th>업무역량</th><th>CSF</th><th>올포랜드</th><th></th><th>경쟁사</th></tr>${arr(pl.csf).map(r => `<tr><td>${esc(r.area || '')}</td><td>${esc(r.csf || '')}</td><td>${esc(r.our || '')}</td><td class="cmp">${esc(r.cmp || '')}</td><td>${esc(r.rival || '')}</td></tr>`).join('')}</table>` : empty('핵심성공요인(CSF)별 우리 vs 경쟁사, 추가제안'));
+  const et = pl?.etc || {}, due = p.due ? `${md(p.due)} ${hm(p.due) || ''}`.trim() : '';
+  h += card('etc', 8, `<table class="kv">${ETC_F.map(([k, t]) => { const v = et[k] || (k === 'submit' ? due : k === 'evalDay' && p.pt ? md(p.pt) : ''); return v ? `<tr><th>${t}</th><td>${esc(v)}</td></tr>` : ''; }).join('') || `<tr><td>${empty('마감·제출처·규격·평가비중·컨소시엄·디자인 업체')}</td></tr>`}</table>`);
+  const asked = p.refReq && !pl;
+  return h + (asked ? `<p class="note"><span class="spin1"></span> Claude가 계획서 초안을 만드는 중 · ${md(p.refReq)} ${hm(p.refReq)} 요청</p>` : `<button class="btn ghost" type="button" data-refreq style="margin-top:4px">Claude에게 ${pl ? '빈 칸 ' : ''}초안 부탁</button>`) +
+    `<p class="note">RFP·전략 분석·개찰 전적·NAS 지난 제안서로 Claude가 초안을 쓰고, 고객 VOC처럼 팀만 아는 칸은 비워 둬요. 평일 오전 8시·오후 1시쯤 새 제안도 자동으로 채워요.</p>`;
+}
+/* 고치기: 표는 한 줄에 하나, 칸은 ' | ' 로 나눠 적는다 (휴대폰에서 쉽게) */
+const PL_ED = { traits: ['사업특징 | 해소방안', ['t', 'fix']], brisks: ['위험요소 | 해소방안', ['t', 'fix']], vocs: ['구분 | VOC | 해소방안', ['cat', 'voc', 'fix']], rplans: ['경쟁사 예상 전략 | 대응 방안', ['t', 'fix']], csf: ['업무역량 | CSF | 올포랜드 | 비교(> = <) | 경쟁사', ['area', 'csf', 'our', 'cmp', 'rival']] };
+const toLines = (L, cols) => arr(L).map(r => cols.map(c => String(r[c] || '').replace(/\n/g, ' ')).join(' | ')).join('\n');
+const fromLines = (s, cols) => String(s || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const v = l.split('|').map(x => x.trim()); const o = {}; cols.forEach((c, i) => { o[c] = i === cols.length - 1 ? v.slice(i).join(' | ') : (v[i] || ''); }); return o; });
+function planSheet(k) {
+  const p = curP(), pl = planOf(p.id) || {}, T = PL_SEC.find(x => x[0] === k)?.[1] || '';
+  let body = '';
+  if (PL_ED[k]) { const [hint, cols] = PL_ED[k]; body = `<p class="note" style="text-align:left;margin:0 0 6px">한 줄에 하나씩, 칸은 <b>|</b> 로 나눠요: ${hint}</p><label class="fl"><textarea id="pl-t" style="min-height:220px">${esc(toLines(pl[k], cols))}</textarea></label>`; }
+  else if (k === 'ov') { const cl = pl.client || {};
+    body = `<label class="fl"><span>약식명칭</span><input id="pl-abbr" value="${esc(pl.abbr || '')}"></label>
+      <div class="row2"><label class="fl"><span>주관기관</span><input id="pl-cm" value="${esc(cl.m || '')}"></label><label class="fl"><span>발주기관</span><input id="pl-co" value="${esc(cl.o || p.org || '')}"></label></div>
+      <label class="fl"><span>감독기관</span><input id="pl-cs" value="${esc(cl.s || '')}"></label>
+      <label class="fl"><span>사업기간</span><input id="pl-period" value="${esc(pl.period || '')}" placeholder="예: 계약일 ~ 240일"></label>
+      <label class="fl"><span>사업범위</span><textarea id="pl-scope" style="min-height:70px">${esc(pl.scope || '')}</textarea></label>
+      <label class="fl"><span>사업일반 (한 줄에 하나)</span><textarea id="pl-goals" style="min-height:110px">${esc(arr(pl.goals).join('\n'))}</textarea></label>
+      <label class="fl"><span>관련사업 (사업명 | 연관성 상·중·하 | 연결 요구사항)</span><textarea id="pl-rel" style="min-height:80px">${esc(toLines(pl.related, ['name', 'rel', 'link']))}</textarea></label>`; }
+  else if (k === 'swot') { const s = pl.swot || {};
+    body = `<div class="row2"><label class="fl"><span>우리 (컨소시엄)</span><input id="pl-sou" value="${esc(s.ours || '올포랜드')}"></label><label class="fl"><span>경쟁사</span><input id="pl-sri" value="${esc(s.rivals || '')}"></label></div>
+      ${[['os', '우리 강점'], ['ow', '우리 약점'], ['rs', '경쟁사 강점'], ['rw', '경쟁사 약점']].map(([x, t]) => `<label class="fl"><span>${t} (한 줄에 하나)</span><textarea id="pl-${x}" style="min-height:80px">${esc(arr(s[x]).join('\n'))}</textarea></label>`).join('')}`; }
+  else if (k === 'etc') { const e = pl.etc || {}; body = ETC_F.map(([x, t]) => `<label class="fl"><span>${t}</span><input id="pl-e-${x}" value="${esc(e[x] || '')}"></label>`).join(''); }
+  openSheet(`<h2 class="sh-h">${T} 고치기</h2>${body}<button class="btn" type="button" data-plsave="${k}">저장</button>`);
+}
+function planCollect(k, pl) {
+  const L = id => String(val(id) || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (PL_ED[k]) return { [k]: fromLines(val('pl-t'), PL_ED[k][1]) };
+  if (k === 'ov') return { abbr: val('pl-abbr'), client: { m: val('pl-cm'), o: val('pl-co'), s: val('pl-cs') }, period: val('pl-period'), scope: val('pl-scope'), goals: L('pl-goals'), related: fromLines(val('pl-rel'), ['name', 'rel', 'link']) };
+  if (k === 'swot') return { swot: { ours: val('pl-sou'), rivals: val('pl-sri'), os: L('pl-os'), ow: L('pl-ow'), rs: L('pl-rs'), rw: L('pl-rw') } };
+  if (k === 'etc') { const e = {}; ETC_F.forEach(([x]) => { e[x] = val('pl-e-' + x); }); return { etc: e }; }
+  return {};
+}
+async function planSave(k) {
+  const p = curP(), old = planOf(p.id), row = { ...(old || { id: p.id, pid: p.id }), ...planCollect(k, old), at: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16), updBy: DB().me.name };
+  const db = DB(); db.plan = (db.plan || []).filter(r => r.pid !== p.id).concat(row); sheet.close(); draw();
+  const out = { ...row }; PL_JSON.forEach(x => { if (out[x] != null && typeof out[x] !== 'string') out[x] = JSON.stringify(out[x]); }); delete out.updBy;
+  try { await api('put', { table: 'plan', row: out }); LS.set('db', S.db); AppKit.toast('저장했어요'); } catch (e) { AppKit.toast(errText(e)); refresh(); }
+}
+/* PPT: 회사 양식과 같은 순서(표지 · 제안 일정 · 1~9). PptxGenJS 는 누를 때만 불러온다 */
+function loadPptx() { return window.PptxGenJS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/PptxGenJS/3.12.0/pptxgen.bundle.js'; s.onload = ok; s.onerror = () => no(new Error('PPT 도구를 불러오지 못했어요')); document.head.appendChild(s); }); }
+async function planPpt() {
+  const p = curP(); if (!p) return;
+  AppKit.toast('PPT를 만드는 중…');
+  try { await loadPptx(); } catch (e) { return AppKit.toast(e.message); }
+  const pl = planOf(p.id) || {}, st = of('strat', p.id)[0] || {}, NAVY = '1F3864', LG = 'EEF2F8', F = 'Malgun Gothic';
+  const x = new PptxGenJS(); x.layout = 'LAYOUT_16x9';
+  const head = (s, t) => { s.addShape(x.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.62, fill: { color: NAVY } }); s.addText(t, { x: 0.35, y: 0.08, w: 9.3, h: 0.46, fontFace: F, fontSize: 20, bold: true, color: 'FFFFFF' }); s.addText('대외비', { x: 8.6, y: 5.25, w: 1.2, h: 0.3, fontFace: F, fontSize: 9, color: '888888', align: 'right' }); };
+  const cell = (t, o = {}) => ({ text: String(t ?? ''), options: { fontFace: F, fontSize: 10, valign: 'top', ...o } });
+  const H = t => cell(t, { bold: true, fill: { color: LG }, align: 'center', valign: 'middle' });
+  const tbl = (s, rows, colW, y = 0.85) => s.addTable(rows, { x: 0.35, y, w: 9.3, colW, border: { type: 'solid', pt: 0.5, color: 'A6A6A6' }, autoPage: true, autoPageRepeatHeader: true, newSlideStartY: 0.85 });
+  const pairs = (title, L, h1, h2) => { const s = x.addSlide(); head(s, title); const R = [[H('#'), H(h1), H(h2)]].concat((L.length ? L : [{}, {}, {}]).map((r, i) => [cell(i + 1, { align: 'center' }), cell(r.t || ''), cell(r.fix || '')])); tbl(s, R, [0.5, 4.6, 4.2]); };
+  // 표지
+  let s = x.addSlide(); s.background = { color: 'FFFFFF' };
+  s.addShape(x.ShapeType.rect, { x: 0, y: 1.6, w: 10, h: 1.6, fill: { color: NAVY } });
+  s.addText('[ 제안전략계획서 ]', { x: 0.6, y: 1.7, w: 8.8, h: 0.5, fontFace: F, fontSize: 18, color: 'D9E2F3' });
+  s.addText(p.name + (p.notice ? `\n(${p.notice})` : ''), { x: 0.6, y: 2.15, w: 8.8, h: 1, fontFace: F, fontSize: 24, bold: true, color: 'FFFFFF' });
+  s.addTable([[cell('제안 PM', { bold: true }), cell((pl.etc || {}).pm || '')], [cell('작성일', { bold: true }), cell(kToday().replace(/-/g, '. ') + '.')], [cell('보안', { bold: true }), cell('대외비')]], { x: 6.2, y: 3.8, w: 3.4, colW: [1.1, 2.3], border: { type: 'solid', pt: 0.5, color: 'A6A6A6' } });
+  // 제안 일정 (주 단위 달력)
+  const ev = of('miles', p.id).map(m => ({ d: String(m.d).slice(0, 10), t: m.title }));
+  [['[공고]', p.posted], ['제안서 제출', p.due], ['제안 발표', p.pt]].forEach(([t, v]) => { const d = String(v || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) ev.push({ d, t }); });
+  if (ev.length) { s = x.addSlide(); head(s, '제안 일정');
+    const ds = ev.map(e => e.d).sort(), a = new Date(ds[0] + 'T00:00:00'), b = new Date(ds[ds.length - 1] + 'T00:00:00'); a.setDate(a.getDate() - a.getDay());
+    const R = [['일', '월', '화', '수', '목', '금', '토'].map(H)];
+    for (let w = new Date(a); w <= b && R.length < 10; w.setDate(w.getDate() + 7)) { const r1 = [], r2 = [];
+      for (let i = 0; i < 7; i++) { const d = new Date(w); d.setDate(w.getDate() + i); const k = d.toISOString().slice(0, 10) === addD(kToday(), 0) ? '' : ''; const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        r1.push(cell(`${d.getMonth() + 1}/${d.getDate()}`, { fill: { color: 'F7F7F7' }, fontSize: 9, align: 'center', color: i === 0 ? 'C00000' : i === 6 ? '2F5597' : '333333' }));
+        r2.push(cell(ev.filter(e => e.d === iso).map(e => e.t).join('\n'), { fontSize: 8.5 })); }
+      R.push(r1, r2); }
+    tbl(s, R, Array(7).fill(9.3 / 7)); }
+  // 1 사업개요
+  const cl = pl.client || {};
+  s = x.addSlide(); head(s, '1. 사업개요');
+  tbl(s, [[H('사 업 명'), cell(p.name, { bold: true }), H('약식명칭'), cell(pl.abbr || '')],
+    [H('고 객 사'), cell([cl.m && '(주관기관) ' + cl.m, (cl.o || p.org) && '(발주기관) ' + (cl.o || p.org), cl.s && '(감독기관) ' + cl.s].filter(Boolean).join(' / '), { colspan: 3 })],
+    [H('사업기간'), cell(pl.period || '', { colspan: 3 })],
+    [H('사업규모'), cell(`사업비 : ${p.budget ? (+p.budget).toLocaleString('ko-KR') + '원' : ''}${pl.scope ? '\n사업범위 : ' + pl.scope : ''}`, { colspan: 3 })],
+    [H('사업일반'), cell(arr(pl.goals).map(g => 'ㅇ ' + g).join('\n'), { colspan: 3 })],
+    [H('관련사업\n[연관성 :상중하]'), cell(arr(pl.related).map(r => `ㅇ ${r.name} [${r.rel || ''}]${r.link ? ' → ' + r.link : ''}`).join('\n'), { colspan: 3 })]], [1.4, 4.6, 1.2, 2.1]);
+  pairs('2. 사업특성', arr(pl.traits), '사업특징', '해소방안');
+  pairs('3. 사업 위험요소', arr(pl.brisks), '사업 위험요소', '해소방안');
+  s = x.addSlide(); head(s, '4. 고객 VOC'); tbl(s, [[H('구분'), H('VOC'), H('해소방안')]].concat((arr(pl.vocs).length ? arr(pl.vocs) : [{}, {}, {}]).map(r => [cell(r.cat || '', { align: 'center' }), cell(r.voc || ''), cell(r.fix || '')])), [1.3, 4.4, 3.6]);
+  const sw = pl.swot || {}, rv = st.rivals || [];
+  s = x.addSlide(); head(s, '5. 자사 및 경쟁사 분석');
+  tbl(s, [[H(''), H(sw.ours || '올포랜드'), H(sw.rivals || rv.map(r => r.name).slice(0, 2).join(', ') || '경쟁사')],
+    [H('강점'), cell(arr(sw.os).map(v => '- ' + v).join('\n')), cell((arr(sw.rs).length ? arr(sw.rs) : rv.map(r => `${r.name}: ${r.strong}`)).map(v => '- ' + v).join('\n'))],
+    [H('약점'), cell(arr(sw.ow).map(v => '- ' + v).join('\n')), cell((arr(sw.rw).length ? arr(sw.rw) : rv.map(r => `${r.name}: ${r.weak}`)).map(v => '- ' + v).join('\n'))]], [1.1, 4.1, 4.1]);
+  const acts = of('acts', p.id);
+  s = x.addSlide(); head(s, '6. 자사 전략'); tbl(s, [[H('#'), H('전략'), H('대응 방안(액션)')]].concat((st.themes || []).map((t, i) => [cell(i + 1, { align: 'center' }), cell((t.t || t) + (t.why ? '\n\n' + t.why : ''), { bold: false }), cell(acts.filter(a => +a.st === i + 1).map(a => a.task).join('\n'))])), [0.5, 4.0, 4.8]);
+  pairs('7. 경쟁사 전략 예상', arr(pl.rplans), '예상 전략', '대응 방안');
+  s = x.addSlide(); head(s, '8. 제안 차별화 포인트 - 추가제안'); tbl(s, [[H('업무역량'), H('CSF'), H('올포랜드'), H('검토'), H('경쟁사')]].concat((arr(pl.csf).length ? arr(pl.csf) : [{}, {}, {}]).map(r => [cell(r.area || ''), cell(r.csf || ''), cell(r.our || ''), cell(r.cmp || '', { align: 'center' }), cell(r.rival || '')])), [1.3, 2.2, 2.6, 0.7, 2.5]);
+  const et = pl.etc || {}; s = x.addSlide(); head(s, '9. 기타');
+  tbl(s, ETC_F.map(([k, t]) => [H(t), cell(et[k] || (k === 'submit' && p.due ? `${p.due.replace('T', ' ')}` : k === 'evalDay' && p.pt ? p.pt : ''))]), [2.6, 6.7]);
+  await x.writeFile({ fileName: `제안전략계획서_${(pl.abbr || shortName(p.name)).replace(/[\\/:*?"<>|]/g, '')}_${kToday().replace(/-/g, '')}.pptx` });
 }
 
 function riskSheet(r) {
@@ -2013,6 +2172,9 @@ document.addEventListener('click', async e => {
     if (e.detail === 2) return actSheet(a);
     AppKit.buzz(); return save('put', { table: 'acts', row: { id: a.id, done: !a.done, by: a.done ? '' : db.me.name, at: a.done ? '' : kToday() } }); }
   if (d.newact != null) return actSheet();
+  if (d.pledit) return planSheet(d.pledit);
+  if (d.plsave) return planSave(d.plsave);
+  if (d.plppt != null) { try { await planPpt(); } catch (er) { AppKit.toast('PPT를 만들지 못했어요: ' + er.message); } return; }
   if (d.bseg) { S.bseg = d.bseg; LS.set('bseg', d.bseg); return draw(); }
   if (d.tocopen) { const o = S.tocOpen || (S.tocOpen = {}), T = tocTree(curP().id), i = T.findIndex(c => c.r.id === d.tocopen); o[d.tocopen] = !(o[d.tocopen] ?? i === 0); return draw(); }
   if (d.newtoc != null) return tocSheet(null, d.newtoc);
