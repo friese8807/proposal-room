@@ -394,7 +394,9 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .toc .tr .no{color:var(--muted);font-weight:700;font-size:13px;min-width:30px;padding-top:1px}.toc .tr .n b{font-size:14px;font-weight:700}.toc .tr.l3{padding-left:28px}.toc .tr.l4{padding-left:42px}.toc .tr.l3 .n b,.toc .tr.l4 .n b{font-weight:600}
 .toc .tr .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}.toc .tr .tag{font-size:11px;padding:2px 7px}
 .toc .tadd{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}.toc .tadd .chip{padding:5px 11px;font-size:12.5px}.toc .tadd .add1{color:var(--accent);border-style:dashed}
-.lanes{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 4px}
+.lanes{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}
+.lb0{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:7px;background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 60% 30%);border-left:3px solid hsl(var(--h) 60% 45%)}.lb0.key{--h:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lb0{background:hsl(var(--h) 35% 22%);color:hsl(var(--h) 70% 82%)}}
 .ms{display:flex;align-items:center;gap:10px;padding:0 0 0 12px;border-top:1px solid var(--line)}.ms:first-child{border-top:0}
 .msck,.msck0{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);background:none;padding:0;cursor:pointer;display:grid;place-items:center}.msck0{border-style:dashed;cursor:default}
 .msck.on{background:var(--accent);border-color:var(--accent)}.msck svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:3}
@@ -818,7 +820,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796178581';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796179420';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1435,9 +1437,32 @@ function msHTML(p) {
   [['공고', p.posted], ['제안서 제출 마감', p.due], ['제안 발표', p.pt]].forEach(([t, v]) => { const d = String(v || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) K.push({ id: '', d, lane: '내외부 점검', title: t, key: 1, done: d < kToday() }); });
   const all = M.concat(K).filter(m => m.d).sort((a, b) => a.d.localeCompare(b.d) || (a.key ? 1 : -1));
   if (!M.length) return (K.length ? `<div class="box">${all.map(msRow).join('')}</div>` : '') + `<div class="ak-empty">아직 작성 일정이 없어요</div>` + sbAsk(p, !!of('toc', p.id).length) + `<button class="add" type="button" data-newms>＋ 일정 추가</button>`;
-  const T = kToday(); let lastW = '', h = '';
+  const T = kToday(), mv = S.msV || LS.get('msV', 'cal');
+  const vt = `<div class="seg" style="margin:2px 0 10px"><button type="button" data-msv="cal" class="${mv === 'cal' ? 'on' : ''}">달력</button><button type="button" data-msv="list" class="${mv === 'list' ? 'on' : ''}">목록</button></div>`;
+  if (mv === 'cal') return vt + msCal(p, all) + `<button class="add" type="button" data-newms>＋ 일정 추가</button>`;
+  let lastW = '', h = vt;
   all.forEach(m => { const w = weekOf(m.d); if (w !== lastW) { h += `${lastW ? '</div>' : ''}<div class="sec"><i></i>${w}</div><div class="box">`; lastW = w; } h += msRow(m); });
-  return `<div class="lanes">${LANES.map(l => `<span class="tag ${LANE_T[l]}">${l}</span>`).join('')}</div>` + h + '</div>' + `<button class="add" type="button" data-newms>＋ 일정 추가</button>`;
+  return h.replace(vt, vt + `<div class="lanes">${LANES.map(l => `<span class="tag ${LANE_T[l]}">${l}</span>`).join('')}</div>`) + '</div>' + `<button class="add" type="button" data-newms>＋ 일정 추가</button>`;
+}
+/* 스토리보드 일정 달력: 구분마다 색(서류 파랑·제안서 초록·발표자료 보라·점검 주황), 공고·제출·발표는 빨강 ★ */
+const LANE_H = { '서류준비': 212, '제안서': 145, '발표자료': 275, '내외부 점검': 32 };
+function msCal(p, all) {
+  const T = kToday(), due = String(p.due || '').slice(0, 10);
+  const m = S.msM && S.msPid === p.id ? S.msM : (S.msPid = p.id, S.msD = '', S.msM = (due && due >= T && !all.some(e => e.d.slice(0, 7) === T.slice(0, 7)) ? due : T).slice(0, 7));
+  const [y, mo] = m.split('-').map(Number), first = new Date(m + '-01T00:00:00Z'), start = first.getUTCDay(), days = new Date(Date.UTC(y, mo, 0)).getUTCDate(), sel = S.msD;
+  let g = `<div class="calh"><button class="ak-icon-btn" type="button" data-msm="-1" aria-label="지난달">${IC.l}</button><b>${y}년 ${mo}월</b>
+    <button class="ak-icon-btn" type="button" data-msm="1" aria-label="다음달">${IC.r}</button><button class="chip sm" type="button" data-msm="0">오늘</button></div>
+    <div class="lanes">${LANES.map(l => `<span class="lb0" style="--h:${LANE_H[l]}">${l}</span>`).join('')}<span class="lb0 key">★ 공고·제출·발표</span></div>
+    <div class="box calbox"><div class="calg lab">${[...'일월화수목금토'].map((w, i) => `<span class="w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}`;
+  for (let i = 0; i < start; i++) g += '<span class="c e"></span>';
+  for (let d = 1; d <= days; d++) {
+    const ds = m + '-' + String(d).padStart(2, '0'), L = all.filter(e => e.d === ds), wd = (start + d - 1) % 7;
+    g += `<button type="button" class="c ${ds === T ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''}" data-msd="${ds}"><span class="dn">${d}</span>` +
+      L.slice(0, 3).map(e => `<span class="lb ${e.done ? 'past' : ''} ${e.key ? 'key' : ''}" style="--h:${e.key ? 0 : LANE_H[e.lane] ?? 200}" title="${esc(e.title)}">${e.key ? '<b>★</b>' : ''}${esc(e.title)}</span>`).join('') + (L.length > 3 ? `<span class="more">+${L.length - 3}</span>` : '') + '</button>';
+  }
+  g += '</div></div>';
+  const inM = all.filter(e => e.d.slice(0, 7) === m), pick = sel && sel.slice(0, 7) === m ? all.filter(e => e.d === sel) : inM;
+  return g + `<div class="sec"><i></i>${sel && sel.slice(0, 7) === m ? md(sel) : '이 달 일정'} <small>${pick.length}개</small></div><div class="box">${pick.length ? pick.map(msRow).join('') : '<p class="pe" style="margin:12px 14px">일정이 없어요</p>'}</div>`;
 }
 const weekOf = d => { const x = new Date(d + 'T00:00:00'), s = new Date(x); s.setDate(x.getDate() - x.getDay()); const e = new Date(s); e.setDate(s.getDate() + 6); const f = y => `${y.getMonth() + 1}.${y.getDate()}`; return `${f(s)} ~ ${f(e)}`; };
 function msRow(m) {
@@ -2175,6 +2200,9 @@ document.addEventListener('click', async e => {
   if (d.pledit) return planSheet(d.pledit);
   if (d.plsave) return planSave(d.plsave);
   if (d.plppt != null) { try { await planPpt(); } catch (er) { AppKit.toast('PPT를 만들지 못했어요: ' + er.message); } return; }
+  if (d.msv) { S.msV = d.msv; LS.set('msV', d.msv); return draw(); }
+  if (d.msm != null) { const m = S.msM || kToday().slice(0, 7); if (+d.msm === 0) { S.msM = kToday().slice(0, 7); S.msD = kToday(); } else { const t = new Date(m + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +d.msm); S.msM = t.toISOString().slice(0, 7); S.msD = ''; } return draw(); }
+  if (d.msd) { S.msD = S.msD === d.msd ? '' : d.msd; return draw(); }
   if (d.bseg) { S.bseg = d.bseg; LS.set('bseg', d.bseg); return draw(); }
   if (d.tocopen) { const o = S.tocOpen || (S.tocOpen = {}), T = tocTree(curP().id), i = T.findIndex(c => c.r.id === d.tocopen); o[d.tocopen] = !(o[d.tocopen] ?? i === 0); return draw(); }
   if (d.newtoc != null) return tocSheet(null, d.newtoc);
