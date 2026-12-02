@@ -249,7 +249,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
 .sec i{width:4px;height:15px;border-radius:2px;background:var(--accent)}
 .sec small{color:var(--muted);font-weight:600}
-.sec .r{margin-left:auto}
+.sec .r{margin-left:auto}.srt{margin-left:auto;display:flex;gap:4px}.pkbar .srt{margin-top:2px}.srt button{border:1px solid var(--line);background:var(--solid);color:var(--ink,inherit);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;min-height:32px;cursor:pointer}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--chip);color:var(--top-ink)}
 .t-go{background:var(--p-go);color:var(--p-go-ink)}.t-warn{background:var(--p-warn);color:var(--p-warn-ink)}
 .t-stop{background:var(--p-stop);color:var(--p-stop-ink)}.t-blue{background:var(--p-blue);color:var(--p-blue-ink)}
@@ -825,7 +825,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796190668';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796192070';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1064,6 +1064,12 @@ async function refresh() {
 /* ── 계산 ── */
 const active = () => (DB()?.proposals || []).filter(p => p.stage < 5).sort((a, b) => keyDate(a).localeCompare(keyDate(b)));
 const keyDate = p => (p.stage >= 4 ? p.pt : p.due) || '9999';
+/* 정렬: 날짜/기관 × 오름/내림 — 목록과 제안 고르기가 같이 씀. 날짜 없음·기관 없음은 늘 맨 뒤 */
+const sortP = L => { const k = LS.get('srtK', 'date'), up = LS.get('pickAsc', true) ? 1 : -1, kd = p => keyDate(p) === '9999' ? '' : keyDate(p);
+  const v = p => k === 'org' ? (p.org || '') : kd(p), c2 = (x, y) => !x !== !y ? (x ? -1 : 1) : x.localeCompare(y, 'ko') * up;
+  return L.slice().sort((a, b) => c2(v(a), v(b)) || (kd(a) || '9').localeCompare(kd(b) || '9')); };
+const srtBar = () => { const k = LS.get('srtK', 'date'), up = LS.get('pickAsc', true);
+  return `<span class="srt" data-noswipe><button type="button" data-srtk>${k === 'org' ? '기관순' : '날짜순'}</button><button type="button" data-srtd>${up ? '↑ 오름차순' : '↓ 내림차순'}</button></span>`; };
 const curP = () => { const l = DB()?.proposals || []; return l.find(p => p.id === S.cur) || active().find(p => p.stage === 2) || active()[0] || l[0]; };
 const of = (t, pid) => (DB()?.[t] || []).filter(r => r.pid === pid);
 const nameOf = id => DB()?.members.find(m => m.id === id)?.name || '';
@@ -1168,7 +1174,7 @@ function homeHTML() {
   return h;
 }
 function homeA(list) {
-  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small></div><div class="pcs">` + list.map(p => {
+  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small>${srtBar()}</div><div class="pcs">` + sortP(list).map(p => {
     const s = stats(p), d = focusDay(p);
     return `<button class="pc" type="button" data-open="${p.id}">
       <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
@@ -2105,10 +2111,10 @@ function slideSheet(s) {
 }
 /* 제안 고르기: 본부(해양·SD·DX·기타) 거르기 + 날짜 오름/내림. 고른 값은 기억한다 */
 function pickBody() {
-  const on = S.pickG || (S.pickG = LS.get('pickG', GRP_C.slice())), asc = LS.get('pickAsc', true), all = active();
-  const L = all.filter(p => on.includes(grpC(p))).sort((a, b) => { const x = keyDate(a), y = keyDate(b); return x === '9999' || y === '9999' ? x.localeCompare(y) : asc ? x.localeCompare(y) : y.localeCompare(x); });
+  const on = S.pickG || (S.pickG = LS.get('pickG', GRP_C.slice())), all = active();
+  const L = sortP(all.filter(p => on.includes(grpC(p))));
   return `<div class="pkbar" data-noswipe><div class="cgrp">${GRP_C.map(g => `<label class="${on.includes(g) ? 'on' : ''}" data-g="${g}"><input type="checkbox" data-pickg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${all.filter(p => grpC(p) === g).length}</small></label>`).join('')}</div>
-    <button type="button" class="pksort" data-pickasc>${asc ? '날짜 ↑ 빠른 순' : '날짜 ↓ 늦은 순'}</button></div>
+    ${srtBar()}</div>
     <div class="box" style="margin-top:10px">` + (L.map(p => `<button class="lr" type="button" data-choose="${p.id}" data-g="${grpC(p)}"><span class="n"><b>${brk(p.name)}</b><small><span class="gtg">${esc(p.grp || grpC(p))}</span> · ${esc(p.org)} · ${STAGES[p.stage]}</small></span>
     <span class="d"><b>${ddTxt(focusDay(p))}</b>${focusLbl(p)}</span></button>`).join('') || '<div class="ak-empty">고른 본부의 제안이 없어요</div>') + '</div>';
 }
@@ -2218,7 +2224,7 @@ document.addEventListener('click', async e => {
   if (d.refby) { S.refBy = d.refby; LS.set('refBy', d.refby); return draw(); }
   if (d.ref) return refSheet(db.refs.find(r => r.id === d.ref));
   if (d.cpp) return AppKit.copy(d.cpp);
-  if (d.pickasc != null) { LS.set('pickAsc', !LS.get('pickAsc', true)); return pickRedraw(); }
+  if (d.srtk != null || d.srtd != null) { d.srtk != null ? LS.set('srtK', LS.get('srtK', 'date') === 'org' ? 'date' : 'org') : LS.set('pickAsc', !LS.get('pickAsc', true)); return $('#pkb') ? pickRedraw() : draw(); }
   if (d.copypath) return AppKit.copy(db.refs.find(r => r.id === d.copypath).path);
   if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
