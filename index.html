@@ -517,7 +517,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 </nav>
 
 <div class="ak-sheet" id="sheet"><div class="ak-grab"></div><div class="body" id="sb"></div></div>
-<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden><input type="file" id="sbfile" accept=".xlsx,.xls" hidden>
 
 <div id="gate"><div class="in" id="gin"></div></div>
 
@@ -825,7 +825,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796184735';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796184907';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1409,7 +1409,7 @@ function sbHTML() {
 }
 function sbAsk(p, has) {
   const asked = p.refReq && !has, can = DB().routine;
-  return `<div class="row2" style="margin-top:10px">${has ? '' : `<button class="btn" type="button" data-sbtpl>기본 틀 넣기</button>`}${asked ? '' : `<button class="btn ghost" type="button" data-refreq>Claude에게 ${has ? '다시 ' : ''}초안 부탁</button>`}</div>
+  return `<button class="btn ghost" type="button" data-sbimport style="margin-top:10px">엑셀 스토리보드 가져오기</button><div class="row2" style="margin-top:10px">${has ? '' : `<button class="btn" type="button" data-sbtpl>기본 틀 넣기</button>`}${asked ? '' : `<button class="btn ghost" type="button" data-refreq>Claude에게 ${has ? '다시 ' : ''}초안 부탁</button>`}</div>
     ${asked ? `<p class="note"><span class="spin1"></span> Claude가 스토리보드를 만드는 중 · ${md(p.refReq)} ${hm(p.refReq)} 요청 — ${can ? '보통 10~20분' : '다음 확인 때'}</p>` : ''}
     <p class="note">Claude는 RFP의 제안서 작성 목차·쪽수 한도, 평가항목 배점, 요구사항으로 목차와 분량을 짜고, 제출 마감에서 거꾸로 일정을 잡아요.</p>`;
 }
@@ -2155,6 +2155,48 @@ $('#xfile').addEventListener('change', async e => {
   } catch (er) { AppKit.toast(er.message || '엑셀을 읽지 못했어요'); }
 });
 
+/* 스토리보드 엑셀(팀 양식): '제안목차' 시트(장·절·항 번호 칸 + 작성방법·요구사항번호·평가 기준·분량·요약본·담당자) + '일정' 시트(주마다 날짜 줄 + 구분별 줄) */
+async function readSb(file, p) {
+  const X = await loadXLSX(), wb = X.read(await file.arrayBuffer(), { cellDates: true }), S0 = s => String(s ?? '').trim();
+  const rowsOf = n => X.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true });
+  const tn = wb.SheetNames.find(n => /목차/.test(n)) || wb.SheetNames.find(n => rowsOf(n).slice(0, 15).some(r => r.some(c => /작성\s*방법/.test(c))));
+  if (!tn) throw new Error("'제안목차' 시트를 찾지 못했어요");
+  const R = rowsOf(tn), h = R.findIndex((r, i) => i < 20 && r.some(c => /작성\s*방법|요구사항\s*번호/.test(S0(c))));
+  if (h < 0) throw new Error('목차 제목 줄(작성방법·요구사항번호)을 찾지 못했어요');
+  const H = R[h].map(S0), col = re => H.findIndex(c => re.test(c)), cHow = col(/작성\s*방법|참고/), cR = col(/요구사항/), cI = col(/평가/), cP = col(/^분량/), cS = col(/요약/), cW = col(/정\)/), cW2 = col(/부\)/);
+  const nLv = Math.min(6, cHow > 0 ? cHow : 6), mem = Object.fromEntries((DB().members || []).map(m => [m.name, m.id])), num = v => { const n = parseFloat(v); return isNaN(n) ? '' : n; };
+  const toc = []; let pgMax = '';
+  R.slice(0, h).forEach(r => r.forEach(c => { const m = S0(c).match(/(\d+)\s*(?:페이지|쪽|매)\s*이내/); if (m && !pgMax) pgMax = +m[1]; }));
+  R.slice(h + 1).forEach(r => {
+    const j = r.slice(0, nLv).findIndex(c => S0(c) !== ''); if (j < 0) return;
+    const title = j + 1 < nLv ? S0(r[j + 1]) : ''; if (!title) return;
+    const lvl = Math.min(j + 1, 4), g = c => c < 0 ? '' : S0(r[c]);
+    toc.push({ id: p.id + '-x' + String(toc.length + 1).padStart(3, '0'), pid: p.id, ord: (toc.length + 1) * 10, num: S0(r[j]), lvl, title, how: g(cHow), rid: g(cR).replace(/\s*[\n,]\s*/g, ', '), item: g(cI),
+      pg: lvl > 1 ? num(g(cP)) : '', spg: lvl > 1 ? num(g(cS)) : '', who: mem[g(cW)] || '', who2: mem[g(cW2)] || '', st: 0, due: '' });
+  });
+  const kDate = v => { const t = new Date(v.getTime() + 432e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };   // 엑셀 날짜는 자정 근처라 반나절 더해 날짜만
+  const ms = [], sn = wb.SheetNames.find(n => n.trim() === '일정') || wb.SheetNames.find(n => /^일정/.test(n));
+  if (sn) { let D = {}; const day = v => v instanceof Date ? kDate(v) : /^\d{4}-\d{2}-\d{2}/.test(S0(v)) ? S0(v).slice(0, 10) : '';
+    rowsOf(sn).forEach(r => { const ds = r.slice(0, 9).map(day); if (ds.filter(Boolean).length >= 3) { D = {}; ds.forEach((d, i) => { if (d) D[i] = d; }); return; }
+      const lane = LANES.find(l => l.replace(/\s/g, '') === S0(r[0]).replace(/\s/g, '')); if (!lane) return;
+      Object.keys(D).forEach(i => { const t = S0(r[i]); if (t) t.split(/\n+/).forEach(x => x.trim() && ms.push({ id: p.id + '-y' + String(ms.length + 1).padStart(2, '0'), pid: p.id, d: D[i], lane, title: x.trim(), done: false })); }); }); }
+  return { toc, ms, pgMax };
+}
+let sbPending = null;
+$('#sbfile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    AppKit.toast('엑셀을 읽는 중이에요…');
+    const p = curP(), r = await readSb(f, p), ot = of('toc', p.id).length, om = of('miles', p.id).length; sbPending = { pid: p.id, ...r };
+    if (!r.toc.length) throw new Error('목차 줄을 하나도 읽지 못했어요');
+    openSheet(`<h2 class="sh-h">스토리보드를 읽었어요</h2><div class="sh-sub">목차 ${r.toc.length}줄 · 일정 ${r.ms.length}개${r.pgMax ? ` · 쪽수 한도 ${r.pgMax}쪽` : ''}</div>
+      <div class="box">${r.toc.slice(0, 8).map(t => `<div class="rq"><span class="id">${esc(t.num)}</span><span class="n">${esc(t.title)}</span><span class="pg">${t.pg ? t.pg + '쪽' : ''}</span></div>`).join('')}${r.toc.length > 8 ? `<div class="note" style="padding:8px 14px">… 외 ${r.toc.length - 8}줄</div>` : ''}</div>
+      ${ot || (om && r.ms.length) ? `<p class="note">지금 있는 목차 ${ot}줄${r.ms.length ? `·일정 ${om}개` : ''}는 엑셀 내용으로 바뀌어요(지운 줄은 휴지통에 남아요).</p>` : ''}
+      <p class="note">담당자는 앱에 가입한 이름과 같을 때만 들어가요.</p>
+      <button class="btn" type="button" data-dosb>가져오기</button>`);
+  } catch (er) { AppKit.toast(er.message || '엑셀을 읽지 못했어요'); }
+});
+
 /* ── 누르기 (data-* 한 곳에서) ── */
 const val = id => ($('#' + id)?.value || '').trim();
 document.addEventListener('click', async e => {
@@ -2284,6 +2326,13 @@ document.addEventListener('click', async e => {
     if (!row.rid) return AppKit.toast('요구사항 ID를 적어 주세요'); sheet.close(); return save('put', { table: 'reqs', row }, '저장했어요'); }
   if (d.delreq) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'reqs', id: d.delreq }, '삭제했어요'); }
   if (d.import != null) return $('#xfile').click();
+  if (d.sbimport != null) return $('#sbfile').click();
+  if (d.dosb != null) { const P = sbPending; sbPending = null; sheet.close(); if (!P) return;
+    const db = DB(), tabs2 = [['toc', P.toc], ...(P.ms.length ? [['miles', P.ms]] : [])];
+    try { for (const [t, rows] of tabs2) { if (of(t, P.pid).length) await api('delPid', { table: t, pid: P.pid }); db[t] = (db[t] || []).filter(r => r.pid !== P.pid); applyLocal('bulk', { table: t, rows }); await api('bulk', { table: t, rows }); }
+      if (P.pgMax && !curP().pgMax) { applyLocal('put', { table: 'proposals', row: { id: P.pid, pgMax: P.pgMax } }); await api('put', { table: 'proposals', row: { id: P.pid, pgMax: P.pgMax } }); }
+      LS.set('db', S.db); draw(); AppKit.toast(`가져왔어요 (목차 ${P.toc.length}줄${P.ms.length ? ` · 일정 ${P.ms.length}개` : ''})`);
+    } catch (er) { AppKit.toast(er.message || '가져오지 못했어요'); refresh(); } return; }
   if (d.doimport != null) { const rows = pendingImport; pendingImport = null; sheet.close(); S.reqF = 'all'; return save('bulk', { table: 'reqs', rows }, `요구사항 ${rows.length}개를 가져왔어요`); }
   // 제출 체크
   if (d.ck) { const c = db.checks.find(x => x.id === d.ck);

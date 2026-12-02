@@ -72,6 +72,11 @@ function handle_(req) {
     if (a === 'g2bConn') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return g2bConn_(req); }
     if (a === 'put') return withLock_(() => { put_(req.table, [req.row], me); return { ok: true, data: {} }; });
     if (a === 'bulk') return withLock_(() => { put_(req.table, req.rows || [], me); return { ok: true, data: { n: (req.rows || []).length } }; });
+    // 스토리보드 엑셀 가져오기: 한 제안의 목차·일정을 통째로 바꾸기 전에 지운다(휴지통에 남김). 이 두 표만
+    if (a === 'delPid') { if (!/^(toc|miles)$/.test(req.table) || !req.pid) return fail_('지울 대상이 없어요');
+      return withLock_(() => { const name = TABLE[req.table], all0 = rows_(name), gone = all0.filter(r => r.pid === req.pid), at = now_();
+        if (gone.length) { const sh = sh_('휴지통'); sh.getRange(sh.getLastRow() + 1, 1, gone.length, 5).setNumberFormat('@').setValues(gone.map(r => [at, me.name, req.table, r.id, JSON.stringify(r)])); writeAll_(name, all0.filter(r => r.pid !== req.pid)); }
+        log_(me, 'delPid ' + req.table + ' ' + req.pid + ' ' + gone.length); return { ok: true, data: { n: gone.length } }; }); }
     if (a === 'del') { if (!req.id) return fail_('지울 대상이 없어요'); return withLock_(() => { del_(req.table, String(req.id), me); log_(me, 'del ' + req.table + ' ' + req.id, req.meta); return { ok: true, data: {} }; }); }
     if (a === 'approve' || a === 'role') {
       if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm');
