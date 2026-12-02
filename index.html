@@ -403,8 +403,8 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .ms .mb{flex:1;display:flex;align-items:center;gap:10px;min-width:0;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:11px 14px 11px 0;cursor:pointer}
 .ms .dt{flex:none;width:44px;font-weight:800;font-size:13.5px}.ms .n{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.ms .n b{font-size:14px;font-weight:700}.ms .n .tag{font-size:10.5px;padding:1px 7px}
 .ms .dd{flex:none;font-size:12.5px;font-weight:700;color:var(--muted)}.ms .dd.hot{color:var(--p-stop-ink)}.ms.done .n b{text-decoration:line-through;color:var(--muted)}.ms.key .n b{color:var(--accent)}
-.vb{padding:12px 14px}.vr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;padding:5px 0}.vr .l{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vr .b{height:9px;border-radius:9px;background:var(--chip);overflow:hidden}.vr .b i{display:block;height:100%;background:var(--accent);border-radius:9px}.vr .v{font-size:13px;font-weight:700;white-space:nowrap}.vr .v small{color:var(--muted);font-weight:600}
+.vb{padding:12px 14px}.vr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 104px;gap:10px;align-items:center;padding:5px 0}.vr .l{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vr .b{height:9px;border-radius:9px;background:var(--chip);overflow:hidden}.vr .b i{display:block;height:100%;background:var(--accent);border-radius:9px}.vr .v{font-size:13px;font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.vr .v small{color:var(--muted);font-weight:600}
 .vt{width:100%;border-collapse:collapse;font-size:13.5px}.vt th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:9px 12px}.vt td{padding:9px 12px;border-top:1px solid var(--line)}.vt td:nth-child(2),.vt td:nth-child(3),.vt th:nth-child(2),.vt th:nth-child(3){text-align:right;white-space:nowrap}
 .seg.s5{grid-template-columns:repeat(5,1fr)}.seg.s5 button{font-size:13px;padding:8px 1px}
 .plc{padding:0 0 4px}.plh{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}.plh .no{flex:none;width:22px;height:22px;border-radius:7px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:12.5px;font-weight:800}
@@ -820,7 +820,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796179420';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796179996';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
