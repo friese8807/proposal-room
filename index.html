@@ -249,7 +249,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .sec{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:14px;font-weight:800}
 .sec i{width:4px;height:15px;border-radius:2px;background:var(--accent)}
 .sec small{color:var(--muted);font-weight:600}
-.sec .r{margin-left:auto}.srt{margin-left:auto;display:flex;gap:4px}.pkbar .srt{margin-top:2px}.srt button{border:1px solid var(--line);background:var(--solid);color:var(--ink,inherit);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;min-height:32px;cursor:pointer}
+.sec .r{margin-left:auto}.srt{margin-left:auto;display:flex;gap:4px}.pkbar .srt{margin-top:2px}.srt select{max-width:9.5em;min-width:0;border:1px solid var(--line);background:var(--solid);color:var(--ink);border-radius:8px;padding:5px 6px;font:inherit;font-size:12px;font-weight:700;min-height:32px}.srt{min-width:0}.srt button{border:1px solid var(--line);background:var(--solid);color:var(--ink,inherit);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;min-height:32px;cursor:pointer}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--chip);color:var(--top-ink)}
 .t-go{background:var(--p-go);color:var(--p-go-ink)}.t-warn{background:var(--p-warn);color:var(--p-warn-ink)}
 .t-stop{background:var(--p-stop);color:var(--p-stop-ink)}.t-blue{background:var(--p-blue);color:var(--p-blue-ink)}
@@ -825,7 +825,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796192070';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796192161';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1064,12 +1064,12 @@ async function refresh() {
 /* ── 계산 ── */
 const active = () => (DB()?.proposals || []).filter(p => p.stage < 5).sort((a, b) => keyDate(a).localeCompare(keyDate(b)));
 const keyDate = p => (p.stage >= 4 ? p.pt : p.due) || '9999';
-/* 정렬: 날짜/기관 × 오름/내림 — 목록과 제안 고르기가 같이 씀. 날짜 없음·기관 없음은 늘 맨 뒤 */
-const sortP = L => { const k = LS.get('srtK', 'date'), up = LS.get('pickAsc', true) ? 1 : -1, kd = p => keyDate(p) === '9999' ? '' : keyDate(p);
-  const v = p => k === 'org' ? (p.org || '') : kd(p), c2 = (x, y) => !x !== !y ? (x ? -1 : 1) : x.localeCompare(y, 'ko') * up;
-  return L.slice().sort((a, b) => c2(v(a), v(b)) || (kd(a) || '9').localeCompare(kd(b) || '9')); };
-const srtBar = () => { const k = LS.get('srtK', 'date'), up = LS.get('pickAsc', true);
-  return `<span class="srt" data-noswipe><button type="button" data-srtk>${k === 'org' ? '기관순' : '날짜순'}</button><button type="button" data-srtd>${up ? '↑ 오름차순' : '↓ 내림차순'}</button></span>`; };
+/* 정렬·기관 거르기 — 목록과 제안 고르기가 같이 씀. 날짜 없음은 늘 맨 뒤 */
+const orgOn = () => { const o = LS.get('orgF', ''); return o && active().some(p => p.org === o) ? o : ''; };
+const sortP = L => { const up = LS.get('pickAsc', true) ? 1 : -1, o = orgOn();
+  return L.filter(p => !o || p.org === o).sort((a, b) => { const x = keyDate(a), y = keyDate(b); return x === '9999' || y === '9999' ? x.localeCompare(y) : x.localeCompare(y) * up; }); };
+const srtBar = () => { const o = orgOn(), n = {}; active().forEach(p => { if (p.org) n[p.org] = (n[p.org] || 0) + 1; });
+  return `<span class="srt" data-noswipe><select data-orgf aria-label="기관"><option value="">전체 기관</option>${Object.keys(n).sort((a, b) => a.localeCompare(b, 'ko')).map(k => `<option value="${esc(k)}"${k === o ? ' selected' : ''}>${esc(k)} (${n[k]})</option>`).join('')}</select><button type="button" data-srtd>${LS.get('pickAsc', true) ? '↑ 날짜 오름' : '↓ 날짜 내림'}</button></span>`; };
 const curP = () => { const l = DB()?.proposals || []; return l.find(p => p.id === S.cur) || active().find(p => p.stage === 2) || active()[0] || l[0]; };
 const of = (t, pid) => (DB()?.[t] || []).filter(r => r.pid === pid);
 const nameOf = id => DB()?.members.find(m => m.id === id)?.name || '';
@@ -1166,7 +1166,7 @@ function homeHTML() {
   if (hv === 'cal') return seg + calHTML();
   const on = calGOn(), list = list0.filter(p => on.includes(grpC(p))), done = done0.filter(p => on.includes(grpC(p)));
   let h = seg + calGrpBar() + homeA(list);
-  if (!list.length) h += list0.length ? '<div class="ak-empty">고른 그룹에 진행 중인 제안이 없어요.<br>위 체크박스를 켜 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
+  if (!sortP(list).length) h += list0.length ? '<div class="ak-empty">고른 그룹·기관에 진행 중인 제안이 없어요.<br>위 체크박스나 기관을 바꿔 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
   if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
     ${done.map(p => `<button class="lr" type="button" data-open="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${eok(p.budget)}</small></span>
@@ -1174,7 +1174,7 @@ function homeHTML() {
   return h;
 }
 function homeA(list) {
-  return `<div class="sec"><i></i>진행 중인 제안 <small>${list.length}건</small>${srtBar()}</div><div class="pcs">` + sortP(list).map(p => {
+  return `<div class="sec"><i></i>진행 중인 제안 <small>${sortP(list).length}건</small>${srtBar()}</div><div class="pcs">` + sortP(list).map(p => {
     const s = stats(p), d = focusDay(p);
     return `<button class="pc" type="button" data-open="${p.id}">
       <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
@@ -2224,7 +2224,7 @@ document.addEventListener('click', async e => {
   if (d.refby) { S.refBy = d.refby; LS.set('refBy', d.refby); return draw(); }
   if (d.ref) return refSheet(db.refs.find(r => r.id === d.ref));
   if (d.cpp) return AppKit.copy(d.cpp);
-  if (d.srtk != null || d.srtd != null) { d.srtk != null ? LS.set('srtK', LS.get('srtK', 'date') === 'org' ? 'date' : 'org') : LS.set('pickAsc', !LS.get('pickAsc', true)); return $('#pkb') ? pickRedraw() : draw(); }
+  if (d.srtd != null) { LS.set('pickAsc', !LS.get('pickAsc', true)); return $('#pkb') ? pickRedraw() : draw(); }
   if (d.copypath) return AppKit.copy(db.refs.find(r => r.id === d.copypath).path);
   if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
@@ -2411,6 +2411,7 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('input', e => { if (e.target.dataset?.q) qApply(e.target); });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.orgf != null) { LS.set('orgF', e.target.value); return $('#pkb') ? pickRedraw() : draw(); }
   const pg = e.target.dataset?.pickg; if (pg) { const on = (S.pickG || GRP_C).filter(g => g !== pg); if (e.target.checked) on.push(pg); S.pickG = GRP_C.filter(g => on.includes(g)); LS.set('pickG', S.pickG); return pickRedraw(); }
   const cg = e.target.dataset?.calg;
   if (cg) { const on = calGOn().filter(g => g !== cg); if (e.target.checked) on.push(cg); S.calG = GRP_C.filter(g => on.includes(g)); LS.set('calG', S.calG); return draw(); }
