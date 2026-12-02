@@ -182,6 +182,8 @@ html{background:var(--solid)}
 .fit{padding:11px 12px;border-top:1px solid var(--line)}.fit:first-child{border-top:0}.fit .h{display:flex;align-items:center;gap:8px;justify-content:space-between}.fit .h b{font-size:14.5px}
 .fit p{margin:5px 0 0;font-size:13.5px;line-height:1.5;word-break:keep-all}.fit small{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:keep-all}
 .fit em{display:block;font-style:normal;font-size:13px;margin-top:6px;color:var(--p-violet-ink);font-weight:600;word-break:keep-all}
+.rfl{display:flex;align-items:center;gap:4px;margin:5px 0 0;padding:4px 0;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;text-align:left;max-width:100%}.rfl svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}.rfl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qbox{position:relative;margin:0 0 8px}.qbox input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--solid);color:var(--ink);font:inherit;font-size:15px}.qbox .qn{display:block;margin:6px 2px 0;font-size:12.5px;color:var(--muted);font-weight:600}
 .thm{margin-bottom:10px}.thm .th{border-top:0}.thact{border-top:1px dashed var(--line);padding:4px 0 2px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
 .thact .lb{font-size:12px;font-weight:800;color:var(--accent);padding:6px 12px 0}.thact .lb small{color:var(--muted);font-weight:600;margin-left:4px}.thact .ck{border-top:0;padding:8px 12px}
 .no1{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;background:var(--accent);color:var(--on-accent);font-size:12px;margin-right:6px;vertical-align:1px}
@@ -418,7 +420,8 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .csf td.cmp{text-align:center;font-weight:800;color:var(--accent)}.csf th:nth-child(4){width:2.4em}
 .ours{margin:0 14px 10px;font-size:13.5px;line-height:1.55}.ours b{display:block;margin-bottom:3px}.ours div{color:var(--muted)}
 .cgrp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.cgrp label{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;user-select:none}.cgrp label.on{background:var(--ink);color:var(--bg)}.cgrp input{width:15px;height:15px;margin:0;accent-color:currentColor}.cgrp small{font-weight:600;opacity:.75}
-.cgrp [data-g="해양"]{--gc:#2F7FD1}.cgrp [data-g="SD"]{--gc:#16A06A}.cgrp [data-g="DX"]{--gc:#7C5CD6}.cgrp [data-g="기타"]{--gc:#8A93A3}
+[data-g="해양"]{--gc:#2F7FD1}[data-g="SD"]{--gc:#16A06A}[data-g="DX"]{--gc:#7C5CD6}[data-g="기타"]{--gc:#8A93A3}
+.lr[data-g]{box-shadow:inset 4px 0 0 var(--gc)}.gtg{color:var(--gc);font-weight:800}.pkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pkbar .cgrp{flex:1 1 100%;margin:0}.pkbar .pksort{margin-left:auto}.pksort{flex:none;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:7px 12px;cursor:pointer}
 .cgrp label[data-g]{background:transparent;color:var(--gc);box-shadow:inset 0 0 0 1.5px var(--gc)}.cgrp label.on[data-g]{background:var(--gc);color:#fff;box-shadow:none}.cgrp label[data-g] input{accent-color:#fff}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);border-radius:9px;padding:8px;cursor:pointer}
@@ -822,7 +825,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796183978';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796184735';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -862,6 +865,7 @@ const IC = {
   down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   l: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
 };
 
 /* ── 예시 데이터 (#demo) — 사업·사람·회사는 모두 지어낸 것 ── */
@@ -943,7 +947,7 @@ function demoDB() {
 
   // 전략·제약 예시 — 회사·업체·사업 모두 지어낸 것
   const strat = [{ id: 'p1', pid: 'p1', at: addD(T, 0) + 'T08:20', go: '조건부 Go', goWhy: '측량업 등록 확인과 3D 모델링 파트너만 정하면 들어가요',
-    themes: [{ t: '같은 기관 3차원 지도 2건을 해 본 팀', why: '지난 두 사업의 자료 구조를 그대로 이어 받아 착수 첫 달부터 개선에 들어가요' },
+    themes: [{ t: '같은 기관 3차원 지도 2건을 해 본 팀', why: '지난 두 사업의 자료 구조를 그대로 이어 받아 착수 첫 달부터 개선에 들어가요', ref: { p: '해양 지도 서비스 고도화', y: 2024, k: '제안서', no: 12, path: '\\\\nas\\예시\\2024_해양지도_제안서.pdf' } },
       { t: '해안선·수심 변화를 한 화면에서', why: '평가 최대 배점(기능 15점)을 시연 화면 3장으로 보여 줘요' },
       { t: '공개 SW로 운영비를 낮춤', why: '경쟁사 대비 상용 라이선스 비용이 없어 가격 점수에서도 유리' }],
     rivals: [{ name: '바다공간정보(주)', threat: '상', rec: '같은 기관 최근 1년 3번 맞대결 · 우리보다 위 2번 · 지난해 3차원 지형 사업 수주', strong: '3차원 지형 모델 구축 경험, 낮은 투찰', weak: '운영·유지관리 실적이 적음', counter: '구축 뒤 운영까지 이어 본 경험과 장애 대응 수치를 앞세워요' },
@@ -956,7 +960,8 @@ function demoDB() {
   const acts = [[1, '지난 두 사업 자료 구조 정리표', 1, 'm3', true], [1, '이어 받기 일정(착수 첫 달) 그림', 2, 'm1'], [1, '같은 기관 실적증명서 발급 신청', 2, 'm4'],
     [2, '해안선·수심 변화 시연 화면 3장 시안', 3, 'm5'], [2, '기능 요구사항 15점 대응표', 4, 'm2'], [2, '시연 리허설', 8, 'm1'],
     [3, '공개 SW 구성도와 라이선스 비용 비교', 3, 'm3'], [3, '기술 지원 계약 견적', 4, 'm6'], [3, '투찰률 89% 기준 가격 확정', 5, 'm1']]
-    .map(([st, task, d, who, done], i) => ({ id: 'p1a' + i, pid: 'p1', st, due: addD(T, d), task, who, done: !!done, by: done ? '김해온' : '', at: done ? addD(T, 0) : '', src: 'claude' }));
+    .map(([st, task, d, who, done], i) => ({ id: 'p1a' + i, pid: 'p1', st, due: addD(T, d), task, who, done: !!done, by: done ? '김해온' : '', at: done ? addD(T, 0) : '', src: 'claude',
+      ref: i % 3 ? '' : JSON.stringify({ p: '연안 3차원 지형 정보 구축', y: 2025, k: '발표자료', no: 8 + i, path: '\\\\nas\\예시\\2025_연안3D_발표.pptx' }) }));
   const company = [['면허·등록', '소프트웨어사업자'], ['면허·등록', '측량업'], ['직접생산 품목', '정보시스템유지관리서비스'], ['인증', 'ISO 9001'], ['기업 규모', '중소기업'], ['신용등급', 'A0']]
     .map(([kind, name], i) => ({ id: 'co' + i, kind, name, note: '' }));
   const toc = [], TC = [['Ⅰ', '제안 개요', [['1.1', '제안 배경 및 목적', 1, '김해온', 3], ['1.2', '사업 범위', 1, '김해온', 3], ['1.3', '제안의 특징 및 장점', 2, '이물결', 2, '추진 전략']]],
@@ -1189,7 +1194,7 @@ function evalHTML() {
   return pickHTML(p) + `<div class="sum"><div><b>${s.pct}%</b><small>배점 기준</small></div><div><b>${s.itDone}/${s.it}</b><small>완료</small></div>
     <div><b style="color:${s.late ? 'var(--p-stop-ink)' : 'inherit'}">${s.late}</b><small>늦음</small></div><div><b>${all.filter(x => x.who === me && x.st < 3).length}</b><small>내 할 일</small></div></div>
     <div class="chips"><button class="chip ${S.mineOnly ? '' : 'on'}" data-mine="0" type="button">전체 <b>${all.length}</b></button><button class="chip ${S.mineOnly ? 'on' : ''}" data-mine="1" type="button">내 담당만 <b>${all.filter(x => x.who === me).length}</b></button></div>
-    <div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"><span class="sc"><b>${it.score}</b><small>점</small></span>
+    ${qBox('eval', '평가항목·설명 검색')}<div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"${qAttr('eval', [it.name, it.cat, it.desc, nameOf(it.who)])}><span class="sc"><b>${it.score}</b><small>점</small></span>
       <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
       <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
     ${!all.length && p.notice ? docsFillBtn(p) : ''}
@@ -1197,6 +1202,14 @@ function evalHTML() {
     <p class="note">상태 칸을 ${T_().tap} 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
 }
 
+/* 검색창: 다시 그리지 않고 줄만 숨긴다(입력 중 글자판이 닫히지 않게) */
+const qBox = (k, ph) => `<div class="qbox"><input type="search" data-q="${k}" placeholder="${ph}" value="${esc(S['q' + k] || '')}" autocomplete="off"><small class="qn" hidden></small></div>`;
+const qAttr = (k, a) => { const t = a.filter(Boolean).join(' ').toLowerCase(), q = (S['q' + k] || '').trim().toLowerCase(); return ` data-qt="${esc(t)}"${q && !t.includes(q) ? ' hidden' : ''}`; };
+function qApply(inp) {
+  const q = inp.value.trim().toLowerCase(), box = inp.closest('.qbox').nextElementSibling, n = inp.nextElementSibling; S['q' + inp.dataset.q] = inp.value;
+  let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const ok = !q || r.dataset.qt.includes(q); r.hidden = !ok; k += ok; });
+  n.hidden = !q; n.textContent = k ? k + '개 찾았어요' : '찾는 내용이 없어요';
+}
 /* ── 요구사항 대응표 ── */
 function reqHTML() {
   const p = curP(); if (!p) return noP();
@@ -1209,7 +1222,7 @@ function reqHTML() {
     <div class="chips"><button class="chip ${f === 'all' ? 'on' : ''}" data-reqf="all" type="button">전체 <b>${all.length}</b></button>
       ${noResp.length || f === 'resp' ? `<button class="chip ${f === 'resp' ? 'on' : ''}" data-reqf="resp" type="button">대응 안 함 <b>${noResp.length}</b></button>` : ''}
       ${noPage.length || f === 'page' ? `<button class="chip ${f === 'page' ? 'on' : ''}" data-reqf="page" type="button">쪽 번호 없음 <b>${noPage.length}</b></button>` : ''}</div>
-    <div class="box">${list.map(r => `<div class="rq" data-req="${r.id}"><span class="id">${esc(r.rid)}</span><span class="n">${brk(r.name)}</span>
+    ${qBox('req', '요구사항 번호·이름·내용 검색')}<div class="box">${list.map(r => `<div class="rq" data-req="${r.id}"${qAttr('req', [r.rid, r.kind, r.name, r.detail, r.resp])}><span class="id">${esc(r.rid)}</span><span class="n">${brk(r.name)}</span>
       <span class="tag ${r.resp === '충족' ? 't-go' : r.resp === '부분' ? 't-warn' : r.resp ? 't-stop' : ''}">${esc(r.resp || '미정')}</span>
       <span class="pg ${r.page ? '' : 'none'}">${r.page ? esc(r.page) + '쪽' : '쪽 —'}</span></div>`).join('') || '<div class="ak-empty">' + (all.length ? '해당하는 요구사항이 없어요' : 'RFP 분석에서 만든 추적표(엑셀)를 가져오세요') + '</div>'}</div>
     ${!all.length && p.notice ? docsFillBtn(p) : ''}
@@ -1311,7 +1324,7 @@ function themesHTML(p, st) {
   if (!st?.themes?.length) return '';
   const acts = of('acts', p.id);
   return st.themes.map((t, i) => { const L = acts.filter(a => +a.st === i + 1).sort(actSort);
-    return `<div class="box thm"><div class="th"><span class="no">${i + 1}</span><span class="n"><b>${esc(t.t || t)}</b>${t.why ? `<small>${esc(t.why)}</small>` : ''}</span></div>
+    return `<div class="box thm"><div class="th"><span class="no">${i + 1}</span><span class="n"><b>${esc(t.t || t)}</b>${t.why ? `<small>${esc(t.why)}</small>` : ''}${refLink(t.ref)}</span></div>
       ${L.length ? `<div class="thact"><div class="lb">액션 플랜 <small>${L.filter(a => a.done).length}/${L.length}</small></div>${L.map(actRow).join('')}</div>` : ''}</div>`; }).join('');
 }
 function rivalCards(st) {
@@ -1329,10 +1342,15 @@ function fitsHTML(p, st) {
 }
 /* 액션 플랜: 전략(승부수) 하나에 3개씩. st = 전략 번호(1~3), 빈칸 = 공통 */
 const actSort = (a, b) => (a.done - b.done) || String(a.due || '9').localeCompare(String(b.due || '9'));
+/* 참고할 지난 제안서: {p 사업, y 연도, k 종류, no 쪽, path}. 누르면 파일 위치를 복사 */
+function refLink(r) {
+  if (typeof r === 'string') try { r = JSON.parse(r); } catch (e) { r = null; }
+  return r?.path ? `<button type="button" class="rfl" data-cpp="${esc(r.path)}" title="${esc(r.path)}">${IC.doc || ''}<span>참고 · ${esc([r.p, r.y, r.k].filter(Boolean).join(' '))}${r.no ? ' ' + esc(r.no) + '쪽' : ''}</span></button>` : '';
+}
 function actRow(a) {
   const d = dday(a.due), hot = !a.done && d != null && d <= 0;
   return `<div class="ck act ${a.done ? 'done' : ''}" data-act="${a.id}"><span class="bx">${IC.ok}</span><span class="n"><b>${brk(a.task)}</b>
-    <small>${a.due ? `<span class="${hot ? 'hot' : ''}">${md(a.due)} ${ddTxt(d)}</span> · ` : ''}${a.done ? esc(a.by) + ' 완료' : esc(nameOf(a.who) || '담당 없음')}${a.src === 'claude' ? ' · Claude 제안' : ''}</small></span></div>`;
+    <small>${a.due ? `<span class="${hot ? 'hot' : ''}">${md(a.due)} ${ddTxt(d)}</span> · ` : ''}${a.done ? esc(a.by) + ' 완료' : esc(nameOf(a.who) || '담당 없음')}${a.src === 'claude' ? ' · Claude 제안' : ''}</small>${refLink(a.ref)}</span></div>`;
 }
 function actsHTML(p) {
   const all = of('acts', p.id), done = all.filter(a => a.done).length, th = of('strat', p.id)[0]?.themes || [];
@@ -2085,10 +2103,17 @@ function slideSheet(s) {
     <div class="row2"><label class="fl"><span>순서</span><input id="f-sno" inputmode="numeric" value="${s.no}"></label><label class="fl"><span>목표 시간 (분:초)</span><input id="f-ssec" value="${mmss(s.sec)}"></label></div>
     <button class="btn" type="button" data-saveslide="${s.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delslide="${s.id}" style="margin-top:8px">장표 삭제</button>`}`);
 }
-function pickSheet() {
-  openSheet(`<h2 class="sh-h">제안 고르기</h2><div class="box">` + active().map(p => `<button class="lr" type="button" data-choose="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${STAGES[p.stage]}</small></span>
-    <span class="d"><b>${ddTxt(focusDay(p))}</b>${focusLbl(p)}</span></button>`).join('') + '</div>');
+/* 제안 고르기: 본부(해양·SD·DX·기타) 거르기 + 날짜 오름/내림. 고른 값은 기억한다 */
+function pickBody() {
+  const on = S.pickG || (S.pickG = LS.get('pickG', GRP_C.slice())), asc = LS.get('pickAsc', true), all = active();
+  const L = all.filter(p => on.includes(grpC(p))).sort((a, b) => { const x = keyDate(a), y = keyDate(b); return x === '9999' || y === '9999' ? x.localeCompare(y) : asc ? x.localeCompare(y) : y.localeCompare(x); });
+  return `<div class="pkbar" data-noswipe><div class="cgrp">${GRP_C.map(g => `<label class="${on.includes(g) ? 'on' : ''}" data-g="${g}"><input type="checkbox" data-pickg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${all.filter(p => grpC(p) === g).length}</small></label>`).join('')}</div>
+    <button type="button" class="pksort" data-pickasc>${asc ? '날짜 ↑ 빠른 순' : '날짜 ↓ 늦은 순'}</button></div>
+    <div class="box" style="margin-top:10px">` + (L.map(p => `<button class="lr" type="button" data-choose="${p.id}" data-g="${grpC(p)}"><span class="n"><b>${brk(p.name)}</b><small><span class="gtg">${esc(p.grp || grpC(p))}</span> · ${esc(p.org)} · ${STAGES[p.stage]}</small></span>
+    <span class="d"><b>${ddTxt(focusDay(p))}</b>${focusLbl(p)}</span></button>`).join('') || '<div class="ak-empty">고른 본부의 제안이 없어요</div>') + '</div>';
 }
+function pickSheet() { openSheet(`<h2 class="sh-h">제안 고르기</h2><div id="pkb">${pickBody()}</div>`); }
+const pickRedraw = () => { const b = $('#pkb'); if (b) b.innerHTML = pickBody(); };
 
 /* ── 엑셀 가져오기 (명함첩 contacts-import.js 방식: SheetJS 는 필요할 때만, 제목 줄 이름으로 칸 찾기) ── */
 let XLSXp;
@@ -2150,6 +2175,8 @@ document.addEventListener('click', async e => {
   if (d.refcat) { S.refCat = d.refcat; return draw(); }
   if (d.refby) { S.refBy = d.refby; LS.set('refBy', d.refby); return draw(); }
   if (d.ref) return refSheet(db.refs.find(r => r.id === d.ref));
+  if (d.cpp) return AppKit.copy(d.cpp);
+  if (d.pickasc != null) { LS.set('pickAsc', !LS.get('pickAsc', true)); return pickRedraw(); }
   if (d.copypath) return AppKit.copy(db.refs.find(r => r.id === d.copypath).path);
   if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
@@ -2327,7 +2354,9 @@ document.addEventListener('click', async e => {
   if (d.gate) return gateAct(d.gate);
 });
 
+document.addEventListener('input', e => { if (e.target.dataset?.q) qApply(e.target); });
 document.addEventListener('change', e => {
+  const pg = e.target.dataset?.pickg; if (pg) { const on = (S.pickG || GRP_C).filter(g => g !== pg); if (e.target.checked) on.push(pg); S.pickG = GRP_C.filter(g => on.includes(g)); LS.set('pickG', S.pickG); return pickRedraw(); }
   const cg = e.target.dataset?.calg;
   if (cg) { const on = calGOn().filter(g => g !== cg); if (e.target.checked) on.push(cg); S.calG = GRP_C.filter(g => on.includes(g)); LS.set('calG', S.calG); return draw(); }
   if (e.target.id !== 'norg') return; S.norg = e.target.value; const b = $('#nbody'); if (b) b.innerHTML = noticeBody();
