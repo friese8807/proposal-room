@@ -418,6 +418,8 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .csf td.cmp{text-align:center;font-weight:800;color:var(--accent)}.csf th:nth-child(4){width:2.4em}
 .ours{margin:0 14px 10px;font-size:13.5px;line-height:1.55}.ours b{display:block;margin-bottom:3px}.ours div{color:var(--muted)}
 .cgrp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.cgrp label{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;user-select:none}.cgrp label.on{background:var(--ink);color:var(--bg)}.cgrp input{width:15px;height:15px;margin:0;accent-color:currentColor}.cgrp small{font-weight:600;opacity:.75}
+.cgrp [data-g="해양"]{--gc:#2F7FD1}.cgrp [data-g="SD"]{--gc:#16A06A}.cgrp [data-g="DX"]{--gc:#7C5CD6}.cgrp [data-g="기타"]{--gc:#8A93A3}
+.cgrp label[data-g]{background:transparent;color:var(--gc);box-shadow:inset 0 0 0 1.5px var(--gc)}.cgrp label.on[data-g]{background:var(--gc);color:#fff;box-shadow:none}.cgrp label[data-g] input{accent-color:#fff}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:12px}
 .seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--muted);border-radius:9px;padding:8px;cursor:pointer}
 .seg button.on{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -820,7 +822,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796180503';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796183978';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1135,7 +1137,7 @@ const calGOn = () => S.calG || (S.calG = LS.get('calG', GRP_C.slice()));
 function calGrpBar() {
   const on = calGOn(), all = active();
   return `<div class="cgrp" data-noswipe>${GRP_C.map(g => { const n = all.filter(p => grpC(p) === g).length;
-    return `<label class="${on.includes(g) ? 'on' : ''}"><input type="checkbox" data-calg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${n}</small></label>`; }).join('')}</div>`;
+    return `<label class="${on.includes(g) ? 'on' : ''}" data-g="${g}"><input type="checkbox" data-calg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${n}</small></label>`; }).join('')}</div>`;
 }
 function calHTML() {
   const m = S.calM || kToday().slice(0, 7), on = calGOn(), ev = calEvents().filter(e => on.includes(grpC(e.p))), inM = ev.filter(e => e.d.slice(0, 7) === m);
