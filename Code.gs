@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt', 'ptPdf'],   // ptPdf = 발표자료 PDF(구글 드라이브 파일 id), posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt', 'ptPdf', 'spgMax'],   // spgMax = 요약본 쪽수 한도(RFP), ptPdf = 발표자료 PDF(구글 드라이브 파일 id), posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
@@ -344,10 +344,24 @@ function g2bConn_(req) {
    개찰알림 검색(공고번호)으로 첨부파일 목록을 받아, 제안요청서·과업지시서·공고문(.hwpx·.docx)을 내려받아 표를 읽는다.
    찾는 것: 평가배점 기준표(평가항목·배점), 요구사항(고유번호·명칭·분류), 제출 서류, 제안서 평가(발표) 날짜.
    .hwp(옛 한글)·.pdf 는 아직 읽지 못해 '못 읽은 파일'로 알려 준다. 공고마다 6시간 기억 */
+/* RFP 본문에서 제안서·요약본 분량(쪽) 찾기 — '150장(300쪽) 이내', '200페이지 이내', '양면 100장 이내'(→200쪽), '요약본 30장(30쪽 단면)'
+   한 줄에 제안서·요약본이 함께 있으면 '요약' 앞뒤로 나눠 읽는다. 못 찾으면 빈칸 */
+function pgLimits_(text) {
+  const out = { pgMax: '', spgMax: '' }, num = seg => {
+    let m = seg.match(/(\d{1,4})\s*(?:쪽|페이지|page|p\b)/i); if (m) return +m[1];
+    m = seg.match(/(\d{1,4})\s*(?:장|매)/); if (m) return /양면/.test(seg) ? +m[1] * 2 : +m[1];
+    return 0; };
+  String(text).split(/\n/).filter(l => /이내/.test(l) && /\d\s*(쪽|페이지|장|매|page)/i.test(l)).forEach(l => {
+    const i = l.search(/요약/), main = i < 0 ? l : l.slice(0, i), sum = i < 0 ? '' : l.slice(i);
+    if (!out.pgMax && /제안서|본문|매\s*수|분량|원본/.test(main) && !/발표|질의/.test(main)) { const n = num(main); if (n >= 20 && n <= 1000) out.pgMax = n; }
+    if (!out.spgMax && sum) { const n = num(sum); if (n >= 5 && n <= 200) out.spgMax = n; }
+  });
+  return out;
+}
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs13:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs14:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
@@ -394,6 +408,7 @@ function noticeDocs_(no) {
     const R = rows_('RFP본문').filter(x => x.no !== no && String(x.no).indexOf(no + '#') !== 0), at = now_();
     for (let i = 0; i * 45000 < out.text.length; i++) R.push({ no: i ? no + '#' + (i + 1) : no, at, name: out.textName, text: out.text.slice(i * 45000, (i + 1) * 45000) });
     writeAll_('RFP본문', R); return {}; }); } catch (e) { console.warn('RFP 본문 저장', e); } }
+  if (out.text) Object.assign(out, pgLimits_(out.text));
   delete out.text; delete out.textName;
   try { C.put(ck, JSON.stringify(out), 21600); } catch (e) {}
   return out;

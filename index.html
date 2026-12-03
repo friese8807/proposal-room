@@ -833,7 +833,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796281249';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796282036';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1430,10 +1430,10 @@ function sbAsk(p, has) {
 function tocHTML(p) {
   const T = tocTree(p.id), lv = tocLeaves(p.id);
   if (!T.length) return `<div class="ak-empty">아직 스토리보드가 없어요<br><small>제안서를 쓰기 전에 목차·분량·담당부터 정해요</small></div>` + sbAsk(p, false);
-  const tot = T.reduce((a, c) => a + c.pg, 0), spg = lv.reduce((a, r) => a + (+r.spg || 0), 0), dn = lv.filter(r => +r.st >= 3).length, mx = +p.pgMax || 0;
+  const tot = T.reduce((a, c) => a + c.pg, 0), spg = lv.reduce((a, r) => a + (+r.spg || 0), 0), dn = lv.filter(r => +r.st >= 3).length, mx = +p.pgMax || 0, smx = +p.spgMax || 0;
   const pct = mx ? Math.min(100, Math.round(tot / mx * 100)) : 0, over = mx && tot > mx;
   let h = `<div class="box sbtop"><div class="g"><div><small>제안서 분량</small><b class="${over ? 'bad' : ''}">${tot}쪽</b>${mx ? `<em>/ 한도 ${mx}쪽</em>` : `<button class="lnk" type="button" data-pgmax>한도 적기</button>`}</div>
-    <div><small>요약본</small><b>${spg}쪽</b></div><div><small>작성 완료</small><b>${dn}/${lv.length}</b></div></div>
+    <div><small>요약본</small><b class="${smx && spg > smx ? 'bad' : ''}">${spg}쪽</b>${smx ? `<em>/ ${smx}쪽</em>` : ''}</div><div><small>작성 완료</small><b>${dn}/${lv.length}</b></div></div>
     ${mx ? `<div class="bar ${over ? 'bad' : ''}"><i style="width:${pct}%"></i></div>${over ? `<p class="warnl">한도보다 ${tot - mx}쪽 많아요</p>` : ''}` : ''}</div>`;
   const open = S.tocOpen || (S.tocOpen = {});
   h += T.map((c, ci) => { const k = c.r.id, isOpen = open[k] ?? ci === 0, d = c.kids.length ? c.kids : [];
@@ -2346,8 +2346,9 @@ document.addEventListener('click', async e => {
       const have = DEFAULT_CHECKS.map(c => c[1].replace(/\s/g, ''));
       const ck = D.checks.filter(c => !have.some(h => h.includes(c.replace(/\s/g, '')) || c.replace(/\s/g, '').includes(h)));
       if (ck.length) put.push(save('bulk', { table: 'checks', rows: ck.map(c => ({ id: uid(), pid: row.id, grp: 'RFP 제출 서류', name: c, qty: '', who: '', done: false, by: '', at: '' })) }));
+      if ((D.pgMax && !row.pgMax) || D.spgMax) put.push(save('put', { table: 'proposals', row: { id: row.id, ...(D.pgMax && !row.pgMax ? { pgMax: D.pgMax } : {}), ...(D.spgMax ? { spgMax: D.spgMax } : {}) } }));
       await Promise.all(put);
-      const got = [D.items.length && `평가항목 ${D.items.length}개`, D.reqs.length && `요구사항 ${D.reqs.length}개`, ck.length && `제출 서류 ${ck.length}개`].filter(Boolean);
+      const got = [D.pgMax && `분량 ${D.pgMax}쪽${D.spgMax ? `·요약본 ${D.spgMax}쪽` : ''}`, D.items.length && `평가항목 ${D.items.length}개`, D.reqs.length && `요구사항 ${D.reqs.length}개`, ck.length && `제출 서류 ${ck.length}개`].filter(Boolean);
       if (got.length) AppKit.toast(`RFP에서 ${got.join('·')}를 넣었어요`);
     }
     return;
