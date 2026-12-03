@@ -24,7 +24,7 @@ const SHEETS = {
   '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt'],
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
-  '질문': ['id', 'pid', 'q', 'a', 'updBy', 'updAt'],
+  '질문': ['id', 'pid', 'q', 'a', 'updBy', 'updAt', 'toc'],   // toc = 관련 스토리보드 목차 id — 답변 담당은 그 목차의 담당(정·부)을 따른다
   '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt', 'sc'],   // sc = 그 장의 발표 스크립트
   '접속': ['at', 'who', 'action', 'dev', 'via'],
   // 지운 자료 보관(되살리기용): 무엇을 누가 언제 지웠는지와 지운 줄 그대로(JSON)
