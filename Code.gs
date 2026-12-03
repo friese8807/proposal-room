@@ -57,7 +57,12 @@ function handle_(req) {
     if (a === 'login') return login_(req);
     const me = auth_(req.auth);
     if (!me) return fail_('다시 로그인해 주세요', 'auth');
-    if (a === 'load') { logSeen_(me, req); return { ok: true, data: load_(me) }; }
+    if (a === 'load') { logSeen_(me, req); try { notifyDaily_(); } catch (e) { console.warn('알림', e); } const d = load_(me); d.tg = tgState_(me); return { ok: true, data: d }; }
+    if (a === 'tgSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return tgSet_(String(req.token || '').trim()); }
+    if (a === 'tgLink') return { ok: true, data: tgLink_(me) };
+    if (a === 'tgCheck') { tgPoll_(); return { ok: true, data: tgState_(me) }; }
+    if (a === 'tgTest') { const ok = tgSend_(me.id, '[제안실] 텔레그램 알림 연결 시험이에요. 이 메시지가 보이면 성공!'); return ok ? { ok: true, data: {} } : fail_('보내지 못했어요. 연결을 다시 해 주세요'); }
+    if (a === 'tgOff') { const m = tgMap_(); delete m[me.id]; tgSave_(m); return { ok: true, data: tgState_(me) }; }
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
     if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
@@ -191,6 +196,71 @@ function put_(table, list, me) {
   });
   writeAll_(name, rows);
 }
+/* ── 텔레그램 알림 ── 팀 봇 하나(스크립트 속성 TG_TOKEN, 관리자가 앱 설정에서 넣음). 팀원마다 '연결'을 누르면
+   t.me/봇?start=코드 로 봇을 시작하고, 서버가 봇에 온 /start 코드로 그 사람의 대화방 번호를 찾아 TG_MAP 에 기억한다.
+   알림(하루 한 번, 오전 8시 이후 첫 접속 때 — 따로 트리거를 걸면 notifyDaily 를 매일 아침 실행):
+   · 제출 마감 3일 전 · 발표 전날 → PM + 그 제안의 평가항목·스토리보드 담당
+   · 배점 10점 이상 평가항목이 '늦음'이 되면 → 그 항목 담당 (같은 단계로는 한 번만) */
+const SP_ = () => PropertiesService.getScriptProperties();
+const tgMap_ = () => { try { return JSON.parse(SP_().getProperty('TG_MAP') || '{}'); } catch (e) { return {}; } };
+const tgSave_ = m => SP_().setProperty('TG_MAP', JSON.stringify(m));
+function tgApi_(method, payload) {
+  const t = SP_().getProperty('TG_TOKEN'); if (!t) return null;
+  try { return JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/' + method, { method: 'post', muteHttpExceptions: true, payload: payload || {} }).getContentText()); }
+  catch (e) { return null; }
+}
+function tgSet_(token) {
+  if (!/^\d{6,12}:[\w-]{30,}$/.test(token)) return fail_('봇 토큰 모양이 아니에요(숫자:영문). BotFather가 준 토큰 전체를 넣어 주세요');
+  const P = SP_(); P.setProperty('TG_TOKEN', token);
+  const me = tgApi_('getMe'); if (!me || !me.ok) { P.deleteProperty('TG_TOKEN'); return fail_('봇 토큰이 맞지 않아요'); }
+  P.setProperty('TG_BOT', me.result.username); return { ok: true, data: { bot: me.result.username } };
+}
+function tgState_(me) { const bot = SP_().getProperty('TG_BOT') || ''; return { bot: bot, on: !!(bot && tgMap_()[me.id]) }; }
+function tgLink_(me) {
+  const bot = SP_().getProperty('TG_BOT'); if (!bot) return { url: '' };
+  const code = Utilities.getUuid().replace(/-/g, '').slice(0, 16); SP_().setProperty('TGC_' + code, me.id);
+  return { url: 'https://t.me/' + bot + '?start=' + code };
+}
+function tgPoll_() {   // 봇에 온 '/start 코드'로 대화방 번호를 찾아 저장
+  const P = SP_(), u = tgApi_('getUpdates', { offset: String(Number(P.getProperty('TG_OFF') || 0) + 1) }); if (!u || !u.ok) return;
+  const m = tgMap_(); let last = 0;
+  (u.result || []).forEach(x => { last = Math.max(last, x.update_id); const msg = x.message; if (!msg || !msg.text) return;
+    const c = (msg.text.match(/^\/start\s+(\w{16})/) || [])[1], who = c && P.getProperty('TGC_' + c);
+    if (who) { m[who] = String(msg.chat.id); P.deleteProperty('TGC_' + c); tgApi_('sendMessage', { chat_id: String(msg.chat.id), text: '[제안실] 알림이 연결됐어요. 제출 3일 전·발표 전날·늦은 평가항목을 알려 드려요.' }); } });
+  if (last) P.setProperty('TG_OFF', String(last));
+  tgSave_(m);
+}
+function tgSend_(memberId, text) {
+  const chat = tgMap_()[memberId]; if (!chat) return false;
+  const r = tgApi_('sendMessage', { chat_id: chat, text: text.slice(0, 4000), disable_web_page_preview: 'true' }); return !!(r && r.ok);
+}
+function notifyDaily() { notifyDaily_(true); }
+function notifyDaily_(force) {
+  const P = SP_(), now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  if (!P.getProperty('TG_TOKEN') || (!force && (Number(Utilities.formatDate(now, TZ, 'H')) < 8 || P.getProperty('NOTIFY_DAY') === today))) return;
+  P.setProperty('NOTIFY_DAY', today);
+  tgPoll_();
+  const dd = d => d ? Math.round((new Date(String(d).slice(0, 10) + 'T00:00:00+09:00') - new Date(today + 'T00:00:00+09:00')) / 864e5) : null;
+  const items = rows_('평가'), toc = rows_('목차'), out = {}, add = (who, line) => { if (who) (out[who] = out[who] || []).push(line); };
+  const APP = 'https://friese8807.github.io/proposal-room/';
+  let sent = {}; try { sent = JSON.parse(P.getProperty('LATE_SENT') || '{}'); } catch (e) {}
+  rows_('제안').filter(p => +p.stage < 5).forEach(p => {
+    const team = {}; team[p.pm] = 1;
+    items.filter(i => i.pid === p.id && i.who).forEach(i => { team[i.who] = 1; });
+    toc.filter(t => t.pid === p.id).forEach(t => { if (t.who) team[t.who] = 1; if (t.who2) team[t.who2] = 1; });
+    const ds = dd(p.due), dp = dd(p.pt);
+    if (+p.stage < 3 && ds === 3) Object.keys(team).forEach(w => add(w, '📮 제출 3일 전: ' + p.name + ' (마감 ' + String(p.due).slice(5, 16).replace('T', ' ') + ')'));
+    if (dp === 1) Object.keys(team).forEach(w => add(w, '🎤 내일 발표: ' + p.name + ' (' + String(p.pt).slice(5, 10) + ')'));
+    if (+p.stage < 3 && ds != null) items.filter(i => i.pid === p.id && i.who && +i.score >= 10).forEach(i => {   // 앱의 '늦은 항목'과 같은 기준
+      const st = +i.st || 0, isLate = st < 3 && ((st === 0 && ds <= 10) || (st === 1 && ds <= 5) || (st === 2 && ds <= 2)), k = i.id + ':' + st;
+      if (isLate && !sent[k]) { sent[k] = today; add(i.who, '⏰ 늦은 평가항목: ' + p.name + ' — ' + i.name + ' (' + i.score + '점, ' + ['미착수', '작성 중', '검토'][st] + ', 마감 D-' + ds + ')'); }
+    });
+  });
+  Object.keys(sent).forEach(k => { if (dd(sent[k]) < -60) delete sent[k]; });
+  P.setProperty('LATE_SENT', JSON.stringify(sent));
+  Object.keys(out).forEach(w => tgSend_(w, '[제안실] 오늘 챙길 일\n\n' + out[w].join('\n') + '\n\n' + APP));
+}
+
 /* ── 발표자료 PDF ── 드라이브 '제안실 발표자료' 폴더에 두고, 제안의 ptPdf 에 파일 id 를 적는다. 새로 올리면 예전 파일은 휴지통으로 */
 function ptFolder_() {
   const P = PropertiesService.getScriptProperties(), id = P.getProperty('PT_FOLDER');
