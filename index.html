@@ -385,9 +385,9 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 
 /* ── 발표 ── */
 .seg.s3{grid-template-columns:repeat(3,1fr)}
-.tga p{margin:0 0 6px;font-size:14px}.tga ul{margin:0 0 10px;padding-left:2px;list-style:none;font-size:13.5px;line-height:1.8}.tga,.tgb{padding:12px 14px}
+.tgb{padding:12px 14px}
 .tgf{display:flex;gap:8px;flex-wrap:wrap}.tgk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tgk .i{font-size:20px}.tgk span:nth-child(2){flex:1;min-width:0}.tgk b{display:block;font-size:14px}.tgk small{color:var(--muted);font-size:12px}.tgb .tgf{margin-top:10px}
-.tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}.tgrow{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);font-size:13.5px}.tgrow b.ok{color:var(--p-go-ink)}.tgrow .b{margin-left:auto;display:flex;gap:6px}.tgrow+.tgadm{padding:0 14px 12px}
+.tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}
 .qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
 .pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
 .pvnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin:10px 0;text-align:center;font-size:14px;color:var(--muted)}.pvnav b{color:var(--ink);font-size:17px}
@@ -837,7 +837,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796282036';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796284621';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1898,8 +1898,8 @@ function setHTML() {
     <label class="fl"><span>서버 주소</span><input id="srv" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.srv)}"></label>
     <button class="btn" type="button" data-srv>연결하기</button></div>`;
   if (me) h += `<div class="sec"><i></i>내 정보</div><div class="box"><div class="mem"><span class="av">${esc(me.name.slice(-2))}</span><span class="n">${esc(me.name)}<small>${esc(me.team || '')} · ${me.role === 'admin' ? '관리자' : '팀원'}</small></span>
-    ${S.demo ? '' : '<button class="btn ghost sm" type="button" data-logout>로그아웃</button>'}</div>${tgDV() === 'C' ? tgRow(me) : ''}</div>`;
-  if (me && tgDV() !== 'C') h += tgHTML(me);
+    ${S.demo ? '' : '<button class="btn ghost sm" type="button" data-logout>로그아웃</button>'}</div></div>`;
+  if (me) h += tgHTML(me);
   if (installEv) h += `<div class="sec"><i></i>이 컴퓨터에 앱으로 설치</div><button class="btn ghost" type="button" data-install>제안실 앱 설치하기</button>
     <p class="note">설치하면 바탕화면·작업 표시줄에서 따로 창으로 열려요. 휴대폰과 같은 자료를 써요.</p>`;
   else if (isPC() && !matchMedia('(display-mode: standalone)').matches) h += `<div class="sec"><i></i>이 컴퓨터에 앱으로 설치</div>
@@ -1944,7 +1944,6 @@ const draw = () => tabs.redraw();
 /* PC 크롬·엣지: '앱으로 설치'를 설정 화면 버튼으로 (브라우저가 설치 가능하다고 알려 줄 때만 보인다) */
 matchMedia('(min-width:1000px)').addEventListener?.('change', () => { if (!sheet.isOpen) draw(); });   // 창 크기가 PC↔휴대폰 폭을 넘나들면 안내 말도 다시
 /* ── 텔레그램 알림 ── 팀 봇(관리자가 토큰을 한 번 넣음) → 팀원마다 '연결하기'로 봇을 시작하면 그 사람에게 알림 */
-const tgDV = () => window.__DV || 'A';
 const TG_KINDS = [['📮', '제출 3일 전', 'PM과 그 제안의 평가항목·스토리보드 담당'], ['🎤', '발표 전날', '같은 사람들에게 하루 전 알림'], ['⏰', '늦은 평가항목', '배점 10점 이상 항목이 늦어지면 그 항목 담당에게']];
 function tgBtns(t) {
   return t.on ? `<button class="btn ghost sm" type="button" data-tgtest>시험 보내기</button><button class="btn ghost sm" type="button" data-tgoff>끊기</button>`
@@ -1955,17 +1954,11 @@ function tgAdmin(me, t) {
   return me.role === 'admin' && !t.bot ? `<div class="tgadm"><small>관리자: 텔레그램 BotFather에서 봇을 만들고 토큰을 넣어 주세요(한 번만)</small>
     <div class="row2"><input id="tg-token" placeholder="123456789:ABC…" autocomplete="off"><button class="btn sm" type="button" data-tgset>저장</button></div></div>` : '';
 }
-function tgRow(me) {   // 시안 C: 내 정보 카드 안 한 줄
-  const t = DB().tg || {}; if (!t.bot && me.role !== 'admin') return '';
-  return `<div class="tgrow"><span>텔레그램 알림 <b class="${t.on ? 'ok' : ''}">${t.on ? '연결됨' : '꺼짐'}</b></span><span class="b">${t.bot ? tgBtns(t) : ''}</span></div>${tgAdmin(me, t)}`;
-}
 function tgHTML(me) {
   const t = DB().tg || {};
   if (!t.bot && me.role !== 'admin') return '';
   const head = `<div class="sec"><i></i>텔레그램 알림 <small>${t.on ? '연결됨 ✓' : t.bot ? '이 계정은 아직 연결 안 됨' : '봇 준비 전'}</small></div>`;
-  if (tgDV() === 'B') return head + `<div class="box tgb">${TG_KINDS.map(([i, a, b]) => `<div class="tgk"><span class="i">${i}</span><span><b>${a}</b><small>${b}</small></span><span class="tag ${t.on ? 't-go' : ''}">${t.on ? '받는 중' : '꺼짐'}</span></div>`).join('')}
-    ${t.bot ? `<div class="tgf">${tgBtns(t)}</div>` : ''}${tgAdmin(me, t)}</div>`;
-  return head + `<div class="box tga"><p>${t.on ? '알림을 받고 있어요.' : '연결하면 텔레그램으로 알려 드려요.'}</p><ul>${TG_KINDS.map(([i, a]) => `<li>${i} ${a}</li>`).join('')}</ul>
+  return head + `<div class="box tgb">${TG_KINDS.map(([i, a, b]) => `<div class="tgk"><span class="i">${i}</span><span><b>${a}</b><small>${b}</small></span><span class="tag ${t.on ? 't-go' : ''}">${t.on ? '받는 중' : '꺼짐'}</span></div>`).join('')}
     ${t.bot ? `<div class="tgf">${tgBtns(t)}</div>` : ''}${tgAdmin(me, t)}</div>
     <p class="note">'연결하기'를 누르면 텔레그램이 열려요. 시작(Start)을 누른 뒤 여기로 돌아와 '연결 확인'을 눌러 주세요.</p>`;
 }
