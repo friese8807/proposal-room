@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt'],   // posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt', 'ptPdf'],   // ptPdf = 발표자료 PDF(구글 드라이브 파일 id), posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
@@ -25,7 +25,7 @@ const SHEETS = {
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
   '질문': ['id', 'pid', 'q', 'a', 'updBy', 'updAt'],
-  '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt'],
+  '장표': ['id', 'pid', 'no', 'title', 'sec', 'last', 'updBy', 'updAt', 'sc'],   // sc = 그 장의 발표 스크립트
   '접속': ['at', 'who', 'action', 'dev', 'via'],
   // 지운 자료 보관(되살리기용): 무엇을 누가 언제 지웠는지와 지운 줄 그대로(JSON)
   '휴지통': ['at', 'who', 'table', 'id', 'data'],
@@ -61,6 +61,8 @@ function handle_(req) {
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
     if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
+    if (a === 'ptUp') return withLock_(() => ptUp_(req, me));
+    if (a === 'ptGet') return ptGet_(String(req.id || ''));
     if (a === 'docsSync') return docsSync_(String(req.pid || ''));
     if (a === 'refNow') return refNow_(String(req.pid || ''), me);
     if (a === 'riskCheck') return riskCheck_(String(req.pid || ''), !!req.force);
@@ -188,6 +190,27 @@ function put_(table, list, me) {
     r.updBy = me.name; r.updAt = now_();
   });
   writeAll_(name, rows);
+}
+/* ── 발표자료 PDF ── 드라이브 '제안실 발표자료' 폴더에 두고, 제안의 ptPdf 에 파일 id 를 적는다. 새로 올리면 예전 파일은 휴지통으로 */
+function ptFolder_() {
+  const P = PropertiesService.getScriptProperties(), id = P.getProperty('PT_FOLDER');
+  if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {}
+  const f = DriveApp.createFolder('제안실 발표자료'); P.setProperty('PT_FOLDER', f.getId()); return f;
+}
+function ptUp_(req, me) {
+  const pid = String(req.pid || ''), b64 = String(req.b64 || ''), p = rows_('제안').find(r => r.id === pid);
+  if (!p) return fail_('제안을 찾지 못했어요');
+  if (!b64 || b64.length > 40e6) return fail_('PDF가 비었거나 너무 커요(30MB까지)');
+  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', String(req.name || '발표자료.pdf').slice(0, 80));
+  const f = ptFolder_().createFile(blob), old = p.ptPdf;
+  put_('proposals', [{ id: pid, ptPdf: f.getId() }], me);
+  if (old) try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {}
+  log_(me, 'ptUp ' + pid);
+  return { ok: true, data: { id: f.getId() } };
+}
+function ptGet_(id) {
+  if (!id || !rows_('제안').some(r => r.ptPdf === id)) return fail_('발표자료를 찾지 못했어요');
+  return { ok: true, data: { b64: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) } };
 }
 function del_(table, id, me) {
   const name = TABLE[table]; if (!name) throw new Error('모르는 표: ' + table);
