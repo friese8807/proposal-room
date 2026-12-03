@@ -833,7 +833,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796266544';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796281249';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1894,6 +1894,8 @@ function setHTML() {
     ${S.demo ? '' : '<button class="btn ghost sm" type="button" data-logout>로그아웃</button>'}</div></div>`;
   if (installEv) h += `<div class="sec"><i></i>이 컴퓨터에 앱으로 설치</div><button class="btn ghost" type="button" data-install>제안실 앱 설치하기</button>
     <p class="note">설치하면 바탕화면·작업 표시줄에서 따로 창으로 열려요. 휴대폰과 같은 자료를 써요.</p>`;
+  else if (isPC() && !matchMedia('(display-mode: standalone)').matches) h += `<div class="sec"><i></i>이 컴퓨터에 앱으로 설치</div>
+    <p class="note" style="margin-top:0">크롬: 주소창 오른쪽 끝 설치 아이콘(모니터에 ↓) 또는 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치<br>엣지: ⋯ → 앱 → 이 사이트를 앱으로 설치<br>이미 설치했다면 바탕화면·시작 메뉴의 '제안실'로 열면 돼요.</p>`;
   if (d) h += companyHTML();
   if (admin) {
     h += `<div class="sec"><i></i>팀원 부르기</div><div class="row2"><button class="btn" type="button" data-invite>초대 링크 보내기</button><button class="btn ghost" type="button" data-invite="copy">초대 문구 복사</button></div>
