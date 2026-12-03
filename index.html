@@ -384,6 +384,15 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 
 /* ── 발표 ── */
 .seg.s3{grid-template-columns:repeat(3,1fr)}
+.qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
+.pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
+.pvnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin:10px 0;text-align:center;font-size:14px;color:var(--muted)}.pvnav b{color:var(--ink);font-size:17px}
+.psc{background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pst{display:flex;align-items:center;gap:8px}.pst b{flex:1;min-width:0;font-size:14.5px}.pst small{color:var(--muted);font-size:12px;white-space:nowrap}.pst .chip{flex:none;padding:5px 10px;font-size:12.5px}
+.psx{margin-top:8px;font-size:15px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}.psx .muted{color:var(--muted);font-size:13.5px}
+.psc.big .psx{font-size:18px;line-height:1.75}.pvB .pvst{max-width:62%;margin:0 auto}
+.pvfoot{display:flex;align-items:center;gap:10px;margin:12px 2px}.pvfoot small{color:var(--muted);font-size:12px}
+.pvtop{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px;color:var(--muted);font-size:13px}.pvcard{padding:0;overflow:hidden;margin-bottom:12px}.pvcard .psc{border:0;border-top:1px solid var(--line);border-radius:0}
+@media (min-width:900px){.pvA{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}.pvA .pvnav{grid-column:1}.pvA .psc{grid-column:2;grid-row:1 / span 2}}
 .ak-tabs button{min-width:0;white-space:nowrap}.pcw{display:none}@media (min-width:1000px){.pcw{display:inline}}
 .sbtop{padding:12px 14px}.sbtop .g{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}.sbtop small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.sbtop b{font-size:20px}.sbtop b.bad{color:var(--p-stop-ink)}.sbtop em{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}
 .sbtop .lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0 0 0 6px;cursor:pointer}
@@ -518,7 +527,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 </nav>
 
 <div class="ak-sheet" id="sheet"><div class="ak-grab"></div><div class="body" id="sb"></div></div>
-<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden><input type="file" id="sbfile" accept=".xlsx,.xls" hidden>
+<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden><input type="file" id="sbfile" accept=".xlsx,.xls" hidden><input type="file" id="ptfile" accept="application/pdf,.pdf" hidden>
 
 <div id="gate"><div class="in" id="gin"></div></div>
 
@@ -826,7 +835,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796266157';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796266435';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1735,8 +1744,80 @@ function subHTML() {
 const T = { pid: '', run: false, idx: 0, acc: [], t0: 0 };
 function ptHTML() {
   const p = curP(); if (!p) return noP();
-  return pickHTML(p) + `<div class="seg"><button type="button" data-seg="qa" class="${S.ptSeg === 'qa' ? 'on' : ''}">예상 질문</button><button type="button" data-seg="tm" class="${S.ptSeg === 'tm' ? 'on' : ''}">발표 타이머</button></div>` +
-    (S.ptSeg === 'qa' ? qaHTML(p) : timerHTML(p));
+  return pickHTML(p) + `<div class="seg s3"><button type="button" data-seg="pv" class="${S.ptSeg === 'pv' ? 'on' : ''}">장표·스크립트</button><button type="button" data-seg="qa" class="${S.ptSeg === 'qa' ? 'on' : ''}">예상 질문</button><button type="button" data-seg="tm" class="${S.ptSeg === 'tm' ? 'on' : ''}">발표 타이머</button></div>` +
+    (S.ptSeg === 'pv' ? pvHTML(p) : S.ptSeg === 'qa' ? qaHTML(p) : timerHTML(p));
+}
+/* ── 발표 장표·스크립트 ── PDF 를 올리면(드라이브 보관, 팀 공유) 쪽마다 장표를 보여 주고, 같은 번호 '장표' 줄의 스크립트(sc)를 함께 보여 준다.
+   PDF 는 이 기기 캐시에 두어 다시 받지 않는다. 그리기는 pdf.js(필요할 때만 불러옴) */
+const PDFJS_V = '3.11.174';
+let PDFJSp = null;
+const loadPdfJs = () => PDFJSp ||= new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_V}/pdf.min.js`;
+  sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_V}/pdf.worker.min.js`; res(pdfjsLib); };
+  sc.onerror = () => { PDFJSp = null; rej(new Error('PDF 보기 도구를 불러오지 못했어요')); }; document.head.appendChild(sc); });
+const b64of = u => { let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
+const PV = { id: '', doc: null, busy: false, err: '', pg: {}, mem: {} };   // pg: 제안별 지금 쪽, mem: 예시 모드·캐시 없는 기기용 PDF
+async function pdfBytes(id) {
+  if (PV.mem[id]) return PV.mem[id];
+  const key = '/pt-pdf/' + id;
+  try { const c = await caches.open('pt-pdf'), hit = await c.match(key); if (hit) return (PV.mem[id] = new Uint8Array(await hit.arrayBuffer())); } catch (e) {}
+  const d = await api('ptGet', { id }), u = Uint8Array.from(atob(d.b64), c => c.charCodeAt(0));
+  try { const c = await caches.open('pt-pdf'); await c.put(key, new Response(u, { headers: { 'Content-Type': 'application/pdf' } })); } catch (e) {}
+  return (PV.mem[id] = u);
+}
+async function pvOpen(id) {
+  if (PV.busy || PV.id === id && PV.doc) return;
+  PV.busy = true; PV.err = '';
+  try { const [lib, u] = await Promise.all([loadPdfJs(), pdfBytes(id)]); PV.doc = await lib.getDocument({ data: u.slice() }).promise; PV.id = id; }
+  catch (e) { PV.doc = null; PV.err = errText(e); }
+  PV.busy = false; if (tabs.current === 'pt' && S.ptSeg === 'pv') draw();
+}
+const pvDV = () => window.__DV || 'A';
+function pvHTML(p) {
+  const up = `<button class="btn ghost sm" type="button" data-ptup>${p.ptPdf ? 'PDF 바꾸기' : 'PDF 올리기'}</button>`;
+  if (!p.ptPdf) return `<div class="ak-empty">발표자료 PDF를 올리면 장표를 넘기며<br>장표마다 스크립트를 함께 볼 수 있어요.</div><button class="add" type="button" data-ptup>＋ 발표자료 PDF 올리기</button>
+    <p class="note">PDF는 팀 드라이브에 보관돼 팀원 모두 볼 수 있어요. 처음 올리면 쪽마다 장표 줄을 만들어요(타이머와 같은 장표).</p>`;
+  if (PV.id !== p.ptPdf || !PV.doc) { if (!PV.err) setTimeout(() => pvOpen(p.ptPdf)); return PV.err ? `<div class="ak-empty">${esc(PV.err)}</div><button class="btn ghost" type="button" data-pvretry>다시 불러오기</button>${up}` : '<p class="note"><span class="spin1"></span> 장표를 불러오는 중이에요…</p>'; }
+  const n = PV.doc.numPages, sl = of('slides', p.id), at = Math.min(n, Math.max(1, PV.pg[p.id] || 1)); PV.pg[p.id] = at;
+  const scOf = i => sl.find(x => +x.no === i), scBox = (i, big) => { const s = scOf(i);
+    return `<div class="psc ${big ? 'big' : ''}"><div class="pst"><b>${i}. ${esc(s?.title || i + '쪽')}</b><small>${s ? '목표 ' + mmss(s.sec) : ''}</small>
+      <button class="chip" type="button" ${s ? `data-slide="${s.id}"` : `data-pvnew="${i}"`}>${s?.sc ? '고치기' : '스크립트 쓰기'}</button></div>
+      <div class="psx">${s?.sc ? esc(s.sc).replace(/\n/g, '<br>') : '<span class="muted">이 장의 스크립트를 아직 적지 않았어요</span>'}</div></div>`; };
+  setTimeout(pvPaint);
+  if (pvDV() === 'C') return `<div class="pvtop">${n}쪽 · 위아래로 넘겨요 ${up}</div>` + Array.from({ length: n }, (_, k) => `<div class="box pvcard"><canvas class="pvcv" data-pg="${k + 1}"></canvas>${scBox(k + 1)}</div>`).join('');
+  const nav = `<div class="pvnav" data-noswipe><button class="btn ghost" type="button" data-pvgo="-1" aria-label="앞 장" ${at <= 1 ? 'disabled' : ''}>${IC.l}</button><span><b>${at}</b> / ${n}</span><button class="btn ghost" type="button" data-pvgo="1" aria-label="다음 장" ${at >= n ? 'disabled' : ''}>${IC.r}</button></div>`;
+  return `<div class="pv pv${pvDV()}"><div class="pvst" data-noswipe><canvas class="pvcv" data-pg="${at}"></canvas></div>${nav}${scBox(at, pvDV() === 'B')}</div>
+    <div class="pvfoot">${up}<small>장표를 좌우로 밀거나${isPC() ? ' ←·→ 키로' : ''} 넘겨요</small></div>`;
+}
+async function pvPaint() {
+  if (!PV.doc) return;
+  for (const cv of document.querySelectorAll('canvas.pvcv')) {
+    const no = +cv.dataset.pg; if (cv.dataset.done === String(no)) continue; cv.dataset.done = String(no);
+    try { const pg = await PV.doc.getPage(no), w = cv.parentElement.clientWidth || 360, v0 = pg.getViewport({ scale: 1 }), sc = w / v0.width * Math.min(2, devicePixelRatio || 1), v = pg.getViewport({ scale: sc });
+      cv.width = v.width; cv.height = v.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise; } catch (e) { cv.dataset.done = ''; }
+  }
+}
+function pvGo(d) { const p = curP(); if (!p || !PV.doc) return; const n = PV.doc.numPages, at = Math.min(n, Math.max(1, (PV.pg[p.id] || 1) + d)); if (at !== PV.pg[p.id]) { PV.pg[p.id] = at; draw(); } }
+let pvX = null;
+document.addEventListener('touchstart', e => { pvX = e.target.closest?.('.pvst') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!pvX) return; const t = e.changedTouches[0], dx = t.clientX - pvX[0], dy = t.clientY - pvX[1]; pvX = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) pvGo(dx < 0 ? 1 : -1); }, { passive: true });
+async function pvUpload(file) {
+  const p = curP(); if (!p || !file) return;
+  if (file.size > 30e6) return AppKit.toast('PDF가 너무 커요(30MB까지). 이미지 품질을 낮춰 다시 저장해 주세요');
+  const u = new Uint8Array(await file.arrayBuffer());
+  try {
+    AppKit.toast('PDF를 올리고 있어요…');
+    const d = await AppKit.spin('#refresh', S.demo ? Promise.resolve({ id: 'demo-' + uid() }) : api('ptUp', { pid: p.id, name: file.name, b64: b64of(u) }));
+    PV.mem[d.id] = u; PV.doc = null; PV.id = ''; PV.err = ''; PV.pg[p.id] = 1;
+    try { const c = await caches.open('pt-pdf'); await c.put('/pt-pdf/' + d.id, new Response(u, { headers: { 'Content-Type': 'application/pdf' } })); } catch (e) {}
+    applyLocal('put', { table: 'proposals', row: { id: p.id, ptPdf: d.id } }); LS.set('db', S.db);
+    // 장표 줄이 모자라면 쪽마다 만든다(이름은 그 쪽 첫 줄 글자) — 타이머와 같은 장표
+    const lib = await loadPdfJs(), doc = await lib.getDocument({ data: u.slice() }).promise, sl = of('slides', p.id), add = [];
+    for (let i = 1; i <= doc.numPages; i++) if (!sl.some(x => +x.no === i)) {
+      let t = ''; try { t = (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str.trim()).filter(x => x.length > 1)[0] || ''; } catch (e) {}
+      add.push({ id: uid(), pid: p.id, no: i, title: t.slice(0, 30) || i + '쪽', sec: 60, last: '', sc: '' }); }
+    if (add.length) await save('bulk', { table: 'slides', rows: add });
+    AppKit.toast(`올렸어요 (${doc.numPages}쪽${add.length ? ` · 장표 ${add.length}개 만듦` : ''})`); draw();
+  } catch (e) { AppKit.toast(errText(e)); }
 }
 const known = () => LS.get('known', {});   // '외웠어요'는 사람마다 다르므로 이 휴대폰에만 기억
 function qaList(p) {
@@ -1746,6 +1827,11 @@ function qaList(p) {
   if (S.onlyNew) ids = ids.filter(id => !k[id]);
   return ids.map(id => all.find(q => q.id === id));
 }
+function qaWho(q) {   // 답변 담당: 관련 목차의 담당(정·부). 목차 담당이 바뀌면 여기도 따라 바뀐다
+  const t = q.toc && (DB().toc || []).find(r => r.id === q.toc); if (!t) return '';
+  const w = [nameOf(t.who), nameOf(t.who2)].filter(Boolean);
+  return `<div class="qwho">${w.length ? `답변 <b>${esc(w[0])}</b>${w[1] ? ` · 부 ${esc(w[1])}` : ''}` : '답변 담당 미정'} <span>· ${esc(t.num)} ${esc(t.title)}</span></div>`;
+}
 function qaHTML(p) {
   const all = of('qas', p.id), k = known(), list = qaList(p), kn = all.filter(q => k[q.id]).length;
   if (S.qi >= list.length) S.qi = Math.max(0, list.length - 1);
@@ -1754,7 +1840,7 @@ function qaHTML(p) {
       <button class="chip ${S.onlyNew ? 'on' : ''}" data-onlynew="1" type="button">못 외운 것 <b>${all.length - kn}</b></button>
       <button class="chip" data-shuffle type="button">섞기</button></div>` +
     (q ? `<div class="qa" data-noswipe><div class="top"><span>질문 ${S.qi + 1} / ${list.length}</span><span>외움 ${kn}/${all.length}</span></div>
-      <div class="q">Q. ${brk(q.q)}</div>
+      <div class="q">Q. ${brk(q.q)}</div>${qaWho(q)}
       ${S.reveal ? `<div class="a">${esc(q.a || '(답을 아직 적지 않았어요)')}</div>` : `<div class="a hide" data-reveal>답 보기</div>`}</div>
       <div class="qnav" data-noswipe><button class="btn ghost" type="button" data-qmove="-1" aria-label="앞 질문">${IC.l}</button>
         <button class="btn ghost known ${k[q.id] ? 'on' : ''}" type="button" data-known="${q.id}">${k[q.id] ? '✓ 외웠어요' : '외웠어요'}</button>
@@ -1856,6 +1942,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 document.addEventListener('keydown', e => {   // PC: Esc 로 창 닫기, 발표 질문은 ←·→ 로 넘기기, 스페이스로 답 보기
   if (e.key === 'Escape' && sheet.isOpen) return sheet.close();
   if (sheet.isOpen || tabs.current !== 'pt' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if (S.ptSeg === 'pv' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); return pvGo(e.key === 'ArrowRight' ? 1 : -1); }
   const b = e.key === 'ArrowRight' ? $('[data-qmove="1"]') : e.key === 'ArrowLeft' ? $('[data-qmove="-1"]') : e.key === ' ' ? $('[data-reveal]') : null;
   if (b) { e.preventDefault(); b.click(); }
 });
@@ -2112,6 +2199,7 @@ function qaSheet(q) {
   openSheet(`<h2 class="sh-h">${n ? '예상 질문 추가' : '질문 고치기'}</h2>
     <label class="fl"><span>질문</span><textarea id="f-q" style="min-height:70px">${esc(q.q)}</textarea></label>
     <label class="fl"><span>답</span><textarea id="f-a">${esc(q.a)}</textarea></label>
+    <label class="fl"><span>관련 목차 (답변 담당은 이 목차의 담당)</span><select id="f-qtoc"><option value="">없음</option>${tocOf(p.id).map(r => `<option value="${r.id}" ${r.id === q.toc ? 'selected' : ''}>${esc(r.num)} ${esc(r.title)}${r.who ? ' — ' + esc(nameOf(r.who)) : ''}</option>`).join('')}</select></label>
     <button class="btn" type="button" data-saveqa="${q.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delqa="${q.id}" style="margin-top:8px">질문 삭제</button>`}`);
 }
 function slideSheet(s) {
@@ -2120,6 +2208,7 @@ function slideSheet(s) {
   openSheet(`<h2 class="sh-h">${n ? '장표 추가' : '장표 고치기'}</h2>
     <label class="fl"><span>장표 이름</span><input id="f-stitle" value="${esc(s.title)}"></label>
     <div class="row2"><label class="fl"><span>순서</span><input id="f-sno" inputmode="numeric" value="${s.no}"></label><label class="fl"><span>목표 시간 (분:초)</span><input id="f-ssec" value="${mmss(s.sec)}"></label></div>
+    <label class="fl"><span>발표 스크립트</span><textarea id="f-ssc" rows="8" placeholder="이 장에서 말할 내용">${esc(s.sc || '')}</textarea></label>
     <button class="btn" type="button" data-saveslide="${s.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delslide="${s.id}" style="margin-top:8px">장표 삭제</button>`}`);
 }
 /* 제안 고르기: 본부(해양·SD·DX·기타) 거르기 + 날짜 오름/내림. 고른 값은 기억한다 */
@@ -2202,6 +2291,7 @@ async function readSb(file, p) {
   return { toc, ms, pgMax };
 }
 let sbPending = null;
+$('#ptfile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; pvUpload(f); });
 $('#sbfile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
@@ -2378,7 +2468,7 @@ document.addEventListener('click', async e => {
   if (d.newqa != null) return qaSheet();
   if (d.editqa) return qaSheet(db.qas.find(q => q.id === d.editqa));
   if (d.saveqa) { const q = val('f-q'); if (!q) return AppKit.toast('질문을 적어 주세요'); sheet.close();
-    return save('put', { table: 'qas', row: { id: d.saveqa, pid: curP().id, q, a: val('f-a') } }, '저장했어요'); }
+    return save('put', { table: 'qas', row: { id: d.saveqa, pid: curP().id, q, a: val('f-a'), toc: val('f-qtoc') } }, '저장했어요'); }
   if (d.delqa) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'qas', id: d.delqa }, '삭제했어요'); }
   if (d.trun != null) { if (T.run) { T.acc[T.idx] = tElapsed(T.idx); T.run = false; } else { T.run = true; T.t0 = Date.now(); T.acc[T.idx] = T.acc[T.idx] || 0; } return draw(); }
   if (d.tnext != null) {
@@ -2393,10 +2483,14 @@ document.addEventListener('click', async e => {
   if (d.treset != null) { if (!AppKit.sure(t, '처음부터 할까요?')) return; Object.assign(T, { run: false, idx: 0, acc: [] }); return draw(); }
   if (d.slide) return slideSheet(db.slides.find(s => s.id === d.slide));
   if (d.newslide != null) return slideSheet();
+  if (d.pvnew) return slideSheet(), $('#f-sno') && ($('#f-sno').value = d.pvnew);
+  if (d.ptup != null) return $('#ptfile').click();
+  if (d.pvgo) return pvGo(+d.pvgo);
+  if (d.pvretry != null) { PV.err = ''; return draw(); }
   if (d.saveslide) { const title = val('f-stitle'); if (!title) return AppKit.toast('장표 이름을 적어 주세요');
     const m = val('f-ssec').match(/^(\d+)(?::(\d{1,2}))?$/); if (!m) return AppKit.toast('목표 시간은 2:30 처럼 적어 주세요');
     const old = db.slides.find(s => s.id === d.saveslide) || { pid: curP().id, last: '' };
-    sheet.close(); return save('put', { table: 'slides', row: { ...old, id: d.saveslide, title, no: +val('f-sno') || 1, sec: m[2] != null ? +m[1] * 60 + +m[2] : +m[1] * 60 } }, '저장했어요'); }
+    sheet.close(); return save('put', { table: 'slides', row: { ...old, id: d.saveslide, title, sc: val('f-ssc'), no: +val('f-sno') || 1, sec: m[2] != null ? +m[1] * 60 + +m[2] : +m[1] * 60 } }, '저장했어요'); }
   if (d.delslide) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'slides', id: d.delslide }, '삭제했어요'); }
   // 설정·관리자
   if (d.srv != null) { const u = val('srv'); if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return AppKit.toast('주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요');
