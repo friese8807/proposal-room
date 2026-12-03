@@ -395,6 +395,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .toc .tr{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:10px 14px;cursor:pointer}
 .toc .tr .no{color:var(--muted);font-weight:700;font-size:13px;min-width:30px;padding-top:1px}.toc .tr .n b{font-size:14px;font-weight:700}.toc .tr.l3{padding-left:28px}.toc .tr.l4{padding-left:42px}.toc .tr.l3 .n b,.toc .tr.l4 .n b{font-weight:600}
 .toc .tr .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}.toc .tr .tag{font-size:11px;padding:2px 7px}
+.toc .tch{background:color-mix(in srgb,var(--accent) 12%,var(--solid))}.toc.open .tch{border-bottom:2px solid var(--accent)}.toc .tch .no{background:var(--accent);color:#fff;border-radius:8px;min-width:30px;height:30px;padding:0 6px;display:grid;place-items:center}.toc .tch .n b{font-size:16.5px}.toc .tr{padding-left:30px}.toc .tr.l3{padding-left:46px}.toc .tr.l4{padding-left:60px}
 .toc .tadd{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}.toc .tadd .chip{padding:5px 11px;font-size:12.5px}.toc .tadd .add1{color:var(--accent);border-style:dashed}
 .lanes{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}
 .lb0{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:7px;background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 60% 30%);border-left:3px solid hsl(var(--h) 60% 45%)}.lb0.key{--h:0}
@@ -825,7 +826,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796192161';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796262389';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
