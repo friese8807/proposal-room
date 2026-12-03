@@ -284,14 +284,19 @@ function notices_(q) {
   if (!q) return out;
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) { out.found = []; out.note = '검색은 관리자가 설정에서 개찰알림을 연결하면 돼요. 지금은 감시 중인 공고만 고를 수 있어요'; return out; }
-  const C = CacheService.getScriptCache(), ck = 'nq:' + Utilities.base64EncodeWebSafe(q).slice(0, 200), hit = C.get(ck);
-  if (hit) { out.found = JSON.parse(hit); return out; }
+  const C = CacheService.getScriptCache(), ck = 'nq2:' + Utilities.base64EncodeWebSafe(q).slice(0, 200), hit = C.get(ck);
+  if (hit) { const h = JSON.parse(hit); out.found = h.f || []; out.pre = h.p || []; return out; }
   const r = g2bCall_(url, tok, { action: 'search', text: q, days: 30, kinds: ['Servc'] });
   if (!r.ok) { out.found = []; out.note = r.message; return out; }
   // 지난 공고는 빼고, 관심 단어 많은 순으로 (100건까지 — 앱에서 마감 순으로도 다시 정렬한다)
   out.found = kwMark_((r.data.items || []).map(pickN_).filter(n => !n.closeDt || String(n.closeDt).slice(0, 10) >= today)).slice(0, 100);
   if (!out.found.length && r.data.note) out.note = '찾는 공고가 없어요 (최근 30일 용역)';
-  try { C.put(ck, JSON.stringify(out.found), 600); } catch (e) {}
+  // 사전규격도 함께 (개찰알림 preSearch — 예전 개찰알림이면 조용히 빈 목록)
+  const pr = g2bCall_(url, tok, { action: 'preSearch', text: q, days: 30 });
+  out.pre = pr.ok ? (pr.data.items || []).slice(0, 50) : [];
+  if (!pr.ok && !/알 수 없는 요청/.test(pr.message)) out.preNote = pr.message;
+  else if (pr.ok && !out.pre.length && pr.data.note) out.preNote = pr.data.note;
+  try { C.put(ck, JSON.stringify({ f: out.found, p: out.pre }), 600); } catch (e) {}
   return out;
 }
 const pickN_ = w => ({ no: String(w.no || ''), name: String(w.name || ''), org: String(w.org || ''), demand: String(w.demand || ''),

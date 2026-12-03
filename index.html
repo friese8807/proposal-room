@@ -251,7 +251,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .sec small{color:var(--muted);font-weight:600}
 .sec .r{margin-left:auto}.srt{margin-left:auto;display:flex;gap:4px}.pkbar .srt{margin-top:2px}.srt select{max-width:9.5em;min-width:0;border:1px solid var(--line);background:var(--solid);color:var(--ink);border-radius:8px;padding:5px 6px;font:inherit;font-size:12px;font-weight:700;min-height:32px}.srt{min-width:0}.srt button{border:1px solid var(--line);background:var(--solid);color:var(--ink,inherit);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;min-height:32px;cursor:pointer}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--chip);color:var(--top-ink)}
-.t-go{background:var(--p-go);color:var(--p-go-ink)}.t-warn{background:var(--p-warn);color:var(--p-warn-ink)}
+.prb{font-size:11px;padding:1px 6px;margin-right:5px;vertical-align:1px}.t-go{background:var(--p-go);color:var(--p-go-ink)}.t-warn{background:var(--p-warn);color:var(--p-warn-ink)}
 .t-stop{background:var(--p-stop);color:var(--p-stop-ink)}.t-blue{background:var(--p-blue);color:var(--p-blue-ink)}
 .t-violet{background:var(--p-violet);color:var(--p-violet-ink)}
 .dd{font-variant-numeric:tabular-nums}
@@ -826,7 +826,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796262389';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796266157';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1925,7 +1925,10 @@ function demoNotices(q) {
   const KW = ['해양조사', '해양', '항만', '전자해도', '해도', '디지털트윈', '공간정보', '연안', 'DB', '플랫폼', '유지관리', '고도화'];
   const mark = l => l.map(n => { const tt = n.name.toLowerCase().replace(/\s/g, ''), kw = KW.filter(w => tt.includes(w.toLowerCase()));
     return { ...n, kw, rel: kw.length * 100 + kw.filter(w => w.length >= 4).length * 2 + kw.length }; }).sort((a, b) => b.rel - a.rel || a.closeDt.localeCompare(b.closeDt));
-  return { watch: mark(watch), found: t ? mark(pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase()))) : null, note: '' };
+  const pre = [{ pre: true, no: 'R26BD0000201', name: '2027년 해양조사 자료 통합 플랫폼 구축', org: '조달청', demand: '국립해양조사원', price: 1650000000, postDt: addD(T, -6) + ' 09:00', closeDt: addD(T, -1) + ' 18:00', bidNos: 'R26BK0000101' },
+    { pre: true, no: 'R26BD0000202', name: '해양 관측자료 품질관리 시스템 고도화', org: '조달청', demand: '국립해양조사원', price: 720000000, postDt: addD(T, -2) + ' 10:00', closeDt: addD(T, 3) + ' 18:00', bidNos: '' }];
+  return { watch: mark(watch), found: t ? mark(pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase()))) : null,
+    pre: t ? pre.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t)) : [], note: '' };
 }
 async function noticeFetch(q) {
   S.nbusy = true; S.nq = q || ''; S.norg = '';
@@ -1937,8 +1940,8 @@ const NSORT = [['close', '마감순'], ['rel', '관련순'], ['org', '발주처�
 function noticeRows(list, start) {
   if (start == null) S.nlist = list;
   return list.map((n, i) => `<button class="nt" type="button" data-pickn="${(start || 0) + i}"><span class="n">${n.kw?.length ? `<span class="tag t-violet kwb" title="${esc(n.kw.join(', '))}">관심 단어 ${n.kw.length}개</span>` : ''}<b>${brk(n.name)}</b>
-    <small>${esc(n.demand || n.org)} · ${n.price ? eok(n.price) : '금액 미정'} · 마감 ${md(n.closeDt)} ${esc(String(n.closeDt).slice(11, 16))}</small></span>
-    <span class="tag dd ${dday(String(n.closeDt).slice(0, 10)) <= 3 ? 't-stop' : ''}">${ddOf(n.closeDt)}</span></button>`).join('');
+    <small>${n.pre ? '<span class="tag t-warn prb">사전규격</span>' : ''}${esc(n.demand || n.org)} · ${n.price ? eok(n.price) : '금액 미정'}${n.pre ? ` · 등록 ${md(n.postDt)}${n.closeDt ? ` · 의견 마감 ${md(n.closeDt)}` : ''}${n.bidNos ? ' · 본공고 나옴' : ''}` : ` · 마감 ${md(n.closeDt)} ${esc(String(n.closeDt).slice(11, 16))}`}</small></span>
+    ${n.pre && (!n.closeDt || dday(String(n.closeDt).slice(0, 10)) < 0) ? '<span class="tag dd">의견 끝</span>' : `<span class="tag dd ${dday(String(n.closeDt).slice(0, 10)) <= 3 ? 't-stop' : ''}">${ddOf(n.closeDt)}</span>`}</button>`).join('');
 }
 function noticeBody() {
   const r = S.nres;
@@ -1965,9 +1968,18 @@ function noticeBody() {
     ${all.length ? `<div class="tools1"><div class="segs" role="group">${NSORT.map(([k, t]) => `<button type="button" class="${by === k ? 'on' : ''}" data-nsort="${k}">${t}</button>`).join('')}</div>
       <select id="norg" class="orgsel ${S.norg ? 'on' : ''}" aria-label="발주처로 거르기"><option value="">발주처 전체</option>${orgs.map(([o, n]) => `<option value="${esc(o)}" ${S.norg === o ? 'selected' : ''}>${esc(o)} (${n})</option>`).join('')}</select></div>` : ''}
     ${rows || `<div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 공고가 없어요' : '감시 중인 공고가 없어요. 검색해 보세요'))}</div>`}</div>`}
+    ${r.found ? preBlock(r) : ''}
     <button class="btn ghost" type="button" data-direct>공고 없이 직접 입력</button>`;
 }
+function preBlock(r) {   // 검색 때 사전규격도 함께 — 발주처 거르기는 같이 적용, 줄 번호는 S.nlist 뒤에 이어 붙인다
+  const pre = (r.pre || []).filter(n => !S.norg || (n.demand || n.org) === S.norg), st = (S.nlist || []).length;
+  S.nlist = (S.nlist || []).concat(pre);
+  return `<div class="sec" style="margin:14px 2px 6px"><i style="background:var(--p-warn-ink,#b7791f)"></i>사전규격 <small>${pre.length}건 · 최근 30일</small></div>
+    <div class="box">${pre.length ? noticeRows(pre, st) : `<div class="ak-empty">${esc(r.preNote || '찾는 사전규격이 없어요')}</div>`}</div>`;
+}
 function fromNotice(n) {
+  if (n.pre) return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due: '', posted: String(n.postDt || '').slice(0, 10), pt: '', stage: 0, pm: DB().me.id, result: '',
+    notice: String(n.bidNos || '').split(/[,\s]+/).filter(Boolean)[0] || '' };
   const due = String(n.closeDt || '').replace(' ', 'T').slice(0, 16);
   return { id: uid(), name: n.name, org: n.demand || n.org, budget: n.price || '', due, posted: String(n.postDt || '').slice(0, 10), pt: due ? addD(due.slice(0, 10), 7) : '', stage: 0, pm: DB().me.id, result: '', notice: n.no };
 }
