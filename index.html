@@ -384,7 +384,9 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .ck .q{flex:none;font-size:12px;font-weight:800;color:var(--top-ink);background:var(--chip);border-radius:7px;padding:3px 7px}
 
 /* ── 발표 ── */
-.seg.s3{grid-template-columns:repeat(3,1fr)}
+.seg.s3{grid-template-columns:repeat(3,1fr)}.seg button small{font-size:11px;color:var(--muted);margin-left:2px}
+.lr.dn .rs{color:var(--muted);font-size:11.5px}.sec i.t-go{background:var(--p-go-ink)}.sec i.t-stop{background:var(--p-stop-ink)}.sec i.t-warn{background:var(--p-warn-ink)}.sec i:not([class]){}
+.dsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.dsum>div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dsum small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.dsum b{font-size:19px}.dsum b.g{color:var(--p-go-ink)}.dsum b.r{color:var(--p-stop-ink)}.dsum em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 .tgb{padding:12px 14px}
 .tgf{display:flex;gap:8px;flex-wrap:wrap}.tgk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tgk .i{font-size:20px}.tgk span:nth-child(2){flex:1;min-width:0}.tgk b{display:block;font-size:14px}.tgk small{color:var(--muted);font-size:12px}.tgb .tgf{margin-top:10px}
 .tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}
@@ -1177,16 +1179,33 @@ function calHTML() {
 
 function homeHTML() {
   const list0 = active(), done0 = (DB()?.proposals || []).filter(p => p.stage >= 5), hv = S.homeV || LS.get('homeV', 'list');
-  const seg = `<div class="seg" style="margin-top:4px"><button type="button" data-homev="list" class="${hv === 'list' ? 'on' : ''}">목록</button><button type="button" data-homev="cal" class="${hv === 'cal' ? 'on' : ''}">달력</button></div>`;
+  const seg = `<div class="seg s3" style="margin-top:4px"><button type="button" data-homev="list" class="${hv === 'list' ? 'on' : ''}">진행 중</button><button type="button" data-homev="cal" class="${hv === 'cal' ? 'on' : ''}">달력</button><button type="button" data-homev="done" class="${hv === 'done' ? 'on' : ''}">끝난 제안 <small>${done0.length}</small></button></div>`;
   if (hv === 'cal') return seg + calHTML();
+  if (hv === 'done') return seg + calGrpBar() + doneHTML(done0.filter(p => calGOn().includes(grpC(p))));
   const on = calGOn(), list = list0.filter(p => on.includes(grpC(p))), done = done0.filter(p => on.includes(grpC(p)));
   let h = seg + calGrpBar() + homeA(list);
   if (!sortP(list).length) h += list0.length ? '<div class="ak-empty">고른 그룹·기관에 진행 중인 제안이 없어요.<br>위 체크박스나 기관을 바꿔 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
-  if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
-    ${done.map(p => `<button class="lr" type="button" data-open="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${eok(p.budget)}</small></span>
-    <span class="d"><span class="tag ${/^(수주|1위)/.test(p.result) ? 't-go' : p.result ? 't-stop' : ''}">${esc(p.result || '결과 대기')}</span></span></button>`).join('')}</details>`;
   return h;
+}
+/* 끝난 제안: 결과 4가지(수주·실주·유찰·결과 대기)로 나눠 본다. 최근 제출 순 */
+const RC = [['수주', 't-go'], ['실주', 't-stop'], ['유찰', 't-warn'], ['결과 대기', '']];
+const rcOf = p => /^(수주|1위)/.test(p.result) ? '수주' : /^유찰/.test(p.result) ? '유찰' : p.result ? '실주' : '결과 대기';
+function doneRow(p) {
+  const c = RC.find(x => x[0] === rcOf(p));
+  return `<button class="lr dn" type="button" data-open="${p.id}" data-g="${grpC(p)}"><span class="n"><b>${brk(p.name)}</b><small>${esc([p.org, eok(p.budget), p.due && '제출 ' + md(p.due), p.pmName && 'PM ' + p.pmName].filter(Boolean).join(' · '))}</small>${p.result && p.result !== c[0] ? `<small class="rs">${esc(p.result)}</small>` : ''}</span>
+    <span class="d"><span class="tag ${c[1]}">${c[0]}</span></span></button>`;
+}
+function doneHTML(L) {
+  L = L.slice().sort((a, b) => String(b.due || '').localeCompare(String(a.due || '')));
+  if (!L.length) return '<div class="ak-empty">끝난 제안이 없어요</div>';
+  const cnt = k => L.filter(p => rcOf(p) === k).length, won = L.filter(p => rcOf(p) === '수주'), dv = window.__DV || 'A';
+  const decided = cnt('수주') + cnt('실주');
+  const tiles = `<div class="dsum"><div><small>수주</small><b class="g">${cnt('수주')}건</b><em>${eok(won.reduce((a, p) => a + (+p.budget || 0), 0))}</em></div><div><small>실주</small><b class="r">${cnt('실주')}건</b></div><div><small>수주율</small><b>${decided ? Math.round(cnt('수주') / decided * 100) : 0}%</b><em>유찰·대기 제외</em></div></div>`;
+  if (dv === 'B') return RC.filter(([k]) => cnt(k)).map(([k, t]) => `<div class="sec"><i class="${t}"></i>${k} <small>${cnt(k)}건</small></div><div class="box">${L.filter(p => rcOf(p) === k).map(doneRow).join('')}</div>`).join('');
+  const f = S.doneF || '전체', show = f === '전체' ? L : L.filter(p => rcOf(p) === f);
+  return (dv === 'C' ? tiles : '') + `<div class="chips" data-noswipe>${['전체', ...RC.map(x => x[0])].map(k => `<button class="chip ${f === k ? 'on' : ''}" type="button" data-donef="${k}">${k} <b>${k === '전체' ? L.length : cnt(k)}</b></button>`).join('')}</div>
+    <div class="box">${show.map(doneRow).join('') || '<div class="ak-empty">해당하는 제안이 없어요</div>'}</div>`;
 }
 function homeA(list) {
   return `<div class="sec"><i></i>진행 중인 제안 <small>${sortP(list).length}건</small>${srtBar()}</div><div class="pcs">` + sortP(list).map(p => {
@@ -2394,6 +2413,7 @@ document.addEventListener('click', async e => {
     try { const r = await api('tgSet', { token }); DB().tg = { bot: r.bot, on: false }; draw(); AppKit.toast('봇을 연결했어요. 이제 팀원마다 연결하기를 누르면 돼요'); } catch (er) { AppKit.toast(errText(er)); } return; }
   if (d.install != null) { const ev = installEv; installEv = null; if (ev) { ev.prompt(); try { await ev.userChoice; } catch (er) {} } return draw(); }
   // 달력
+  if (d.donef) { S.doneF = d.donef; return draw(); }
   if (d.homev) { S.homeV = d.homev; LS.set('homeV', d.homev); return draw(); }
   if (d.calm != null) { const m = S.calM || kToday().slice(0, 7); if (+d.calm === 0) { S.calM = kToday().slice(0, 7); S.calD = kToday(); } else { const t = new Date(m + '-01T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() + +d.calm); S.calM = t.toISOString().slice(0, 7); S.calD = ''; } return draw(); }
   if (d.cald) { S.calD = S.calD === d.cald ? '' : d.cald; return draw(); }
