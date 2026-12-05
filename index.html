@@ -837,7 +837,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796453334';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796463582';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1194,7 +1194,7 @@ function homeA(list) {
     return `<button class="pc" type="button" data-open="${p.id}">
       <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
         <span class="r tag dd ${d <= 3 ? 't-stop' : ''}">${focusLbl(p)} ${ddTxt(d)}</span></div>
-      <h3>${brk(p.name)}</h3><div class="org">${esc(p.org)}</div>
+      <h3>${brk(p.name)}</h3><div class="org">${esc([p.org, p.pmName && 'PM ' + p.pmName, p.sales && '영업 ' + p.sales].filter(Boolean).join(' · '))}</div>
       <div class="grid3"><div><small>예산</small><b>${eok(p.budget)}</b></div><div><small>제출 마감</small><b>${md(p.due)} ${hm(p.due)}</b></div><div><small>발표</small><b>${md(p.pt)}</b></div></div>
       <div class="prog"><span>평가항목</span><span class="bar"><i style="width:${s.pct}%"></i></span><span class="num">${s.itDone}/${s.it} 완료</span></div></button>`;
   }).join('') + '</div>';
@@ -1982,7 +1982,7 @@ function detailSheet(id) {
     <div class="stage">${STAGES.map((n, i) => `<button type="button" data-setstage="${i}" class="${i === p.stage ? 'on' : i < p.stage ? 'past' : ''}">${n}</button>`).join('')}</div>
     <table class="kv"><tr><th>예산</th><td>${(+p.budget || 0).toLocaleString('ko-KR')}원 (${eok(p.budget)})</td></tr>
       ${p.posted ? `<tr><th>공고일</th><td>${md(p.posted)} ${gcalA('post', p, '＋캘린더')}</td></tr>` : ''}<tr><th>제출 마감</th><td>${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))} ${gcalA('due', p, '＋캘린더')}</td></tr><tr><th>발표</th><td>${md(p.pt)} · ${ddTxt(dday(p.pt))} ${gcalA('pt', p, '＋캘린더')}</td></tr>
-      <tr><th>총괄</th><td>${esc(nameOf(p.pm) || '-')}</td></tr></table>
+      <tr><th>제안 PM</th><td>${esc(p.pmName || nameOf(p.pm) || '-')}</td></tr>${p.sales ? `<tr><th>담당영업</th><td>${esc(p.sales)}</td></tr>` : ''}</table>
     <div class="go4"><button type="button" data-goto="eval"><small>평가항목 (배점 기준)</small><b>${s.pct}%</b>${s.late ? ` <span class="tag t-stop">늦음 ${s.late}</span>` : ''}</button>
       <button type="button" data-goto="req"><small>요구사항 대응</small><b>${s.rqOk}/${s.rq}</b></button>
       <button type="button" data-goto="sub"><small>제출 준비</small><b>${s.ckDone}/${s.ck}</b></button>
@@ -2132,6 +2132,7 @@ function pFormSheet(p) {
     <label class="fl"><span>사업명</span><input id="f-name" value="${esc(p.name)}" placeholder="나라장터 공고의 사업명"></label>
     <label class="fl"><span>발주기관</span><input id="f-org" value="${esc(p.org)}" list="orgs"></label>
     <label class="fl"><span>담당그룹</span><input id="f-grp" value="${esc(p.grp || '')}" list="grps" placeholder="예: 해양사업본부, SD1그룹, DX2그룹"></label>
+    <div class="row2"><label class="fl"><span>제안 PM</span><input id="f-pmn" value="${esc(p.pmName || '')}"></label><label class="fl"><span>담당영업</span><input id="f-sales" value="${esc(p.sales || '')}"></label></div>
     <datalist id="grps">${[...new Set(['해양사업본부', 'SD1그룹', 'SD2그룹', 'DX1그룹', 'DX2그룹', 'DX3그룹'].concat((DB()?.proposals || []).map(x => x.grp).filter(Boolean)))].map(o => `<option value="${esc(o)}">`).join('')}</datalist>
     <datalist id="orgs">${['해양수산부', '국립해양조사원', '국토교통부', '국토지리정보원', '행정안전부'].map(o => `<option value="${o}">`).join('')}</datalist>
     <label class="fl"><span>사업 예산(원)</span><input id="f-budget" inputmode="numeric" value="${p.budget ? (+p.budget).toLocaleString('ko-KR') : ''}"></label>
@@ -2361,7 +2362,7 @@ document.addEventListener('click', async e => {
   if (d.savep) {
     const name = val('f-name'); if (!name) return AppKit.toast('사업명을 적어 주세요');
     const old = db.proposals.find(p => p.id === d.savep) || { stage: 0, result: '', pm: db.me.id };
-    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt'), posted: val('f-posted'), grp: val('f-grp'), notice: d.notice || old.notice || '' };
+    const row = { ...old, id: d.savep, name, org: val('f-org'), budget: +val('f-budget').replace(/\D/g, '') || 0, due: val('f-due'), pt: val('f-pt'), posted: val('f-posted'), grp: val('f-grp'), pmName: val('f-pmn'), sales: val('f-sales'), notice: d.notice || old.notice || '' };
     sheet.close(); S.cur = row.id; LS.set('cur', row.id);
     await save('put', { table: 'proposals', row }, d.new ? '새 제안을 만들었어요' : '저장했어요');
     if (d.new) await save('bulk', { table: 'checks', rows: DEFAULT_CHECKS.map(([grp, nm, qty]) => ({ id: uid(), pid: row.id, grp, name: nm, qty, who: '', done: false, by: '', at: '' })) });

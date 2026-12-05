@@ -8,7 +8,7 @@ const TZ = 'Asia/Seoul';
 /* 시트 이름 → 칸 이름. 앱이 쓰는 표 이름(proposals…)과 짝 */
 const SHEETS = {
   '사람': ['id', 'name', 'team', 'role', 'status', 'salt', 'pin', 'token', 'at', 'seen'],
-  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt', 'ptPdf', 'spgMax'],   // spgMax = 요약본 쪽수 한도(RFP), ptPdf = 발표자료 PDF(구글 드라이브 파일 id), posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
+  '제안': ['id', 'name', 'org', 'budget', 'due', 'pt', 'stage', 'result', 'pm', 'notice', 'refReq', 'posted', 'grp', 'pgMax', 'updBy', 'updAt', 'ptPdf', 'spgMax', 'pmName', 'sales'],   // pmName·sales = 제안 PM·담당영업 이름(사업지원그룹 주간 현황 기준)   // spgMax = 요약본 쪽수 한도(RFP), ptPdf = 발표자료 PDF(구글 드라이브 파일 id), posted = 공고일, grp = 담당그룹(해양·SD·DX…), pgMax = 제안서 쪽수 한도
   // 아래 세 시트는 Claude 예약 작업(평일 아침·점심)이 채운다: RFP 분석 요약·비슷한 지난 사업·참고할 장표(회사 NAS)
   '참고': ['id', 'pid', 'cat', 'item', 'title', 'project', 'year', 'kind', 'tier', 'no', 'path', 'why', 'at'],
   'RFP분석': ['pid', 'at', 'summary', 'similar'],
