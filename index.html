@@ -839,7 +839,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796483843';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796484076';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1243,15 +1243,17 @@ function evalHTML() {
 
 /* 검색창: 다시 그리지 않고 줄만 숨긴다(입력 중 글자판이 닫히지 않게) */
 const qBox = (k, ph) => `<div class="qbox"><input type="search" data-q="${k}" placeholder="${ph}" value="${esc(S['q' + k] || '')}" autocomplete="off"><small class="qn" hidden></small></div>`;
-const qAttr = (k, a) => { const t = a.filter(Boolean).join(' ').toLowerCase(), q = (S['q' + k] || '').trim().toLowerCase(); return ` data-qt="${esc(t)}"${q && !t.includes(q) ? ' hidden' : ''}`; };
+const qAttr = (k, a) => { const t = a.filter(Boolean).join('\n'), q = (S['q' + k] || '').trim().toLowerCase(); return ` data-qt="${esc(t)}"${q && !t.toLowerCase().includes(q) ? ' hidden' : ''}`; };
 function qApply(inp) {
   const q = inp.value.trim().toLowerCase(), box = inp.closest('.qbox').nextElementSibling, n = inp.nextElementSibling; S['q' + inp.dataset.q] = inp.value;
-  let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const t = r.dataset.qt, i = q ? t.indexOf(q) : -1, ok = !q || i >= 0; r.hidden = !ok; k += ok;
+  let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const t = r.dataset.qt, i = q ? t.toLowerCase().indexOf(q) : -1, ok = !q || i >= 0; r.hidden = !ok; k += ok;
     // 어디서 찾았는지: 화면에 안 보이는 내용(상세·대응)에서 찾았으면 그 앞뒤 글을 한 줄로
     let sn = r.querySelector('.qsn'); const host = r.querySelector('.n') || r;
     const show = ok && q && !host.textContent.toLowerCase().includes(q);
     if (show) { if (!sn) { sn = document.createElement('small'); sn.className = 'qsn'; host.appendChild(sn); }
-      sn.innerHTML = esc((i > 24 ? '…' : '') + t.slice(Math.max(0, i - 24), i)) + '<mark>' + esc(t.substr(i, q.length)) + '</mark>' + esc(t.slice(i + q.length, i + q.length + 30)) + '…'; }
+      // 찾은 줄과 그 앞뒤 한 줄씩 (원문 그대로, 찾은 말은 표시)
+      const L = t.split('\n'), li = L.findIndex(l => l.toLowerCase().includes(q)), mk = l => { const j = l.toLowerCase().indexOf(q); return j < 0 ? esc(l) : esc(l.slice(0, j)) + '<mark>' + esc(l.substr(j, q.length)) + '</mark>' + esc(l.slice(j + q.length)); };
+      sn.innerHTML = li < 0 ? esc(t.slice(Math.max(0, i - 40), i + q.length + 40)) : L.slice(Math.max(0, li - 1), li + 2).filter(l => l.trim()).map(mk).join('<br>'); }
     else if (sn) sn.remove(); });
   n.hidden = !q; n.textContent = k ? k + '개 찾았어요' : '찾는 내용이 없어요';
 }
