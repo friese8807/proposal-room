@@ -840,7 +840,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796484292';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796484401';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1260,7 +1260,8 @@ function qApply(inp) {
   let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const t = r.dataset.qt, i = q ? t.toLowerCase().indexOf(q) : -1, ok = !q || i >= 0; r.hidden = !ok; k += ok;
     // 어디서 찾았는지: 화면에 안 보이는 내용(상세·대응)에서 찾았으면 그 앞뒤 글을 한 줄로
     let sn = r.querySelector('.qsn'); const host = r.querySelector('.n') || r;
-    const show = ok && q && !host.textContent.toLowerCase().includes(q);
+    const vis = host.textContent.slice(0, host.textContent.length - (sn ? sn.textContent.length : 0));   // 찾은 곳 줄은 빼고 제목만 본다
+    const show = ok && q && !vis.toLowerCase().includes(q);
     if (show) { if (!sn) { sn = document.createElement('small'); sn.className = 'qsn'; host.appendChild(sn); }
       // 찾은 줄과 그 앞뒤 한 줄씩 (원문 그대로, 찾은 말은 표시)
       const L = t.split('\n'), li = L.findIndex(l => l.toLowerCase().includes(q)), mk = l => { const j = l.toLowerCase().indexOf(q); return j < 0 ? esc(l) : esc(l.slice(0, j)) + '<mark>' + esc(l.substr(j, q.length)) + '</mark>' + esc(l.slice(j + q.length)); };
