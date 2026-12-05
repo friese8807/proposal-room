@@ -57,7 +57,7 @@ function handle_(req) {
     if (a === 'login') return login_(req);
     const me = auth_(req.auth);
     if (!me) return fail_('다시 로그인해 주세요', 'auth');
-    if (a === 'load') { logSeen_(me, req); try { notifyDaily_(); } catch (e) { console.warn('알림', e); } const d = load_(me); d.tg = tgState_(me); return { ok: true, data: d }; }
+    if (a === 'load') { logSeen_(me, req); try { resultSync_(me); } catch (e) { console.warn('개찰결과', e); } try { notifyDaily_(); } catch (e) { console.warn('알림', e); } const d = load_(me); d.tg = tgState_(me); return { ok: true, data: d }; }
     if (a === 'tgSet') { if (me.role !== 'admin') return fail_('관리자만 할 수 있어요', 'perm'); return tgSet_(String(req.token || '').trim()); }
     if (a === 'tgLink') return { ok: true, data: tgLink_(me) };
     if (a === 'tgCheck') { tgPoll_(); return { ok: true, data: tgState_(me) }; }
@@ -196,6 +196,30 @@ function put_(table, list, me) {
   });
   writeAll_(name, rows);
 }
+/* ── 개찰결과 자동 정리 ── 개찰알림이 모은 '결과' 시트에서 우리 제안의 공고번호(없으면 사업명)를 찾아
+   결과 칸에 '1위/2위… (N개사·1순위 ○○)'를 적고 단계를 '결과'로 옮긴다. 30분에 한 번만 본다. PM에게 텔레그램도 */
+function resultSync_(me) {
+  const C = CacheService.getScriptCache(); if (C.get('resSync')) return; C.put('resSync', '1', 1800);
+  const ps = rows_('제안').filter(p => +p.stage < 5 && !p.result); if (!ps.length) return;
+  const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('결과'), n = sh ? sh.getLastRow() : 0; if (n < 2) return;
+  const norm = t => String(t || '').replace(/\[[^\]]*\]/g, '').replace(/[\s`'"()·]/g, '');
+  const res = sh.getRange(2, 10, n - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } }).filter(Boolean);
+  const put = [], msgs = [];
+  ps.forEach(p => {
+    const hit = res.filter(r => p.notice ? r.no === p.notice : norm(r.name) && norm(r.name) === norm(p.name)).pop(); if (!hit) return;
+    let result = '';
+    if (hit.status === '유찰') result = '유찰';
+    else if (hit.mine && hit.mine.rank) result = hit.mine.rank + '위 (' + hit.prtcpt + '개사' + (hit.mine.rank > 1 && hit.top ? '·1순위 ' + hit.top.name.replace(/주식회사|\(주\)|㈜/g, '').trim() : '') + ')';
+    else if (hit.status === '개찰완료') result = '순위 없음 (1순위 ' + (hit.top ? hit.top.name.replace(/주식회사|\(주\)|㈜/g, '').trim() : '-') + ')';
+    if (!result) return;
+    put.push({ id: p.id, result: result, stage: 5, notice: p.notice || hit.no });
+    msgs.push([p.pm, '[제안실] 개찰결과: ' + p.name + ' — ' + result]);
+  });
+  if (!put.length) return;
+  withLock_(() => { put_('proposals', put, { name: '개찰알림' }); return {}; });
+  msgs.forEach(m => { try { tgSend_(m[0], m[1]); } catch (e) {} });
+}
+
 /* ── 텔레그램 알림 ── 팀 봇 하나(스크립트 속성 TG_TOKEN, 관리자가 앱 설정에서 넣음). 팀원마다 '연결'을 누르면
    t.me/봇?start=코드 로 봇을 시작하고, 서버가 봇에 온 /start 코드로 그 사람의 대화방 번호를 찾아 TG_MAP 에 기억한다.
    알림(하루 한 번, 오전 8시 이후 첫 접속 때 — 따로 트리거를 걸면 notifyDaily 를 매일 아침 실행):

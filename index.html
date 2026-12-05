@@ -837,7 +837,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796284621';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796453334';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1185,7 +1185,7 @@ function homeHTML() {
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
   if (done.length) h += `<details class="box" style="padding:0"><summary class="sec" style="margin:12px 14px;list-style:none;cursor:pointer"><i style="background:var(--muted)"></i>끝난 제안 <small>${done.length}</small><span class="r">›</span></summary>
     ${done.map(p => `<button class="lr" type="button" data-open="${p.id}"><span class="n"><b>${brk(p.name)}</b><small>${esc(p.org)} · ${eok(p.budget)}</small></span>
-    <span class="d"><span class="tag ${p.result === '수주' ? 't-go' : p.result ? 't-stop' : ''}">${esc(p.result || '결과 대기')}</span></span></button>`).join('')}</details>`;
+    <span class="d"><span class="tag ${/^(수주|1위)/.test(p.result) ? 't-go' : p.result ? 't-stop' : ''}">${esc(p.result || '결과 대기')}</span></span></button>`).join('')}</details>`;
   return h;
 }
 function homeA(list) {
