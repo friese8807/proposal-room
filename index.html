@@ -839,7 +839,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796483688';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796483843';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1962,6 +1962,7 @@ const tabs = AppKit.tabs({
     const sc = $('#sc');
     if (!S.db) { sc.innerHTML = ''; return; }
     sc.innerHTML = { home: homeHTML, sb: sbHTML, strat: stratHTML, eval: evalHTML, req: reqHTML, ref: refHTML, sub: subHTML, pt: ptHTML, set: setHTML }[id]();
+    sc.querySelectorAll('[data-q]').forEach(i => { if (i.value) qApply(i); });   // 다시 그려도 검색 결과·'찾은 곳' 한 줄 유지
   },
 });
 const draw = () => tabs.redraw();
