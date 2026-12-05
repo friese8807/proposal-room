@@ -840,7 +840,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796484766';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796484981';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1261,7 +1261,7 @@ function qApply(inp) {
     // 어디서 찾았는지: 화면에 안 보이는 내용(상세·대응)에서 찾았으면 그 앞뒤 글을 한 줄로
     let sn = r.querySelector('.qsn'); const host = r.querySelector('.n') || r;
     // 제목·번호처럼 이미 보이는 줄은 빼고, 상세 내용 줄에서 찾은 곳이 있으면 그 줄과 앞뒤 한 줄을 보여 준다(제목에도 있어도 보여 줌)
-    const rowVis = (r.textContent.slice(0, r.textContent.length - (sn ? sn.textContent.length : 0)) || '').toLowerCase(), L = t.split('\n').filter(l => l.trim() && !rowVis.includes(l.trim().toLowerCase()));   // 상세 내용 줄만
+    const rowVis = (sn ? r.textContent.replace(sn.textContent, '') : r.textContent).toLowerCase(), L = t.split('\n').filter(l => l.trim() && !rowVis.includes(l.trim().toLowerCase()));   // 상세 내용 줄만
     const li = q ? L.findIndex(l => l.toLowerCase().includes(q)) : -1;
     const show = ok && q && (li >= 0 || !rowVis.includes(q));
     if (show) { if (!sn) { sn = document.createElement('small'); sn.className = 'qsn'; host.appendChild(sn); }
