@@ -390,6 +390,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .tgf{display:flex;gap:8px;flex-wrap:wrap}.tgk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tgk .i{font-size:20px}.tgk span:nth-child(2){flex:1;min-width:0}.tgk b{display:block;font-size:14px}.tgk small{color:var(--muted);font-size:12px}.tgb .tgf{margin-top:10px}
 .tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}
 [hidden]{display:none!important}.qsn{display:block;margin-top:3px;font-size:12px;color:var(--muted);font-weight:500;line-height:1.45}.qsn mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+mark.qhit{background:#ffd54a;color:#111;border-radius:3px;padding:0 2px;font-weight:700}
 .qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
 .pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
 .pvnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin:10px 0;text-align:center;font-size:14px;color:var(--muted)}.pvnav b{color:var(--ink);font-size:17px}
@@ -839,7 +840,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796484076';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796484292';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1244,6 +1245,16 @@ function evalHTML() {
 /* 검색창: 다시 그리지 않고 줄만 숨긴다(입력 중 글자판이 닫히지 않게) */
 const qBox = (k, ph) => `<div class="qbox"><input type="search" data-q="${k}" placeholder="${ph}" value="${esc(S['q' + k] || '')}" autocomplete="off"><small class="qn" hidden></small></div>`;
 const qAttr = (k, a) => { const t = a.filter(Boolean).join('\n'), q = (S['q' + k] || '').trim().toLowerCase(); return ` data-qt="${esc(t)}"${q && !t.toLowerCase().includes(q) ? ' hidden' : ''}`; };
+/* 상세 창에서 검색한 말 표시: 글자 칸(입력칸 제외)을 돌며 <mark> 로 감싸고 첫 번째 위치로 스크롤 */
+function markQ(root, q) {
+  q = String(q || '').trim().toLowerCase(); if (!root || !q) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('input,textarea,select,mark,script') || !n.nodeValue.toLowerCase().includes(q) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const hits = []; while (w.nextNode()) hits.push(w.currentNode);
+  hits.forEach(n => { const v = n.nodeValue, lo = v.toLowerCase(), f = document.createDocumentFragment(); let a = 0, i;
+    while ((i = lo.indexOf(q, a)) >= 0) { f.append(v.slice(a, i)); const m = document.createElement('mark'); m.className = 'qhit'; m.textContent = v.substr(i, q.length); f.append(m); a = i + q.length; }
+    f.append(v.slice(a)); n.replaceWith(f); });
+  const first = root.querySelector('mark.qhit'); if (first) setTimeout(() => first.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
+}
 function qApply(inp) {
   const q = inp.value.trim().toLowerCase(), box = inp.closest('.qbox').nextElementSibling, n = inp.nextElementSibling; S['q' + inp.dataset.q] = inp.value;
   let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const t = r.dataset.qt, i = q ? t.toLowerCase().indexOf(q) : -1, ok = !q || i >= 0; r.hidden = !ok; k += ok;
@@ -2479,7 +2490,7 @@ document.addEventListener('click', async e => {
   // 평가항목
   if (d.mine) { S.mineOnly = d.mine === '1'; LS.set('mineOnly', S.mineOnly); return draw(); }
   if (d.cyc) { e.stopPropagation(); const it = db.items.find(x => x.id === d.cyc); return save('put', { table: 'items', row: { id: it.id, st: (it.st + 1) % 4 } }); }
-  if (d.item && !e.target.closest('[data-cyc]')) return itemSheet(db.items.find(x => x.id === d.item));
+  if (d.item && !e.target.closest('[data-cyc]')) { itemSheet(db.items.find(x => x.id === d.item)); return markQ($('#sb'), S.qeval); }
   if (d.newitem != null) return itemSheet();
   if (d.pickst) { t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); $('[data-saveitem]').dataset.st = d.pickst; return; }
   if (d.saveitem) { const name = val('f-iname'); if (!name) return AppKit.toast('항목 이름을 적어 주세요');
@@ -2488,7 +2499,7 @@ document.addEventListener('click', async e => {
   if (d.delitem) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'items', id: d.delitem }, '삭제했어요'); }
   // 요구사항
   if (d.reqf) { S.reqF = d.reqf; return draw(); }
-  if (d.req) return reqSheet(db.reqs.find(x => x.id === d.req));
+  if (d.req) { reqSheet(db.reqs.find(x => x.id === d.req)); return markQ($('#sb'), S.qreq); }
   if (d.newreq != null) return reqSheet();
   if (d.pickresp) { const on = !t.classList.contains('on'); t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', on && c === t)); $('[data-savereq]').dataset.resp = on ? d.pickresp : ''; return; }
   if (d.savereq) { const old = db.reqs.find(x => x.id === d.savereq);
