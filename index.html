@@ -385,8 +385,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 
 /* ── 발표 ── */
 .seg.s3{grid-template-columns:repeat(3,1fr)}.seg button small{font-size:11px;color:var(--muted);margin-left:2px}
-.lr.dn .rs{color:var(--muted);font-size:11.5px}.sec i.t-go{background:var(--p-go-ink)}.sec i.t-stop{background:var(--p-stop-ink)}.sec i.t-warn{background:var(--p-warn-ink)}.sec i:not([class]){}
-.dsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.dsum>div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dsum small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.dsum b{font-size:19px}.dsum b.g{color:var(--p-go-ink)}.dsum b.r{color:var(--p-stop-ink)}.dsum em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+.lr.dn .rs{color:var(--muted);font-size:11.5px}.dsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.dsum>div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dsum small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.dsum b{font-size:19px}.dsum b.g{color:var(--p-go-ink)}.dsum b.r{color:var(--p-stop-ink)}.dsum em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 .tgb{padding:12px 14px}
 .tgf{display:flex;gap:8px;flex-wrap:wrap}.tgk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tgk .i{font-size:20px}.tgk span:nth-child(2){flex:1;min-width:0}.tgk b{display:block;font-size:14px}.tgk small{color:var(--muted);font-size:12px}.tgb .tgf{margin-top:10px}
 .tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}
@@ -839,7 +838,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796463582';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796483049';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1162,8 +1161,8 @@ function calGrid(m, ev) {
 const GRP_C = ['해양', 'SD', 'DX', '기타'];
 const grpC = p => { const g = String(p.grp || ''); return /해양/.test(g) ? '해양' : /^SD/i.test(g) ? 'SD' : /^DX/i.test(g) ? 'DX' : '기타'; };
 const calGOn = () => S.calG || (S.calG = LS.get('calG', GRP_C.slice()));
-function calGrpBar() {
-  const on = calGOn(), all = active();
+function calGrpBar(all) {
+  const on = calGOn(); all = all || active();
   return `<div class="cgrp" data-noswipe>${GRP_C.map(g => { const n = all.filter(p => grpC(p) === g).length;
     return `<label class="${on.includes(g) ? 'on' : ''}" data-g="${g}"><input type="checkbox" data-calg="${g}" ${on.includes(g) ? 'checked' : ''}><span>${g}</span><small>${n}</small></label>`; }).join('')}</div>`;
 }
@@ -1181,7 +1180,7 @@ function homeHTML() {
   const list0 = active(), done0 = (DB()?.proposals || []).filter(p => p.stage >= 5), hv = S.homeV || LS.get('homeV', 'list');
   const seg = `<div class="seg s3" style="margin-top:4px"><button type="button" data-homev="list" class="${hv === 'list' ? 'on' : ''}">진행 중</button><button type="button" data-homev="cal" class="${hv === 'cal' ? 'on' : ''}">달력</button><button type="button" data-homev="done" class="${hv === 'done' ? 'on' : ''}">끝난 제안 <small>${done0.length}</small></button></div>`;
   if (hv === 'cal') return seg + calHTML();
-  if (hv === 'done') return seg + calGrpBar() + doneHTML(done0.filter(p => calGOn().includes(grpC(p))));
+  if (hv === 'done') return seg + calGrpBar(done0) + doneHTML(done0.filter(p => calGOn().includes(grpC(p))));
   const on = calGOn(), list = list0.filter(p => on.includes(grpC(p))), done = done0.filter(p => on.includes(grpC(p)));
   let h = seg + calGrpBar() + homeA(list);
   if (!sortP(list).length) h += list0.length ? '<div class="ak-empty">고른 그룹·기관에 진행 중인 제안이 없어요.<br>위 체크박스나 기관을 바꿔 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
@@ -1199,12 +1198,11 @@ function doneRow(p) {
 function doneHTML(L) {
   L = L.slice().sort((a, b) => String(b.due || '').localeCompare(String(a.due || '')));
   if (!L.length) return '<div class="ak-empty">끝난 제안이 없어요</div>';
-  const cnt = k => L.filter(p => rcOf(p) === k).length, won = L.filter(p => rcOf(p) === '수주'), dv = window.__DV || 'A';
+  const cnt = k => L.filter(p => rcOf(p) === k).length, won = L.filter(p => rcOf(p) === '수주');
   const decided = cnt('수주') + cnt('실주');
   const tiles = `<div class="dsum"><div><small>수주</small><b class="g">${cnt('수주')}건</b><em>${eok(won.reduce((a, p) => a + (+p.budget || 0), 0))}</em></div><div><small>실주</small><b class="r">${cnt('실주')}건</b></div><div><small>수주율</small><b>${decided ? Math.round(cnt('수주') / decided * 100) : 0}%</b><em>유찰·대기 제외</em></div></div>`;
-  if (dv === 'B') return RC.filter(([k]) => cnt(k)).map(([k, t]) => `<div class="sec"><i class="${t}"></i>${k} <small>${cnt(k)}건</small></div><div class="box">${L.filter(p => rcOf(p) === k).map(doneRow).join('')}</div>`).join('');
   const f = S.doneF || '전체', show = f === '전체' ? L : L.filter(p => rcOf(p) === f);
-  return (dv === 'C' ? tiles : '') + `<div class="chips" data-noswipe>${['전체', ...RC.map(x => x[0])].map(k => `<button class="chip ${f === k ? 'on' : ''}" type="button" data-donef="${k}">${k} <b>${k === '전체' ? L.length : cnt(k)}</b></button>`).join('')}</div>
+  return tiles + `<div class="chips" data-noswipe>${['전체', ...RC.map(x => x[0])].map(k => `<button class="chip ${f === k ? 'on' : ''}" type="button" data-donef="${k}">${k} <b>${k === '전체' ? L.length : cnt(k)}</b></button>`).join('')}</div>
     <div class="box">${show.map(doneRow).join('') || '<div class="ak-empty">해당하는 제안이 없어요</div>'}</div>`;
 }
 function homeA(list) {
