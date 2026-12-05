@@ -840,7 +840,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796484401';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796484766';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1260,12 +1260,13 @@ function qApply(inp) {
   let k = 0; box.querySelectorAll('[data-qt]').forEach(r => { const t = r.dataset.qt, i = q ? t.toLowerCase().indexOf(q) : -1, ok = !q || i >= 0; r.hidden = !ok; k += ok;
     // 어디서 찾았는지: 화면에 안 보이는 내용(상세·대응)에서 찾았으면 그 앞뒤 글을 한 줄로
     let sn = r.querySelector('.qsn'); const host = r.querySelector('.n') || r;
-    const vis = host.textContent.slice(0, host.textContent.length - (sn ? sn.textContent.length : 0));   // 찾은 곳 줄은 빼고 제목만 본다
-    const show = ok && q && !vis.toLowerCase().includes(q);
+    // 제목·번호처럼 이미 보이는 줄은 빼고, 상세 내용 줄에서 찾은 곳이 있으면 그 줄과 앞뒤 한 줄을 보여 준다(제목에도 있어도 보여 줌)
+    const rowVis = (r.textContent.slice(0, r.textContent.length - (sn ? sn.textContent.length : 0)) || '').toLowerCase(), L = t.split('\n').filter(l => l.trim() && !rowVis.includes(l.trim().toLowerCase()));   // 상세 내용 줄만
+    const li = q ? L.findIndex(l => l.toLowerCase().includes(q)) : -1;
+    const show = ok && q && (li >= 0 || !rowVis.includes(q));
     if (show) { if (!sn) { sn = document.createElement('small'); sn.className = 'qsn'; host.appendChild(sn); }
-      // 찾은 줄과 그 앞뒤 한 줄씩 (원문 그대로, 찾은 말은 표시)
-      const L = t.split('\n'), li = L.findIndex(l => l.toLowerCase().includes(q)), mk = l => { const j = l.toLowerCase().indexOf(q); return j < 0 ? esc(l) : esc(l.slice(0, j)) + '<mark>' + esc(l.substr(j, q.length)) + '</mark>' + esc(l.slice(j + q.length)); };
-      sn.innerHTML = li < 0 ? esc(t.slice(Math.max(0, i - 40), i + q.length + 40)) : L.slice(Math.max(0, li - 1), li + 2).filter(l => l.trim()).map(mk).join('<br>'); }
+      const mk = l => { const j = l.toLowerCase().indexOf(q); return j < 0 ? esc(l) : esc(l.slice(0, j)) + '<mark>' + esc(l.substr(j, q.length)) + '</mark>' + esc(l.slice(j + q.length)); };
+      sn.innerHTML = li < 0 ? esc(t.slice(Math.max(0, i - 40), i + q.length + 40)) : L.slice(Math.max(0, li - 1), li + 2).map(mk).join('<br>'); }
     else if (sn) sn.remove(); });
   n.hidden = !q; n.textContent = k ? k + '개 찾았어요' : '찾는 내용이 없어요';
 }
