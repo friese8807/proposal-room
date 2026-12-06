@@ -391,6 +391,10 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .tgadm{margin-top:10px}.tgadm small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.tgadm input{flex:1;min-width:0}
 [hidden]{display:none!important}.qsn{display:block;margin-top:3px;font-size:12px;color:var(--muted);font-weight:500;line-height:1.45}.qsn mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 mark.qhit{background:#ffd54a;color:#111;border-radius:3px;padding:0 2px;font-weight:700}
+.iq{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}.iq:first-child{border-top:0}.iq .n{flex:1;min-width:0}.iq .n .tag{font-size:11px;padding:1px 6px;margin-right:6px}.iq .n b{font-size:14px;font-weight:600}.iq .n small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}.iq.done{opacity:.55}
+.fp{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}.fp:first-child{border-top:0}.fp .k{flex:none;width:4.5em;font-size:13px;font-weight:700;color:var(--muted)}.fp .rfl{flex:1;min-width:0}.fp .none{flex:1;color:var(--muted);font-size:13px}.fp .chip{flex:none;padding:5px 10px;font-size:12.5px}
+.qt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}.qt:first-child{border-top:0}.qt .n{flex:1;min-width:0}.qt .n b{font-size:14px;font-weight:600}.qt .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}.qi{flex:none;display:flex;align-items:center;gap:4px}.qi input{width:4.2em;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--solid);color:var(--ink);font:inherit;font-size:14px}.qi small{color:var(--muted);font-size:12px}
+.bidc{padding:12px 14px;margin-top:12px}.bidc b.bad{color:var(--p-stop-ink)}.bw{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}.bw:first-child{border-top:0}.bw span{flex:1;min-width:0}.bw small{color:var(--muted);font-size:12px}.bw input{width:18px;height:18px;flex:none}.bwl{max-height:46vh;overflow:auto}
 .qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
 .pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
 .pvnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin:10px 0;text-align:center;font-size:14px;color:var(--muted)}.pvnav b{color:var(--ink);font-size:17px}
@@ -840,14 +844,14 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796484981';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796516352';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
 AppKit.keyboardSafe();
 const LS = AppKit.store('proposal-room');
 const { esc } = AppKit;
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 /* 서버 주소는 코드에 넣지 않는다(공개 저장소). 설정 화면이나 한 번 누르는 설정 링크(#setup=주소)로 이 휴대폰에만 기억 */
 (() => { const m = location.hash.match(/^#setup=(.+)$/); if (m) { LS.set('srv', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search); } })();
 const S = {
@@ -997,7 +1001,8 @@ function demoDB() {
     vocs: [], swot: { ours: '올포랜드', rivals: '한빛해양기술, 바다공간정보', os: ['GS인증 GIS 엔진 보유', '해양 3D 지도 구축 실적'], ow: ['신규 과업 PoC 부족'], rs: [], rw: [] },
     rplans: [{ t: '전차 사업자 이점 최대 활용', fix: '운영유지 사업단과 협업 강조' }], csf: [{ area: '공통', csf: '3D 구축 경험', our: '최근 3년 3건', cmp: '>', rival: '1건' }, { area: '기술', csf: 'GIS 엔진', our: 'GS인증 자사 엔진', cmp: '>', rival: '상용 엔진 구매' }],
     etc: { submit: '', evalDay: '', pm: '', spec: '80쪽 이내 · PDF', sspec: '쪽 제한 없음', print: '', weight: '기술 90% + 가격 10%', consort: '', design: '', ptDesign: '', printer: '', place: '마곡사옥' } }];
-  return { plan, toc, miles, routine: true, cal: { url: 'https://calendar.google.com/calendar/r' }, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
+  return { inqs: [{ id: 'i1', pid: 'p1', kind: 'RFP 질의', due: addD(T, 2), q: '3차원 지도 제작 범위에 기존 2D 해도 갱신이 포함되는지', a: '', done: false }, { id: 'i2', pid: 'p1', kind: '사전규격 의견', due: addD(T, -5), q: '하도급 제한 완화 요청', a: '반영 불가 회신', done: true }],
+    plan, toc, miles, routine: true, cal: { url: 'https://calendar.google.com/calendar/r' }, strat, acts, company, me: members[0], members, pending: [{ id: 'm7', name: '윤갯벌', team: '해양SI 1팀', at: addD(T, 0) }], proposals: P, items, reqs, checks, qas, slides, rivals, refs, rfpa };
 }
 /* 사업마다 복사하는 기본 제출 목록 [묶음, 이름, 부수] */
 const DEFAULT_CHECKS = [
@@ -1010,7 +1015,7 @@ const DEFAULT_CHECKS = [
 
 /* ── 서버 호출 ── 예시 모드는 같은 동작을 이 휴대폰 안의 예시 자료에 그대로 한다(화면 전체가 움직이게) */
 const DB = () => S.db;
-const TABLES = ['proposals', 'items', 'reqs', 'checks', 'qas', 'slides', 'acts', 'toc', 'miles', 'plan'];
+const TABLES = ['proposals', 'items', 'reqs', 'checks', 'qas', 'inqs', 'slides', 'acts', 'toc', 'miles', 'plan'];
 function applyLocal(action, p) {
   const db = DB();
   if (action === 'put') { const t = db[p.table] || (db[p.table] = []), i = t.findIndex(r => r.id === p.row.id); if (i < 0) t.push(p.row); else t[i] = { ...t[i], ...p.row }; }
@@ -1238,7 +1243,8 @@ function evalHTML() {
       <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
       <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
     ${!all.length && p.notice ? docsFillBtn(p) : ''}
-    <button class="add" type="button" data-newitem>＋ 평가항목 추가</button>
+    ${quantBox(p, all)}
+    <div class="row2"><button class="btn ghost" type="button" data-bulkwho="items">담당 한꺼번에</button><button class="btn ghost" type="button" data-newitem>＋ 평가항목 추가</button></div>
     <p class="note">상태 칸을 ${T_().tap} 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
 }
 
@@ -1287,6 +1293,7 @@ function reqHTML() {
       <span class="pg ${r.page ? '' : 'none'}">${r.page ? esc(r.page) + '쪽' : '쪽 —'}</span></div>`).join('') || '<div class="ak-empty">' + (all.length ? '해당하는 요구사항이 없어요' : 'RFP 분석에서 만든 추적표(엑셀)를 가져오세요') + '</div>'}</div>
     ${!all.length && p.notice ? docsFillBtn(p) : ''}
     <div class="row2"><button class="btn ghost" type="button" data-import>엑셀 가져오기</button><button class="btn ghost" type="button" data-newreq>직접 추가</button></div>
+    ${all.length ? '<button class="btn ghost" type="button" data-reqxls style="margin-top:8px">요구사항 대비표 엑셀로 내려받기</button>' : ''}
     <p class="note">엑셀은 'RFP 분석'에서 만든 요구사항 추적표를 그대로 쓰면 돼요. 요구사항 ID가 같으면 이름만 고치고 대응·쪽 번호는 지켜요.</p>`;
 }
 
@@ -1440,7 +1447,7 @@ function stratHTML() {
   if (seg === 'risk') return h + goCard(p, st) + riskBox(p, { only: !S.riskAll });
   if (seg === 'act') return h + actsHTML(p);
   if (!st) { loadRisk(p); return h + `<div class="ak-empty">아직 전략이 없어요</div>` + stratAsk(p, st); }
-  if (seg === 'rival') return h + rivalCards(st) + stratAsk(p, st);
+  if (seg === 'rival') return h + rivalCards(st) + bidCalc(p) + stratAsk(p, st);
   return h + goCard(p, st) + sec('전략 3가지', '', '전략마다 액션 플랜 3개') + themesHTML(p, st) + sec('평가항목별 우리 강점', 'var(--p-go-ink)', '배점 큰 순') + fitsHTML(p, st) + stratAsk(p, st);
 }
 /* ── 스토리보드 ── 제안서 쓰기 전 가장 먼저: 목차(장·절·항)마다 분량·담당(정/부)·작성 방법·평가항목, 작성 일정, 분량 배분.
@@ -1486,7 +1493,7 @@ function tocHTML(p) {
     const cd = (d.length ? c.lf : [c.r]).filter(r => +r.st >= 3).length;
     return `<div class="box toc ${isOpen ? 'open' : ''}"><button class="tch" type="button" data-tocopen="${k}"><span class="no">${esc(c.r.num || '')}</span><span class="n"><b>${esc(c.r.title)}</b><small>${d.length ? `${c.lf.length}개 · 완료 ${cd}` : (c.r.who ? esc(c.r.who) : '담당 미정')}</small></span><span class="pg">${c.pg}<small>쪽</small></span><span class="cv">${IC.down}</span></button>
       ${isOpen ? `<div class="tcb">${d.map(tocRow).join('')}<div class="tadd"><button class="chip add1" type="button" data-newtoc="${k}">＋ 아래에 추가</button><button class="chip" type="button" data-edittoc="${k}">장 고치기</button></div></div>` : ''}</div>`; }).join('');
-  return h + `<button class="add" type="button" data-newtoc="">＋ 장 추가</button>` + sbAsk(p, true);
+  return h + `<div class="row2"><button class="btn ghost" type="button" data-bulkwho="toc">담당 한꺼번에</button><button class="btn ghost" type="button" data-newtoc="">＋ 장 추가</button></div>` + sbAsk(p, true);
 }
 function tocRow(r) {
   const it = r.item ? `<span class="tag">${esc(r.item)}</span>` : '';
@@ -1781,7 +1788,78 @@ function subHTML() {
         <small>${c.done ? `${esc(c.by)} 확인 · ${md(c.at)}` : '담당 ' + esc(nameOf(c.who) || '없음')}</small></span>${c.qty ? `<span class="q">${esc(c.qty)}</span>` : ''}</div>`).join('') + '</div>'; }).join('') +
     (all.length ? '' : `<div class="ak-empty">아직 목록이 없어요</div>`) +
     `<div class="row2"><button class="btn ghost" type="button" data-newck>항목 추가</button><button class="btn ghost" type="button" data-copyck>${all.length ? '빠진 기본 항목 넣기' : '기본 목록 넣기'}</button></div>
-    <p class="note">칸을 ${T_().tap} 체크돼요. 누가 언제 확인했는지 남아요. 고치려면 항목 이름을 ${T_().dbl2}.</p>`;
+    <p class="note">칸을 ${T_().tap} 체크돼요. 누가 언제 확인했는지 남아요. 고치려면 항목 이름을 ${T_().dbl2}.</p>` + inqHTML(p) + filesHTML(p);
+}
+
+/* ── 질의·의견 ── 사전규격 의견등록·RFP 질의의 마감과 내용·답변 */
+function inqHTML(p) {
+  const L = of('inqs', p.id).sort((a, b) => (a.done - b.done) || String(a.due).localeCompare(String(b.due)));
+  return `<div class="sec"><i style="background:var(--p-violet-ink)"></i>질의·의견 <small>${L.filter(x => !x.done).length}건 진행</small></div>
+    <div class="box">${L.map(x => { const d = dday(x.due);
+      return `<div class="iq ${x.done ? 'done' : ''}" data-inq="${x.id}"><span class="n"><span class="tag ${x.kind === '사전규격 의견' ? 't-warn' : 't-blue'}">${esc(x.kind || '질의')}</span><b>${brk(x.q)}</b>${x.a ? `<small>답: ${esc(x.a)}</small>` : ''}</span>
+        <span class="tag dd ${!x.done && d <= 2 ? 't-stop' : ''}">${x.done ? '끝' : x.due ? '마감 ' + ddTxt(d) : '마감 없음'}</span></div>`; }).join('') || '<div class="ak-empty">사전규격 의견이나 RFP 질의를 적어 두면 마감을 챙겨요</div>'}</div>
+    <button class="add" type="button" data-newinq>＋ 질의·의견 추가</button>`;
+}
+function inqSheet(x) {
+  const n = !x, p = curP(); x = x || { id: uid(), pid: p.id, kind: 'RFP 질의', due: '', q: '', a: '', done: false };
+  openSheet(`<h2 class="sh-h">${n ? '질의·의견 추가' : '질의·의견'}</h2>
+    <div class="opts">${['RFP 질의', '사전규격 의견'].map(k => `<label class="chip ${x.kind === k ? 'on' : ''}"><input type="radio" name="f-ik" value="${k}" ${x.kind === k ? 'checked' : ''} hidden>${k}</label>`).join('')}</div>
+    <label class="fl"><span>마감일</span><input id="f-idue" type="date" value="${esc(String(x.due || '').slice(0, 10))}"></label>
+    <label class="fl"><span>질의·의견 내용</span><textarea id="f-iq">${esc(x.q)}</textarea></label>
+    <label class="fl"><span>발주기관 답변</span><textarea id="f-ia" placeholder="답변이 오면 적어 두세요">${esc(x.a)}</textarea></label>
+    <label class="fl" style="display:flex;gap:8px;align-items:center"><input id="f-idone" type="checkbox" ${x.done ? 'checked' : ''}><span style="margin:0">끝났어요 (제출·답변 완료)</span></label>
+    <button class="btn" type="button" data-saveinq="${x.id}">저장</button>${n ? '' : `<button class="btn ghost" type="button" data-delinq="${x.id}" style="margin-top:8px">삭제</button>`}`);
+}
+/* ── 제출본 파일 경로 ── 제안서·요약본·발표자료의 NAS 경로를 적어 두고 눌러서 복사 */
+const FILES = [['m', '제안서'], ['s', '요약본'], ['p', '발표자료']];
+const filesOf = p => { try { return JSON.parse(p.files || '{}') || {}; } catch (e) { return {}; } };
+function filesHTML(p) {
+  const f = filesOf(p);
+  return `<div class="sec"><i></i>제출본 파일 <small>NAS 경로</small></div><div class="box">${FILES.map(([k, t]) => `<div class="fp"><span class="k">${t}</span>
+    ${f[k] ? `<button class="rfl" type="button" data-cpp="${esc(f[k])}" title="${esc(f[k])}">${IC.doc || ''}<span>${esc(f[k])}</span></button>` : '<span class="none">아직 없음</span>'}
+    <button class="chip" type="button" data-editfile="${k}">${f[k] ? '고치기' : '적기'}</button></div>`).join('')}</div>`;
+}
+/* ── 정량평가 미리 계산 ── 정량 항목(경영상태·실적·인증 등)에 회사 정보 근거를 붙이고, 예상 점수를 적으면 합계를 보여 준다 */
+const isQuant = it => /정량|경영상태|신용|수행실적|실적 금액|실적 건수|기업 및 품질|품질인증|인증|수행능력/.test((it.cat || '') + ' ' + it.name) && !/가격/.test(it.name + (it.cat || ''));
+function quantProof(it) {
+  const co = DB().company || [], k = kind => co.filter(c => c.kind === kind), t = (it.cat || '') + it.name + (it.desc || '');
+  if (/경영상태|신용/.test(t)) return '신용등급 ' + (k('신용등급').map(c => c.name).join(', ') || '회사 정보에 없음');
+  if (/인증/.test(t)) return '인증 ' + k('인증').length + '개: ' + k('인증').map(c => c.name).join(', ');
+  if (/실적|수행능력/.test(t)) return '대표 실적 ' + k('대표 실적').length + '건 (회사 정보)';
+  return '';
+}
+function quantBox(p, all) {
+  const Q = all.filter(isQuant); if (!Q.length) return '';
+  const max = Q.reduce((a, x) => a + (+x.score || 0), 0), got = Q.reduce((a, x) => a + (x.exp === '' || x.exp == null ? 0 : +x.exp), 0), blank = Q.filter(x => x.exp === '' || x.exp == null).length;
+  return `<div class="sec"><i style="background:var(--p-go-ink)"></i>정량평가 미리 계산 <small>예상 ${got}/${max}점${blank ? ` · ${blank}개 미입력` : ''}</small></div>
+    <div class="box">${Q.map(x => `<div class="qt"><span class="n"><b>${brk(x.name)}</b><small>${esc(quantProof(x) || x.desc || '')}</small></span>
+      <label class="qi"><input type="number" inputmode="decimal" step="0.1" min="0" max="${+x.score || 0}" value="${x.exp === '' || x.exp == null ? '' : x.exp}" data-exp="${x.id}" placeholder="-"><small>/ ${x.score}</small></label></div>`).join('')}</div>
+    <p class="note">정량 항목에 예상 점수를 적어 두면 팀이 같이 봐요. 근거는 설정의 회사 정보에서 가져와요.</p>`;
+}
+/* ── 투찰금액 계산기 ── 예산(부가세 포함)·투찰률·낙찰하한율로 투찰금액과 하한 미달 여부 */
+function bidCalc(p) {
+  const b = +p.budget || 0, r = p.bidRate === '' || p.bidRate == null ? '' : +p.bidRate, fl = p.floor === '' || p.floor == null ? '' : +p.floor;
+  const amt = b && r ? Math.floor(b * r / 100) : 0, low = fl && r && r < fl;
+  return `<div class="box bidc"><div class="sec" style="margin:0 0 8px"><i style="background:var(--p-warn-ink)"></i>투찰금액 계산기</div>
+    <div class="row2"><label class="fl"><span>투찰률 (%)</span><input type="number" inputmode="decimal" step="0.001" value="${r}" data-bidf="bidRate" placeholder="예: 87.5"></label>
+      <label class="fl"><span>낙찰하한율 (%)</span><input type="number" inputmode="decimal" step="0.001" value="${fl}" data-bidf="floor" placeholder="협상계약은 비움"></label></div>
+    <table class="kv"><tr><th>예산</th><td>${b.toLocaleString('ko-KR')}원 (부가세 포함)</td></tr>
+      <tr><th>투찰금액</th><td><b class="${low ? 'bad' : ''}">${amt ? amt.toLocaleString('ko-KR') + '원' : '-'}</b>${amt ? ` <small>(공급가 ${Math.floor(amt / 1.1).toLocaleString('ko-KR')}원)</small>` : ''}</td></tr></table>
+    ${low ? `<p class="warnl">낙찰하한율 ${fl}%보다 낮아요. 하한 미달이면 탈락해요</p>` : ''}
+    ${st0(p)?.price ? `<p class="note" style="margin:6px 0 0">전략 권장: ${esc(st0(p).price)}</p>` : ''}</div>`;
+}
+const st0 = p => (DB().strat || []).find(x => x.pid === p.id);
+
+/* ── 담당 한꺼번에 ── 여러 줄을 골라 담당을 한 번에 (평가항목 / 스토리보드 목차: 정·부) */
+function bulkWhoSheet(table) {
+  const p = curP(), L = table === 'toc' ? tocLeaves(p.id) : of('items', p.id), mem = DB().members || [];
+  const lab = r => table === 'toc' ? `${esc(r.num || '')} ${esc(r.title)}` : `${esc(r.name)} <small>${r.score}점</small>`;
+  openSheet(`<h2 class="sh-h">담당 한꺼번에</h2><div class="sh-sub">고른 줄에 같은 담당을 넣어요</div>
+    <div class="row2"><label class="fl"><span>담당</span><select id="bw-who"><option value="">(비우기)</option>${mem.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+      ${table === 'toc' ? `<label class="fl"><span>자리</span><select id="bw-slot"><option value="who">정</option><option value="who2">부</option></select></label>` : ''}</div>
+    <div class="chips"><button class="chip" type="button" data-bwsel="none">담당 없는 줄만</button><button class="chip" type="button" data-bwsel="all">모두</button><button class="chip" type="button" data-bwsel="off">모두 해제</button></div>
+    <div class="box bwl">${L.map(r => `<label class="bw"><input type="checkbox" value="${r.id}" data-bwnone="${r.who ? 0 : 1}"><span>${lab(r)}</span><small>${esc([nameOf(r.who), table === 'toc' && nameOf(r.who2)].filter(Boolean).join(' / ') || '없음')}</small></label>`).join('') || '<div class="ak-empty">줄이 없어요</div>'}</div>
+    <button class="btn" type="button" data-bwsave="${table}">고른 줄에 넣기</button>`);
 }
 
 /* ── 발표 연습 ── */
@@ -2289,6 +2367,18 @@ function pickBody() {
 function pickSheet() { openSheet(`<h2 class="sh-h">제안 고르기</h2><div id="pkb">${pickBody()}</div>`); }
 const pickRedraw = () => { const b = $('#pkb'); if (b) b.innerHTML = pickBody(); };
 
+/* 요구사항 대비표(제안서 부록): 분류·ID·명칭·충족 여부·쪽 번호를 엑셀로 */
+async function reqXls() {
+  const p = curP(), L = of('reqs', p.id).slice().sort((a, b) => String(a.rid).localeCompare(String(b.rid), 'ko', { numeric: true }));
+  try { const X = await loadXLSX(), RESP = { '충족': '충족', '부분': '부분 충족', '미대응': '미충족' };
+    const ws = X.utils.aoa_to_sheet([['요구사항 분류', '요구사항 ID', '요구사항 명칭', '충족 여부', '제안서 쪽', '비고']].concat(L.map(r => [r.kind || '', r.rid, r.name, RESP[r.resp] || r.resp || '미정', r.page || '', ''])));
+    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 44 }, { wch: 10 }, { wch: 10 }, { wch: 20 }];
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '요구사항 대비표');
+    const blob = new Blob([X.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '요구사항대비표_' + String(p.name).replace(/[\\/:*?"<>|\[\]]/g, '').slice(0, 30) + '.xlsx';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    AppKit.toast(`${L.length}개를 내려받았어요`); } catch (e) { AppKit.toast(errText(e)); }
+}
 /* ── 엑셀 가져오기 (명함첩 contacts-import.js 방식: SheetJS 는 필요할 때만, 제목 줄 이름으로 칸 찾기) ── */
 let XLSXp;
 const loadXLSX = () => XLSXp ||= new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -2501,6 +2591,20 @@ document.addEventListener('click', async e => {
   if (d.delitem) { if (!AppKit.sure(t, '정말 삭제')) return; sheet.close(); return save('del', { table: 'items', id: d.delitem }, '삭제했어요'); }
   // 요구사항
   if (d.reqf) { S.reqF = d.reqf; return draw(); }
+  if (d.reqxls != null) return reqXls();
+  if (d.bulkwho) return bulkWhoSheet(d.bulkwho);
+  if (d.bwsel) { $$('#sb .bw input').forEach(c => { c.checked = d.bwsel === 'all' || (d.bwsel === 'none' && c.dataset.bwnone === '1'); }); return; }
+  if (d.bwsave) { const ids = $$('#sb .bw input:checked').map(c => c.value); if (!ids.length) return AppKit.toast('줄을 골라 주세요');
+    const who = val('bw-who'), slot = d.bwsave === 'toc' ? val('bw-slot') || 'who' : 'who', src = d.bwsave === 'toc' ? db.toc : db.items;
+    sheet.close(); return save('bulk', { table: d.bwsave, rows: src.filter(r => ids.includes(r.id)).map(r => ({ ...r, [slot]: who })) }, `${ids.length}줄에 넣었어요`); }
+  if (d.newinq != null) return inqSheet();
+  if (d.inq) return inqSheet(db.inqs.find(x => x.id === d.inq));
+  if (d.saveinq) { const q = val('f-iq'); if (!q) return AppKit.toast('내용을 적어 주세요');
+    const row = { id: d.saveinq, pid: curP().id, kind: ($('input[name=f-ik]:checked') || {}).value || 'RFP 질의', due: val('f-idue'), q, a: val('f-ia'), done: !!$('#f-idone')?.checked };
+    sheet.close(); return save('put', { table: 'inqs', row }, '저장했어요'); }
+  if (d.delinq) { if (!AppKit.sure(e.target, '삭제할까요?')) return; sheet.close(); return save('del', { table: 'inqs', id: d.delinq }, '삭제했어요'); }
+  if (d.editfile) { const p = curP(), f = filesOf(p), t = FILES.find(x => x[0] === d.editfile)[1], v = prompt(t + ' NAS 경로 (비우면 지워요)', f[d.editfile] || ''); if (v == null) return;
+    f[d.editfile] = v.trim(); return save('put', { table: 'proposals', row: { id: p.id, files: JSON.stringify(f) } }, '저장했어요'); }
   if (d.req) { reqSheet(db.reqs.find(x => x.id === d.req)); return markQ($('#sb'), S.qreq); }
   if (d.newreq != null) return reqSheet();
   if (d.pickresp) { const on = !t.classList.contains('on'); t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', on && c === t)); $('[data-savereq]').dataset.resp = on ? d.pickresp : ''; return; }
@@ -2592,6 +2696,10 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('input', e => { if (e.target.dataset?.q) qApply(e.target); });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.exp) { const v = e.target.value.trim(); const it = DB().items.find(x => x.id === e.target.dataset.exp); if (!it) return;
+    return save('put', { table: 'items', row: { ...it, exp: v === '' ? '' : Math.min(+it.score || 0, Math.max(0, +v)) } }); }
+  if (e.target.dataset?.bidf) { const v = e.target.value.trim(); return save('put', { table: 'proposals', row: { id: curP().id, [e.target.dataset.bidf]: v === '' ? '' : +v } }); }
+  if (e.target.name === 'f-ik') { $$('#sb .opts .chip').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); return; }
   if (e.target.dataset?.orgf != null) { LS.set('orgF', e.target.value); return $('#pkb') ? pickRedraw() : draw(); }
   const pg = e.target.dataset?.pickg; if (pg) { const on = (S.pickG || GRP_C).filter(g => g !== pg); if (e.target.checked) on.push(pg); S.pickG = GRP_C.filter(g => on.includes(g)); LS.set('pickG', S.pickG); return pickRedraw(); }
   const cg = e.target.dataset?.calg;
