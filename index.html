@@ -851,7 +851,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796519426';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796568831';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -2038,9 +2038,9 @@ function setHTML() {
     h += `<div class="sec"><i></i>팀원 부르기</div><div class="row2"><button class="btn" type="button" data-invite>초대 링크 보내기</button><button class="btn ghost" type="button" data-invite="copy">초대 문구 복사</button></div>
       <p class="note">링크를 연 사람이 이름·팀·숫자 6자리로 가입을 신청하면, 여기서 승인해야 쓸 수 있어요.</p>`;
     const on = d.g2b?.search || S.demo;
-    h += `<div class="sec"><i style="background:var(--p-violet-ink)"></i>개찰알림 연결 <small>${on ? '연결됨 ✓' : '공고 검색에 필요'}</small></div>
+    h += `<div class="sec"><i style="background:var(--p-violet-ink)"></i>개찰알림 연결 <small>${on ? '연결됨 ✓' : '올포오션에 없는 공고 검색용'}</small></div>
       <details class="box" style="padding:12px 14px" ${on ? '' : 'open'}><summary style="cursor:pointer;font-size:13.5px;font-weight:700">${on ? '연결 정보 바꾸기' : '개찰알림 서버 주소·연결 암호 넣기'}</summary>
-      <p class="note" style="text-align:left;margin:8px 0 10px">개찰알림 앱 → 설정 → 서버 연결 칸에 있는 주소와 연결 암호를 그대로 넣어 주세요. 이 서버에만 저장되고 팀원에게는 보이지 않아요. 감시 중인 공고는 연결 없이도 보여요.</p>
+      <p class="note" style="text-align:left;margin:8px 0 10px">개찰알림 앱 → 설정 → 서버 연결 칸에 있는 주소와 연결 암호를 그대로 넣어 주세요. 이 서버에만 저장되고 팀원에게는 보이지 않아요. 공고 목록은 올포오션에서 바로 읽어서 연결 없이도 보여요. 연결하면 올포오션에 없는 공고도 나라장터 전체에서 찾아요.</p>
       <label class="fl"><span>개찰알림 서버 주소</span><input id="g2url" type="url" autocapitalize="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
       <label class="fl"><span>연결 암호</span><input id="g2tok" type="text" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <button class="btn" type="button" data-g2b>연결하고 시험하기</button></details>`;
@@ -2142,7 +2142,7 @@ function rivalsHTML(d) {
     return `<div class="rv"><b>${String(r.dt).slice(0, 4)}.${md(r.dt)} · ${brk(r.name)}</b><small>${esc(r.org)} · ${r.n}개사 · 1위 ${esc(r.winner || '-')} · ${us}${rv ? '<br>동종 ' + rv : ''}</small></div>`;
   }).join('') + `<p class="note">개찰알림 전적(최근 1년)에서 골랐어요${d.total > d.list.length ? ` · ${d.total}건 중 ${d.list.length}건` : ''}.</p>`;
 }
-/* ── 나라장터 공고에서 고르기 ── 제안실 서버가 개찰알림 서버에 물어본다(감시 중인 공고 + 검색). 예시 모드는 지어낸 공고 */
+/* ── 나라장터 공고에서 고르기 ── 제안실 서버가 올포오션 '공고' 탭을 읽는다(없는 공고 검색만 개찰알림에). 예시 모드는 지어낸 공고 */
 function demoRisk() {   // 예시 모드 제약 점검 — RFP 문장도 지어낸 것
   const R = (cat, level, title, q, ours, fix) => ({ cat, level, title, q: [q], ours, fix });
   return { n: 61000, co: 6, list: [
@@ -2170,7 +2170,7 @@ function demoNotices(q) {
   const pre = [{ pre: true, no: 'R26BD0000201', name: '2027년 해양조사 자료 통합 플랫폼 구축', org: '조달청', demand: '국립해양조사원', price: 1650000000, postDt: addD(T, -6) + ' 09:00', closeDt: addD(T, -1) + ' 18:00', bidNos: 'R26BK0000101' },
     { pre: true, no: 'R26BD0000202', name: '해양 관측자료 품질관리 시스템 고도화', org: '조달청', demand: '국립해양조사원', price: 720000000, postDt: addD(T, -2) + ' 10:00', closeDt: addD(T, 3) + ' 18:00', bidNos: '' }];
   return { watch: mark(watch), found: t ? mark(pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase()))) : null,
-    pre: t ? pre.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t)) : [], note: '' };
+    pre: (t ? pre.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t)) : pre).filter(n => n.closeDt.slice(0, 10) >= T), note: '', src: 'ocean', at: T + ' 09:00' };
 }
 async function noticeFetch(q) {
   S.nbusy = true; S.nq = q || ''; S.norg = '';
@@ -2187,7 +2187,7 @@ function noticeRows(list, start) {
 }
 function noticeBody() {
   const r = S.nres;
-  if (!r) return '<p class="note">개찰알림에서 공고를 불러오는 중이에요…</p>';
+  if (!r) return '<p class="note">올포오션에서 공고를 불러오는 중이에요…</p>';
   /* 올포오션 입찰 탭과 같은 도구: 마감순·관련순·발주처별·최신순 + 발주처 고르기 (고른 정렬은 기억) */
   let by = S.nsort || LS.get('nsort', 'rel'); if (!NSORT.some(x => x[0] === by)) by = by === 'due' ? 'close' : 'rel'; S.nsort = by;
   const all = r.found ? r.found : r.watch, orgOf = n => n.demand || n.org || '기관 없음';
@@ -2205,18 +2205,18 @@ function noticeBody() {
     S.nlist = flat;
   }
   return `<form class="nsrch" data-nform><input id="nq" type="search" enterkeyhint="search" placeholder="사업명·기관·공고번호로 검색" value="${esc(S.nq || '')}"><button class="btn sm" type="submit">검색</button></form>
-    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건</small>` : `개찰알림 감시 중인 공고 <small>${r.watch.length}건</small>`}
-      ${r.found ? '<button class="chip r" type="button" data-nclear>감시 목록 보기</button>' : ''}</div>
+    <div class="sec" style="margin:10px 2px 6px"><i></i>${r.found ? `검색 결과 <small>${r.found.length}건${r.src === 'g2b' ? ' · 나라장터 전체(개찰알림)' : ''}</small>` : `올포오션 입찰공고 <small>${r.watch.length}건${r.at ? ' · ' + esc(String(r.at).slice(5, 16).replace('-', '/')) + ' 수집' : ''}</small>`}
+      ${r.found ? '<button class="chip r" type="button" data-nclear>전체 공고 보기</button>' : ''}</div>
     ${all.length ? `<div class="tools1"><div class="segs" role="group">${NSORT.map(([k, t]) => `<button type="button" class="${by === k ? 'on' : ''}" data-nsort="${k}">${t}</button>`).join('')}</div>
       <select id="norg" class="orgsel ${S.norg ? 'on' : ''}" aria-label="발주처로 거르기"><option value="">발주처 전체</option>${orgs.map(([o, n]) => `<option value="${esc(o)}" ${S.norg === o ? 'selected' : ''}>${esc(o)} (${n})</option>`).join('')}</select></div>` : ''}
-    ${rows || `<div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 공고가 없어요' : '감시 중인 공고가 없어요. 검색해 보세요'))}</div>`}</div>`}
-    ${r.found ? preBlock(r) : ''}
+    ${rows || `<div class="box">${noticeRows(list) || `<div class="ak-empty">${esc(r.note || (r.found ? '찾는 입찰공고가 없어요' : '마감 전 입찰공고가 없어요. 검색해 보세요'))}</div>`}</div>`}
+    ${preBlock(r)}
     <button class="btn ghost" type="button" data-direct>공고 없이 직접 입력</button>`;
 }
 function preBlock(r) {   // 검색 때 사전규격도 함께 — 발주처 거르기는 같이 적용, 줄 번호는 S.nlist 뒤에 이어 붙인다
   const pre = (r.pre || []).filter(n => !S.norg || (n.demand || n.org) === S.norg), st = (S.nlist || []).length;
   S.nlist = (S.nlist || []).concat(pre);
-  return `<div class="sec" style="margin:14px 2px 6px"><i style="background:var(--p-warn-ink,#b7791f)"></i>사전규격 <small>${pre.length}건 · 최근 30일</small></div>
+  return `<div class="sec" style="margin:14px 2px 6px"><i style="background:var(--p-warn-ink,#b7791f)"></i>사전규격 <small>${pre.length}건 · ${r.src === 'g2b' ? '최근 30일' : '의견 마감 전'}</small></div>
     <div class="box">${pre.length ? noticeRows(pre, st) : `<div class="ak-empty">${esc(r.preNote || '찾는 사전규격이 없어요')}</div>`}</div>`;
 }
 function fromNotice(n) {
@@ -2250,7 +2250,7 @@ async function docsShow(no) {
   const d = S.docs[no].d, pt = $('#f-pt');
   if (d.pt && pt && !pt.dataset.touched) pt.value = d.pt;   // 사람이 고친 발표일은 덮어쓰지 않는다
 }
-async function newProposal() {   // 공고부터 고르고(감시 중 + 검색) 채워진 입력 화면으로. 공고가 없으면 '직접 입력'
+async function newProposal() {   // 공고부터 고르고(올포오션 공고·사전규격 + 검색) 채워진 입력 화면으로. 공고가 없으면 '직접 입력'
   openSheet(`<h2 class="sh-h">어느 공고로 제안할까요?</h2><div class="sh-sub">나라장터 공고를 고르면 사업명·기관·예산·마감이 채워져요</div><div id="nbody">${noticeBody()}</div>`);
   if (!S.nres || S.nq) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); }
 }

@@ -397,8 +397,8 @@ function rivals_(pid) {
 }
 
 /* ── 나라장터 공고 고르기 ──
-   ① 개찰알림이 감시 중인 공고: 개찰알림 시트 '감시' 탭을 읽기만 한다(나라장터 호출 없음)
-   ② 검색: 개찰알림 서버의 search 에 대신 물어본다 — 나라장터 호출 한도·주소 개편 처리를 개찰알림 한곳에서 하도록.
+   ① 목록: 올포오션 시트 '공고' 탭을 읽기만 한다(나라장터 호출 없음 — 아래 oceanNotices_)
+   ② 올포오션 목록에 없는 공고 검색: 개찰알림 서버의 search 에 대신 물어본다 — 나라장터 호출 한도·주소 개편 처리를 개찰알림 한곳에서 하도록.
       개찰알림 서버 주소·연결 암호는 관리자가 앱 설정에서 넣고, 스크립트 속성(G2B_URL·G2B_TOKEN)에만 둔다 */
 /* 관심 단어 — 올포오션 기본 관심 단어(friese8807/badapan Code.gs DEFAULT_KW.words, 2026-12)를 그대로 가져왔다.
    관리자가 앱 설정에서 고치면 스크립트 속성 KW 에 저장한다. 점수는 올포오션과 같다: 제목에 들어간 단어 수, 같으면 긴 단어(4자 이상)가 많은 쪽 */
@@ -417,26 +417,47 @@ function kwSet_(req) {
   if (!uniq.length) PropertiesService.getScriptProperties().deleteProperty('KW'); else PropertiesService.getScriptProperties().setProperty('KW', JSON.stringify(uniq));
   return { ok: true, data: { n: kwList_().length, words: kwList_() } };
 }
+/* 공고 목록은 올포오션 '공고' 탭 한 곳에서 읽는다(올포오션 서버가 매시간 모은다 — 앱마다 시기가 달라지지 않게).
+   입찰공고·사전규격 중 마감(사전규격은 의견 마감)이 안 지난 것. 검색은 이 목록에서 먼저 찾고, 없을 때만 개찰알림 검색(최근 30일)에 물어본다 */
+const OCEAN_BOOK = '16JNgBpbwJA0ANLNXqpqCiw6vo3OsR8RiwbeISH42_0c';   // 올포오션 데이터 시트
+function oceanNotices_(today) {
+  const sh = SpreadsheetApp.openById(prop_('OCEAN_BOOK') || OCEAN_BOOK).getSheetByName('공고');
+  const v = sh ? sh.getDataRange().getValues() : []; if (v.length < 2) return { bids: [], pre: [], at: '' };
+  const H = v[0].map(String), ix = {}; H.forEach((h, i) => { ix[h] = i; });
+  const g = (r, k) => { const x = ix[k] == null ? '' : r[ix[k]]; return x instanceof Date ? kstFmt_(x, k === 'closeTime' || k === 'collectedAt' ? (k === 'closeTime' ? 'HH:mm' : 'yyyy-MM-dd HH:mm') : 'yyyy-MM-dd') : String(x == null ? '' : x).trim(); };
+  const bids = [], pre = [], seen = {}; let at = '';
+  for (let i = 1; i < v.length; i++) {
+    const r = v[i], kind = g(r, 'kind'), no = g(r, 'no'), close = g(r, 'close').slice(0, 10), ca = g(r, 'collectedAt');
+    if (ca > at) at = ca;
+    if ((kind !== '입찰공고' && kind !== '사전규격') || !no || (close && close < today) || seen[kind + no]) continue;
+    seen[kind + no] = 1;
+    const tm = g(r, 'closeTime').replace(/^(\d):/, '0$1:');
+    const n = { no: no, name: g(r, 'title'), org: g(r, 'org'), demand: g(r, 'demand'), price: Number(g(r, 'budget')) || 0,
+      closeDt: close ? close + (tm ? ' ' + tm : '') : '', opengDt: '', postDt: g(r, 'posted'), url: g(r, 'url') };
+    if (kind === '사전규격') { n.pre = true; n.bidNos = ''; pre.push(n); } else bids.push(n);
+  }
+  return { bids: bids, pre: pre, at: at };
+}
 function notices_(q) {
   q = String(q || '').trim().slice(0, 60);
-  const out = { watch: [], found: null, note: '' }, today = kstFmt_(new Date(), 'yyyy-MM-dd');
-  try {
-    const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('감시'), n = sh ? sh.getLastRow() : 0;
-    if (n > 1) out.watch = sh.getRange(2, 7, n - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } })
-      .filter(w => w && w.no && (!w.closeDt || String(w.closeDt).slice(0, 10) >= today)).map(pickN_);
-    kwMark_(out.watch);
-  } catch (e) { out.note = '개찰알림 감시 목록을 열지 못했어요: ' + String(e.message || e).slice(0, 80); }
+  const out = { watch: [], pre: [], found: null, note: '', src: 'ocean', at: '' }, today = kstFmt_(new Date(), 'yyyy-MM-dd');
+  let O = null;
+  try { O = oceanNotices_(today); out.watch = kwMark_(O.bids); out.pre = kwMark_(O.pre); out.at = O.at; }
+  catch (e) { out.note = '올포오션 공고 목록을 열지 못했어요: ' + String(e.message || e).slice(0, 80); }
   if (!q) return out;
+  const k = qN_(q), hit = n => qN_(n.name).indexOf(k) >= 0 || qN_(n.demand).indexOf(k) >= 0 || qN_(n.org).indexOf(k) >= 0 || n.no.toLowerCase().indexOf(k) >= 0;
+  out.found = out.watch.filter(hit); out.pre = out.pre.filter(hit);
+  if (out.found.length || out.pre.length) return out;
+  // 올포오션 목록(관심 단어로 모은 공고)에 없으면 개찰알림 검색으로 나라장터 전체에서 찾는다
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
-  if (!url || !tok) { out.found = []; out.note = '검색은 관리자가 설정에서 개찰알림을 연결하면 돼요. 지금은 감시 중인 공고만 고를 수 있어요'; return out; }
-  const C = CacheService.getScriptCache(), ck = 'nq2:' + Utilities.base64EncodeWebSafe(q).slice(0, 200), hit = C.get(ck);
-  if (hit) { const h = JSON.parse(hit); out.found = h.f || []; out.pre = h.p || []; return out; }
+  if (!url || !tok) { out.note = '올포오션 공고에 없어요. 관리자가 설정에서 개찰알림을 연결하면 나라장터 전체에서도 찾아요'; return out; }
+  out.src = 'g2b';
+  const C = CacheService.getScriptCache(), ck = 'nq2:' + Utilities.base64EncodeWebSafe(q).slice(0, 200), ch = C.get(ck);
+  if (ch) { const h = JSON.parse(ch); out.found = h.f || []; out.pre = h.p || []; return out; }
   const r = g2bCall_(url, tok, { action: 'search', text: q, days: 30, kinds: ['Servc'] });
   if (!r.ok) { out.found = []; out.note = r.message; return out; }
-  // 지난 공고는 빼고, 관심 단어 많은 순으로 (100건까지 — 앱에서 마감 순으로도 다시 정렬한다)
   out.found = kwMark_((r.data.items || []).map(pickN_).filter(n => !n.closeDt || String(n.closeDt).slice(0, 10) >= today)).slice(0, 100);
   if (!out.found.length && r.data.note) out.note = '찾는 공고가 없어요 (최근 30일 용역)';
-  // 사전규격도 함께 (개찰알림 preSearch — 예전 개찰알림이면 조용히 빈 목록)
   const pr = g2bCall_(url, tok, { action: 'preSearch', text: q, days: 30 });
   out.pre = pr.ok ? (pr.data.items || []).slice(0, 50) : [];
   if (!pr.ok && !/알 수 없는 요청/.test(pr.message)) out.preNote = pr.message;
