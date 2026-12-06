@@ -486,7 +486,7 @@ function g2bConn_(req) {
 /* ── 공고문 본문 읽기 ──
    개찰알림 검색(공고번호)으로 첨부파일 목록을 받아, 제안요청서·과업지시서·공고문(.hwpx·.docx)을 내려받아 표를 읽는다.
    찾는 것: 평가배점 기준표(평가항목·배점), 요구사항(고유번호·명칭·분류), 제출 서류, 제안서 평가(발표) 날짜.
-   .hwp(옛 한글)·.pdf 는 아직 읽지 못해 '못 읽은 파일'로 알려 준다. 공고마다 6시간 기억 */
+   .hwp(옛 한글)는 hwpRead_ 로, .pdf 는 드라이브 글자 인식으로 읽는다. 공고마다 6시간 기억 */
 /* RFP 본문에서 제안서·요약본 분량(쪽) 찾기 — '150장(300쪽) 이내', '200페이지 이내', '양면 100장 이내'(→200쪽), '요약본 30장(30쪽 단면)'
    한 줄에 제안서·요약본이 함께 있으면 '요약' 앞뒤로 나눠 읽는다. 못 찾으면 빈칸 */
 function pgLimits_(text) {
@@ -504,7 +504,7 @@ function pgLimits_(text) {
 function noticeDocs_(no) {
   no = String(no || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(no)) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '공고번호가 이상해요' };
-  const C = CacheService.getScriptCache(), ck = 'docs14:' + no, hit = C.get(ck);
+  const C = CacheService.getScriptCache(), ck = 'docs15:' + no, hit = C.get(ck);
   if (hit) return JSON.parse(hit);
   const url = prop_('G2B_URL'), tok = prop_('G2B_TOKEN');
   if (!url || !tok) return { files: [], items: [], reqs: [], checks: [], pt: '', note: '관리자가 설정에서 개찰알림을 연결하면 RFP 본문도 읽어요' };
@@ -527,17 +527,17 @@ function noticeDocs_(no) {
   order.forEach(f => {
     const ext = (String(f.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(), rec = { name: f.name, ok: false, why: '' };
     out.files.push(rec);
-    if (!/^(hwpx|docx|pdf)$/.test(ext)) { rec.why = ext === 'hwp' ? '옛 한글(.hwp)은 아직 못 읽어요' : '읽지 않는 파일'; return; }
+    if (!/^(hwpx|hwp|docx|pdf)$/.test(ext)) { rec.why = '읽지 않는 파일'; return; }
     // 같은 이름의 .hwpx 가 있으면 PDF(같은 문서)는 건너뛴다
-    if (ext === 'pdf' && order.some(g => g !== f && /\.(hwpx|docx)$/i.test(g.name) && g.name.replace(/\.[^.]+$/, '') === f.name.replace(/\.[^.]+$/, ''))) { rec.why = '같은 문서의 한글 파일로 읽었어요'; rec.dup = true; return; }
+    if (ext === 'pdf' && order.some(g => g !== f && /\.(hwpx|hwp|docx)$/i.test(g.name) && g.name.replace(/\.[^.]+$/, '') === f.name.replace(/\.[^.]+$/, ''))) { rec.why = '같은 문서의 한글 파일로 읽었어요'; rec.dup = true; return; }
     if (Date.now() - t0 > 150000) { rec.why = '시간이 모자라 건너뜀'; return; }
     try {
       const res = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true, followRedirects: true });
       const b = res.getBlob(), by = b.getBytes(), isPdf = ext === 'pdf';
-      const okHead = isPdf ? by.length > 4 && by[0] === 0x25 && by[1] === 0x50 : by.length > 4 && by[0] === 0x50 && by[1] === 0x4B;   // %P(DF) / PK(zip)
+      const okHead = by.length > 4 && (isPdf ? by[0] === 0x25 && by[1] === 0x50 : ext === 'hwp' ? (by[0] & 255) === 0xD0 && (by[1] & 255) === 0xCF : by[0] === 0x50 && by[1] === 0x4B);   // %P(DF) / OLE(hwp) / PK(zip)
       if (res.getResponseCode() >= 400 || !okHead) { rec.why = '내려받지 못했어요(' + res.getResponseCode() + ')'; return; }
       if (isPdf && by.length > 20 * 1024 * 1024) { rec.why = 'PDF가 너무 커요(20MB 넘음)'; return; }
-      const doc = ext === 'hwpx' ? hwpxRead_(b) : isPdf ? pdfRead_(b, f.name) : docxRead_(b), got = docExtract_(doc);
+      const doc = ext === 'hwpx' ? hwpxRead_(b) : ext === 'hwp' ? hwpRead_(b) : isPdf ? pdfRead_(b, f.name) : docxRead_(b), got = docExtract_(doc);
       rec.ok = true; rec.found = { items: got.items.length, reqs: got.reqs.length, checks: got.checks.length };
       if (got.items.length > out.items.length) out.items = got.items;
       got.reqs.forEach(q => { if (!out.reqs.some(x => x.rid === q.rid)) out.reqs.push(q); });
@@ -582,6 +582,144 @@ function hwpxRead_(blob) {
   const parts = Utilities.unzip(blob.setContentType('application/zip')).filter(f => /Contents\/section\d+\.xml$/i.test(f.getName()))
     .sort((a, b) => Number(a.getName().replace(/\D/g, '')) - Number(b.getName().replace(/\D/g, '')));
   return xmlRead_(parts.map(f => f.getDataAsString('UTF-8')).join(''), 'tbl', 'tr', 'tc', 'p', 't');
+}
+/* .hwp(한글 5.x) = OLE 묶음 파일 안의 BodyText/SectionN 스트림(압축된 레코드). 표(tbl 셀)와 문단을 hwpx 와 같은 모양으로 모은다.
+   배포용(복사 방지) 문서는 ViewText 를 풀어 읽는다 */
+function hwpRead_(blob) {
+  const u8 = new Uint8Array(blob.getBytes ? blob.getBytes() : blob), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const U16 = o => dv.getUint16(o, true), U32 = o => dv.getUint32(o, true);
+  if (U32(0) !== 0xE011CFD0) throw new Error('한글(.hwp) 파일이 아니에요');
+  const ss = 1 << U16(0x1E), ms = 1 << U16(0x20), cut = U32(0x38), off = s => (s + 1) * ss;
+  // FAT
+  const difat = []; for (let i = 0; i < 109; i++) { const s = U32(0x4C + i * 4); if (s < 0xFFFFFFFA) difat.push(s); }
+  for (let s = U32(0x44), n = U32(0x48); n-- > 0 && s < 0xFFFFFFFA;) { const per = ss / 4 - 1; for (let i = 0; i < per; i++) { const x = U32(off(s) + i * 4); if (x < 0xFFFFFFFA) difat.push(x); } s = U32(off(s) + per * 4); }
+  const fat = []; difat.forEach(s => { for (let i = 0; i < ss / 4; i++) fat.push(U32(off(s) + i * 4)); });
+  const chain = (s, tbl) => { const out = []; for (let g = 0; s < 0xFFFFFFFA && g < 1e6; g++) { out.push(s); s = tbl[s]; } return out; };
+  const readBig = (s, size) => { const out = new Uint8Array(chain(s, fat).length * ss); chain(s, fat).forEach((x, i) => out.set(u8.subarray(off(x), off(x) + ss), i * ss)); return out.subarray(0, size); };
+  // 디렉터리
+  const dir = readBig(U32(0x30), 1 << 30), dd = new DataView(dir.buffer, dir.byteOffset, dir.byteLength), ents = [];
+  for (let o = 0; o + 128 <= dir.length; o += 128) { const nl = dd.getUint16(o + 64, true); let name = ''; for (let i = 0; i + 2 < nl; i += 2) name += String.fromCharCode(dd.getUint16(o + i, true));
+    ents.push({ name, type: dir[o + 66], l: dd.getUint32(o + 68, true), r: dd.getUint32(o + 72, true), c: dd.getUint32(o + 76, true), s: dd.getUint32(o + 116, true), size: dd.getUint32(o + 120, true) }); }
+  const root = ents[0], mfat = []; chain(U32(0x3C), fat).forEach(s => { for (let i = 0; i < ss / 4; i++) mfat.push(U32(off(s) + i * 4)); });
+  const mini = root.s < 0xFFFFFFFA ? readBig(root.s, root.size) : new Uint8Array(0);
+  const read = e => { if (e.size >= cut) return readBig(e.s, e.size); const c = chain(e.s, mfat), out = new Uint8Array(c.length * ms); c.forEach((x, i) => out.set(mini.subarray(x * ms, x * ms + ms), i * ms)); return out.subarray(0, e.size); };
+  const kids = i => { const out = [], walk = j => { if (j >= ents.length || j > 0xFFFFFFF0) return; const e = ents[j]; walk(e.l); out.push(e); walk(e.r); }; walk(ents[i].c); return out; };
+  const top = kids(0), find = n => top.filter(e => e.name === n)[0];
+  const fh = find('FileHeader'); if (!fh) throw new Error('한글 파일 머리가 없어요');
+  const flags = new DataView(read(fh).buffer).getUint32(36, true);
+  if (flags & 2) throw new Error('암호가 걸린 한글 파일이에요');
+  const dist = !!(flags & 4), store = find(dist ? 'ViewText' : 'BodyText'); if (!store) throw new Error('본문이 없어요');
+  const secs = kids(ents.indexOf(store)).filter(e => /^Section\d+$/.test(e.name)).sort((a, b) => +a.name.slice(7) - +b.name.slice(7));
+  const tables = [], paras = [];
+  secs.forEach(e => {
+    let b = read(e);
+    if (dist) b = hwpUndist_(b);
+    if (flags & 1) b = inflate_(b);
+    hwpRecords_(b, tables, paras);
+  });
+  return { tables, paras };
+}
+/* 레코드 나열 → 문단·표 */
+function hwpRecords_(b, tables, paras) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), R = [];
+  for (let o = 0; o + 4 <= b.length;) { const h = dv.getUint32(o, true); let size = h >>> 20; o += 4; if (size === 0xFFF) { size = dv.getUint32(o, true); o += 4; }
+    R.push({ tag: h & 0x3FF, lv: (h >>> 10) & 0x3FF, o, size }); o += size; }
+  const PH = 66, PT = 67, CH = 71, LH = 72, TB = 77;
+  const endOf = i => { let j = i + 1; while (j < R.length && R[j].lv > R[i].lv) j++; return j; };
+  const text = r => { let s = ''; for (let k = 0; k + 1 < r.size;) { const c = dv.getUint16(r.o + k, true); k += 2;
+    if (c >= 32) { s += String.fromCharCode(c); continue; }
+    if (c === 9) { s += ' '; k += 14; continue; }
+    if (c === 10 || c === 13) { s += '\n'; continue; }
+    if (c === 24) { s += '-'; continue; } if (c === 30 || c === 31) { s += ' '; continue; }
+    if (c === 0 || (c >= 25 && c <= 29)) continue;
+    k += 14; } return s; };
+  const ctrlId = r => { const x = dv.getUint32(r.o, true); return String.fromCharCode(x >>> 24, (x >>> 16) & 255, (x >>> 8) & 255, x & 255); };
+  // 범위 안의 문단들을 읽고, 읽은 문단 글을 돌려준다
+  const walk = (i, end) => { const got = [];
+    while (i < end) {
+      const r = R[i]; if (r.tag !== PH) { i++; continue; }
+      const e = endOf(i); let t = '';
+      for (let j = i + 1; j < e; j++) {
+        const q = R[j]; if (q.lv !== r.lv + 1) continue;
+        if (q.tag === PT) t += text(q);
+        else if (q.tag === CH && ctrlId(q) === 'tbl ') table(j, endOf(j));
+        else if (q.tag === CH && !/^(head|foot)$/.test(ctrlId(q))) walk(j + 1, endOf(j)).forEach(x => paras.push(x));
+      }
+      t = t.replace(/\s+/g, ' ').trim(); paras.push(t); got.push(t); i = e;
+    }
+    return got; };
+  const table = (c, ce) => { const lv = R[c].lv + 1, cells = []; let rows = 0;
+    for (let j = c + 1; j < ce; j++) { const q = R[j]; if (q.lv !== lv) continue;
+      if (q.tag === TB && q.size >= 8) rows = dv.getUint16(q.o + 4, true);
+      if (q.tag === LH) { let k = j + 1; while (k < ce && !(R[k].lv === lv && R[k].tag === LH)) k++;
+        const row = q.size >= 12 ? dv.getUint16(q.o + 10, true) : 0, col = q.size >= 10 ? dv.getUint16(q.o + 8, true) : 0;
+        cells.push({ row, col, t: walk(j + 1, k).filter(Boolean).join('\n') }); j = k - 1; } }
+    const out = []; cells.forEach(x => { const r = rows && x.row < rows ? x.row : out.length - 1 < 0 ? 0 : out.length - 1; while (out.length <= r) out.push([]); out[r].push(x); });
+    tables.push({ rows: out.map(r => r.sort((a, b) => a.col - b.col).map(x => x.t)) }); };
+  walk(0, R.length);
+}
+/* 배포용 문서: 첫 레코드(256바이트)에 든 씨앗으로 MS rand 수열을 만들어 AES-128 키를 꺼내고, 나머지를 ECB 로 푼다 */
+function hwpUndist_(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), h = dv.getUint32(0, true);
+  if ((h & 0x3FF) !== 28 || (h >>> 20) !== 256) throw new Error('배포용 문서 머리를 못 찾았어요');
+  const d = b.slice(4, 260); let seed = new DataView(d.buffer).getUint32(0, true) >>> 0;
+  const rnd = () => { seed = (Math.imul(seed, 214013) + 2531011) >>> 0; return (seed >>> 16) & 0x7FFF; };
+  for (let i = 0; i < 256;) { const v = rnd() & 0xFF, n = (rnd() & 0xF) + 1; for (let k = 0; k < n && i < 256; k++, i++) if (i >= 4) d[i] ^= v; }
+  const keyOff = (d[0] & 0x0F) + 4, key = d.slice(keyOff, keyOff + 16);
+  const body = b.subarray(260), n = body.length - body.length % 16;
+  return aesEcbDecrypt_(key, body.subarray(0, n));
+}
+/* AES-128 ECB 풀기 (작은 구현) */
+function aesEcbDecrypt_(key, data) {
+  const S = new Uint8Array(256), Si = new Uint8Array(256); let p = 1, q = 1;
+  do { p = p ^ ((p << 1) & 0xFF) ^ (p & 0x80 ? 0x1B : 0); q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 0xFF; if (q & 0x80) q ^= 0x09;
+    const x = q ^ ((q << 1 | q >> 7) & 0xFF) ^ ((q << 2 | q >> 6) & 0xFF) ^ ((q << 3 | q >> 5) & 0xFF) ^ ((q << 4 | q >> 4) & 0xFF) ^ 0x63; S[p] = x; Si[x] = p; } while (p !== 1);
+  S[0] = 0x63; Si[0x63] = 0;
+  const xt = a => ((a << 1) ^ (a & 0x80 ? 0x1B : 0)) & 0xFF, mul = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = xt(a); b >>= 1; } return r; };
+  const w = new Uint8Array(176); w.set(key); for (let i = 16, rc = 1; i < 176; i += 4) { let t = w.slice(i - 4, i);
+    if (i % 16 === 0) { t = [S[t[1]] ^ rc, S[t[2]], S[t[3]], S[t[0]]]; rc = xt(rc); } for (let k = 0; k < 4; k++) w[i + k] = w[i - 16 + k] ^ t[k]; }
+  const out = new Uint8Array(data.length), s = new Uint8Array(16);
+  for (let o = 0; o < data.length; o += 16) {
+    for (let i = 0; i < 16; i++) s[i] = data[o + i] ^ w[160 + i];
+    for (let rd = 9; rd >= 0; rd--) {
+      // InvShiftRows + InvSubBytes
+      const t = s.slice(); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) s[((c + r) % 4) * 4 + r] = Si[t[c * 4 + r]];
+      for (let i = 0; i < 16; i++) s[i] ^= w[rd * 16 + i];
+      if (rd) for (let c = 0; c < 4; c++) { const a = s.slice(c * 4, c * 4 + 4);
+        s[c * 4] = mul(a[0], 14) ^ mul(a[1], 11) ^ mul(a[2], 13) ^ mul(a[3], 9); s[c * 4 + 1] = mul(a[0], 9) ^ mul(a[1], 14) ^ mul(a[2], 11) ^ mul(a[3], 13);
+        s[c * 4 + 2] = mul(a[0], 13) ^ mul(a[1], 9) ^ mul(a[2], 14) ^ mul(a[3], 11); s[c * 4 + 3] = mul(a[0], 11) ^ mul(a[1], 13) ^ mul(a[2], 9) ^ mul(a[3], 14); }
+    }
+    out.set(s, o);
+  }
+  return out;
+}
+/* raw deflate 풀기 (zlib 머리 없는 것) */
+function inflate_(src) {
+  let out = new Uint8Array(Math.max(1024, src.length * 4)), op = 0, bp = 0, bb = 0, bc = 0;
+  const need = n => { if (op + n > out.length) { const x = new Uint8Array(Math.max(out.length * 2, op + n)); x.set(out); out = x; } };
+  const bit = () => { if (!bc) { bb = src[bp++]; bc = 8; } const v = bb & 1; bb >>= 1; bc--; return v; };
+  const bits = n => { let v = 0; for (let i = 0; i < n; i++) v |= bit() << i; return v; };
+  const build = lens => { const cnt = new Uint16Array(16), offs = new Uint16Array(16), sym = new Uint16Array(lens.length);
+    lens.forEach(l => cnt[l]++); cnt[0] = 0; for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + cnt[i - 1];
+    lens.forEach((l, s) => { if (l) sym[offs[l]++] = s; }); return { cnt, sym }; };
+  const dec = t => { let code = 0, first = 0, idx = 0; for (let l = 1; l < 16; l++) { code |= bit(); const c = t.cnt[l]; if (code - first < c) return t.sym[idx + code - first]; idx += c; first = (first + c) << 1; code <<= 1; } throw new Error('압축 풀기 실패'); };
+  const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  let fl = null, fd = null;
+  for (let last = 0; !last && bp <= src.length;) {
+    last = bit(); const type = bits(2);
+    if (type === 0) { bc = 0; const len = src[bp] | src[bp + 1] << 8; bp += 4; need(len); out.set(src.subarray(bp, bp + len), op); op += len; bp += len; continue; }
+    let lt, dt;
+    if (type === 1) { if (!fl) { const l = new Array(288).fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280, 288); fl = build(l); fd = build(new Array(30).fill(5)); } lt = fl; dt = fd; }
+    else if (type === 2) { const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, ORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15], cl = new Array(19).fill(0);
+      for (let i = 0; i < hc; i++) cl[ORD[i]] = bits(3); const ct = build(cl), L = [];
+      while (L.length < hl + hd) { const s = dec(ct); if (s < 16) L.push(s); else if (s === 16) { const p = L[L.length - 1], n = 3 + bits(2); for (let i = 0; i < n; i++) L.push(p); } else { const n = s === 17 ? 3 + bits(3) : 11 + bits(7); for (let i = 0; i < n; i++) L.push(0); } }
+      lt = build(L.slice(0, hl)); dt = build(L.slice(hl)); }
+    else throw new Error('압축 형식 오류');
+    for (;;) { const s = dec(lt); if (s < 256) { need(1); out[op++] = s; continue; } if (s === 256) break;
+      const len = LB[s - 257] + bits(LX[s - 257]), ds = dec(dt), dist = DB[ds] + bits(DX[ds]); need(len); for (let i = 0; i < len; i++, op++) out[op] = out[op - dist]; }
+  }
+  return out.subarray(0, op);
 }
 function docxRead_(blob) {
   const f = Utilities.unzip(blob.setContentType('application/zip')).filter(x => x.getName() === 'word/document.xml')[0];

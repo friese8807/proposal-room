@@ -851,7 +851,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796568831';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796575620';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -2228,7 +2228,7 @@ function fromNotice(n) {
 /* ── RFP 본문으로 채우기 ── 공고를 고르면 서버가 RFP(제안요청서·과업지시서)·공고문(.hwpx)을 읽어 평가항목·요구사항·제출 서류·발표일을 찾는다.
    만들기를 누르면 제안과 함께 넣는다. 못 읽은 파일(옛 한글·PDF)은 이름과 까닭을 보여 준다 */
 function demoDocs() {
-  return { files: [{ name: '제안요청서.hwpx', ok: true }, { name: '입찰공고문.hwp', ok: false, why: '옛 한글(.hwp)은 아직 못 읽어요' }, { name: '과업지시서.pdf', ok: true }],
+  return { files: [{ name: '제안요청서.hwpx', ok: true }, { name: '입찰공고문.hwp', ok: true }, { name: '과업지시서.pdf', ok: true }],
     items: [['경영상태', 5], ['유사 사업실적', 5], ['사업 이해도', 10], ['추진전략', 5], ['추진체계', 10], ['사업추진 방법론', 5], ['운영', 10], ['예방 및 점검', 5], ['장애대응 및 복구', 5], ['보안 요구사항', 5], ['제약사항', 5], ['일정관리', 5], ['위험 및 이슈관리', 10], ['교육훈련', 5], ['인수인계', 5], ['기술지원', 5]].map(([name, score]) => ({ name, score })),
     reqs: [['SER-001', '보안 기본사항 준수', '보안'], ['SER-002', '관리적·물리적 보안 준수', '보안'], ['MPR-001', '유지보수 및 운영 업무범위', '관리'], ['MPR-002', '시스템 운영 관리', '관리'], ['MHR-001', '유지관리 인력 관리', '인력']].map(([rid, name, kind]) => ({ rid, name, kind })),
     checks: ['제안서 및 제안요약서', '신용평가등급 확인서', '유사사업 수행실적 증명서'], pt: addD(kToday(), 16), note: '' };
