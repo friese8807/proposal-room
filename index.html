@@ -393,7 +393,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 mark.qhit{background:#ffd54a;color:#111;border-radius:3px;padding:0 2px;font-weight:700}
 .iq{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}.iq:first-child{border-top:0}.iq .n{flex:1;min-width:0}.iq .n .tag{font-size:11px;padding:1px 6px;margin-right:6px}.iq .n b{font-size:14px;font-weight:600}.iq .n small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}.iq.done{opacity:.55}
 .fp{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}.fp:first-child{border-top:0}.fp .k{flex:none;width:4.5em;font-size:13px;font-weight:700;color:var(--muted)}.fp .rfl{flex:1;min-width:0}.fp .none{flex:1;color:var(--muted);font-size:13px}.fp .chip{flex:none;padding:5px 10px;font-size:12.5px}
-.qt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}.qt:first-child{border-top:0}.qt .n{flex:1;min-width:0}.qt .n b{font-size:14px;font-weight:600}.qt .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}.qi{flex:none;display:flex;align-items:center;gap:4px}.qi input{width:4.2em;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--solid);color:var(--ink);font:inherit;font-size:14px}.qi small{color:var(--muted);font-size:12px}
+.qt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}.qt:first-child{border-top:0}.qt .n{flex:1;min-width:0}.qt .n b{font-size:14px;font-weight:600}.qt .n small.why{color:var(--ink);opacity:.8}.qt .n small.nof{color:var(--p-warn-ink);font-weight:700}.qt .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}.qi{flex:none;display:flex;align-items:center;gap:4px}.qi input{width:4.2em;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--solid);color:var(--ink);font:inherit;font-size:14px}.qi small{color:var(--muted);font-size:12px}
 .bidc{padding:12px 14px;margin-top:12px}.bidc b.bad{color:var(--p-stop-ink)}.bw{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}.bw:first-child{border-top:0}.bw span{flex:1;min-width:0}.bw small{color:var(--muted);font-size:12px}.bw input{width:18px;height:18px;flex:none}.bwl{max-height:46vh;overflow:auto}
 .qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
 .pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
@@ -844,7 +844,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796516352';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796516860';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1832,9 +1832,9 @@ function quantBox(p, all) {
   const Q = all.filter(isQuant); if (!Q.length) return '';
   const max = Q.reduce((a, x) => a + (+x.score || 0), 0), got = Q.reduce((a, x) => a + (x.exp === '' || x.exp == null ? 0 : +x.exp), 0), blank = Q.filter(x => x.exp === '' || x.exp == null).length;
   return `<div class="sec"><i style="background:var(--p-go-ink)"></i>정량평가 미리 계산 <small>예상 ${got}/${max}점${blank ? ` · ${blank}개 미입력` : ''}</small></div>
-    <div class="box">${Q.map(x => `<div class="qt"><span class="n"><b>${brk(x.name)}</b><small>${esc(quantProof(x) || x.desc || '')}</small></span>
+    <div class="box">${Q.map(x => `<div class="qt"><span class="n"><b>${brk(x.name)}</b>${x.expWhy ? `<small class="why">${esc(x.expWhy).replace(/\n/g, '<br>')}</small>` : `<small>${esc(quantProof(x) || x.desc || '')}</small><small class="nof">RFP 산식 확인 전</small>`}</span>
       <label class="qi"><input type="number" inputmode="decimal" step="0.1" min="0" max="${+x.score || 0}" value="${x.exp === '' || x.exp == null ? '' : x.exp}" data-exp="${x.id}" placeholder="-"><small>/ ${x.score}</small></label></div>`).join('')}</div>
-    <p class="note">정량 항목에 예상 점수를 적어 두면 팀이 같이 봐요. 근거는 설정의 회사 정보에서 가져와요.</p>`;
+    <p class="note">RFP의 정량평가 산식을 확인해 회사 정보로 계산한 점수예요(산식·계산은 항목 아래). 'RFP 산식 확인 전'인 항목은 정기 작업이 RFP를 읽으면 채워져요. 점수는 고칠 수 있어요.</p>`;
 }
 /* ── 투찰금액 계산기 ── 예산(부가세 포함)·투찰률·낙찰하한율로 투찰금액과 하한 미달 여부 */
 function bidCalc(p) {

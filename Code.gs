@@ -21,7 +21,7 @@ const SHEETS = {
   '목차': ['id', 'pid', 'ord', 'num', 'lvl', 'title', 'how', 'rid', 'item', 'pg', 'spg', 'who', 'who2', 'st', 'due', 'updBy', 'updAt'],   // 스토리보드 목차: lvl 1=장 2=절 3=항, pg 분량(쪽), spg 요약본 쪽, who/who2 담당(정/부), st 0~3
   '일정': ['id', 'pid', 'd', 'lane', 'title', 'done', 'updBy', 'updAt'],
   '계획서': ['id', 'pid', 'at', 'abbr', 'client', 'period', 'scope', 'goals', 'related', 'traits', 'brisks', 'vocs', 'swot', 'rplans', 'csf', 'etc', 'updBy', 'updAt'],   // 제안전략계획서(id = pid). 목록·표 칸은 JSON 글자   // 스토리보드 일정: lane 서류준비·제안서·발표자료·내외부 점검
-  '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt', 'exp'],   // exp = 정량 예상 점수
+  '평가': ['id', 'pid', 'name', 'score', 'who', 'st', 'cat', 'desc', 'updBy', 'updAt', 'exp', 'expWhy'],   // exp = 정량 예상 점수, expWhy = RFP 산식과 계산 근거
   '요구': ['id', 'pid', 'rid', 'kind', 'name', 'resp', 'page', 'detail', 'updBy', 'updAt'],
   '체크': ['id', 'pid', 'grp', 'name', 'qty', 'who', 'done', 'by', 'at', 'updBy', 'updAt'],
   '질의': ['id', 'pid', 'kind', 'due', 'q', 'a', 'done', 'updBy', 'updAt'],   // 사전규격 의견·RFP 질의: 마감·내용·답변
