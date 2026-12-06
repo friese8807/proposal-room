@@ -36,6 +36,33 @@ const NUM = { budget: 1, stage: 1, score: 1, exp: 1, st: 1, no: 1, sec: 1, year:
 const BOOL = { done: 1 };
 
 /* ── 요청 받기 ── 응답은 { ok:true, data } / { ok:false, code, message } */
+/* 속도(2026-12, 올포오션과 같은 방법): Utilities.formatDate 는 부를 때마다 구글 서버를 거쳐 느리다(목록 수백 줄이면 수십 초).
+   1990년 이후 한국 시각은 늘 UTC+9 라 계산으로 바로 만들고, 그 전(시트의 '시각만' 칸 = 1899-12-30)이나 처음 보는 형식은 Utilities 로 하고 결과를 기억한다 */
+var kstF0_ = {};
+function kstFmt_(d, f) {
+  var t = (d instanceof Date ? d : new Date(d)).getTime();
+  if (t > 6.3e11) {
+    var z = new Date(t + 324e5), x = z.toISOString(), Y = x.slice(0, 4), M = x.slice(5, 7), D = x.slice(8, 10), h = x.slice(11, 13), m = x.slice(14, 16), s = x.slice(17, 19);
+    switch (f) {
+      case 'yyyy-MM-dd': return Y + '-' + M + '-' + D;
+      case 'yyyyMMdd': return Y + M + D;
+      case 'yyyyMMddHHmm': return Y + M + D + h + m;
+      case 'yyyy-MM-dd HH:mm': return Y + '-' + M + '-' + D + ' ' + h + ':' + m;
+      case 'yyyy-MM-dd HH:mm:ss': return Y + '-' + M + '-' + D + ' ' + h + ':' + m + ':' + s;
+      case "yyyy-MM-dd'T'HH:mm": return Y + '-' + M + '-' + D + 'T' + h + ':' + m;
+      case "yyyy-MM-dd'T'HH:mm:ss": return Y + '-' + M + '-' + D + 'T' + h + ':' + m + ':' + s;
+      case 'MM/dd HH:mm': return M + '/' + D + ' ' + h + ':' + m;
+      case 'MM-dd HH:mm': return M + '-' + D + ' ' + h + ':' + m;
+      case 'HH:mm': return h + ':' + m;
+      case 'HH:mm:ss': return h + ':' + m + ':' + s;
+      case 'H': return String(+h);
+      case 'u': return String(z.getUTCDay() || 7);
+    }
+  }
+  var k = f + '|' + t;
+  return kstF0_[k] || (kstF0_[k] = Utilities.formatDate(new Date(t), 'Asia/Seoul', f));
+}
+
 function doPost(e) { return out_(handle_(parse_(e && e.postData && e.postData.contents))); }
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -261,8 +288,8 @@ function tgSend_(memberId, text) {
 }
 function notifyDaily() { notifyDaily_(true); }
 function notifyDaily_(force) {
-  const P = SP_(), now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
-  if (!P.getProperty('TG_TOKEN') || (!force && (Number(Utilities.formatDate(now, TZ, 'H')) < 8 || P.getProperty('NOTIFY_DAY') === today))) return;
+  const P = SP_(), now = new Date(), today = kstFmt_(now, 'yyyy-MM-dd');
+  if (!P.getProperty('TG_TOKEN') || (!force && (Number(kstFmt_(now, 'H')) < 8 || P.getProperty('NOTIFY_DAY') === today))) return;
   P.setProperty('NOTIFY_DAY', today);
   tgPoll_();
   const dd = d => d ? Math.round((new Date(String(d).slice(0, 10) + 'T00:00:00+09:00') - new Date(today + 'T00:00:00+09:00')) / 864e5) : null;
@@ -392,7 +419,7 @@ function kwSet_(req) {
 }
 function notices_(q) {
   q = String(q || '').trim().slice(0, 60);
-  const out = { watch: [], found: null, note: '' }, today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const out = { watch: [], found: null, note: '' }, today = kstFmt_(new Date(), 'yyyy-MM-dd');
   try {
     const sh = SpreadsheetApp.openById(prop_('G2B_BOOK') || G2B_BOOK).getSheetByName('감시'), n = sh ? sh.getLastRow() : 0;
     if (n > 1) out.watch = sh.getRange(2, 7, n - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } })
@@ -596,7 +623,7 @@ function docExtract_(doc) {
   });
   // 제안서 평가(발표) 날짜 — 오늘 이후인 것만
   let pt = '';
-  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), all = P.join('\n');
+  const today = kstFmt_(new Date(), 'yyyy-MM-dd'), all = P.join('\n');
   const dm = all.match(/(제안서\s*(?:평가|발표)|제안\s*설명회|발표\s*평가|기술\s*평가)[^\n]{0,60}?(20\d{2})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})/);
   if (dm) { const d = dm[2] + '-' + ('0' + dm[3]).slice(-2) + '-' + ('0' + dm[4]).slice(-2); if (d >= today) pt = d; }
   return { items, reqs, checks, pt };
@@ -846,7 +873,7 @@ function refNow_(pid, me) {
   if (!tok) return fail_('관리자가 설정에서 \'지금 찾기\' 열쇠를 넣어야 해요');
   const C = CacheService.getScriptCache(), ck = 'refnow:' + pid;
   if (C.get(ck)) return fail_('방금 요청했어요. 10분쯤 뒤에 다시 해 주세요');
-  const nowS = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm");
+  const nowS = kstFmt_(new Date(), "yyyy-MM-dd'T'HH:mm");
   withLock_(() => { put_('proposals', [{ id: pid, refReq: nowS }], me); return {}; });
   const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/claude_code/routines/' + (prop_('ROUTINE_ID') || ROUTINE_ID) + '/fire', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -912,8 +939,8 @@ function writeAll_(name, rows) {
   if (n) s.getRange(2, 1, n, cols.length).setNumberFormat('@').setValues(rows.map(r => cols.map(k => r[k] == null ? '' : String(r[k]))));
   rows0_[name] = rows.map(o => Object.assign({}, o));
 }
-const cellIn_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v);
-const now_ = () => Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+const cellIn_ = v => v instanceof Date ? kstFmt_(v, 'yyyy-MM-dd') : String(v == null ? '' : v);
+const now_ = () => kstFmt_(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
 
 /* ── 처음 한 번 (편집기에서 실행) ── 시트를 만들고 서버 주소·연결 링크를 실행 기록에 적는다 */
 function setup() {
