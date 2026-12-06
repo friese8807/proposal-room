@@ -395,6 +395,7 @@ mark.qhit{background:#ffd54a;color:#111;border-radius:3px;padding:0 2px;font-wei
 .fp{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid var(--line)}.fp:first-child{border-top:0}.fp .k{flex:none;width:4.5em;font-size:13px;font-weight:700;color:var(--muted)}.fp .rfl{flex:1;min-width:0}.fp .none{flex:1;color:var(--muted);font-size:13px}.fp .chip{flex:none;padding:5px 10px;font-size:12.5px}
 .qt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line)}.qt:first-child{border-top:0}.qt .n{flex:1;min-width:0}.qt .n b{font-size:14px;font-weight:600}.qt .n small.why{color:var(--ink);opacity:.8}.qt .n small.nof{color:var(--p-warn-ink);font-weight:700}.qt .n small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}.qi{flex:none;display:flex;align-items:center;gap:4px}.qi input{width:4.2em;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--solid);color:var(--ink);font:inherit;font-size:14px}.qi small{color:var(--muted);font-size:12px}
 .bidc{padding:12px 14px;margin-top:12px}.bidc b.bad{color:var(--p-stop-ink)}.bw{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}.bw:first-child{border-top:0}.bw span{flex:1;min-width:0}.bw small{color:var(--muted);font-size:12px}.bw input{width:18px;height:18px;flex:none}.bwl{max-height:46vh;overflow:auto}
+.erule{padding:0}.erule summary{display:flex;flex-direction:column;gap:2px;padding:12px 14px;cursor:pointer;list-style:none}.erule summary small{color:var(--muted);font-size:12px}.erule .eb{padding:0 14px 12px;font-size:13.5px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}.ev .n small.grd{color:var(--p-violet-ink);font-weight:700}
 .qwho{margin:-4px 0 10px;font-size:13px;color:var(--muted)}.qwho b{color:var(--accent)}.qwho span{font-size:12px}
 .pvst{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);touch-action:pan-y}.pvcv{display:block;width:100%;height:auto}
 .pvnav{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin:10px 0;text-align:center;font-size:14px;color:var(--muted)}.pvnav b{color:var(--ink);font-size:17px}
@@ -844,7 +845,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796516860';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796517220';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1239,8 +1240,8 @@ function evalHTML() {
   return pickHTML(p) + `<div class="sum"><div><b>${s.pct}%</b><small>배점 기준</small></div><div><b>${s.itDone}/${s.it}</b><small>완료</small></div>
     <div><b style="color:${s.late ? 'var(--p-stop-ink)' : 'inherit'}">${s.late}</b><small>늦음</small></div><div><b>${all.filter(x => x.who === me && x.st < 3).length}</b><small>내 할 일</small></div></div>
     <div class="chips"><button class="chip ${S.mineOnly ? '' : 'on'}" data-mine="0" type="button">전체 <b>${all.length}</b></button><button class="chip ${S.mineOnly ? 'on' : ''}" data-mine="1" type="button">내 담당만 <b>${all.filter(x => x.who === me).length}</b></button></div>
-    ${qBox('eval', '평가항목·설명 검색')}<div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"${qAttr('eval', [it.name, it.cat, it.desc, nameOf(it.who)])}><span class="sc"><b>${it.score}</b><small>점</small></span>
-      <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small></span>
+    ${evalRuleBox(p)}${qBox('eval', '평가항목·설명 검색')}<div class="box">${list.map(it => `<div class="ev ${late(it, p) ? 'late' : ''}" data-item="${it.id}"${qAttr('eval', [it.name, it.cat, it.desc, nameOf(it.who)])}><span class="sc"><b>${it.score}</b><small>점</small></span>
+      <span class="n"><b>${brk(it.name)}</b><small>${esc(nameOf(it.who) || '담당 없음')}${late(it, p) ? ' · 늦어요' : ''}</small>${it.grade ? `<small class="grd">차등 ${esc(it.grade)}</small>` : ''}</span>
       <button class="st st${it.st}" type="button" data-cyc="${it.id}">${ST[it.st]}</button></div>`).join('') || '<div class="ak-empty">평가항목이 없어요</div>'}</div>
     ${!all.length && p.notice ? docsFillBtn(p) : ''}
     ${quantBox(p, all)}
@@ -1248,6 +1249,11 @@ function evalHTML() {
     <p class="note">상태 칸을 ${T_().tap} 미착수 → 작성 중 → 검토 → 완료로 바뀌어요. 배점 10점 이상 항목이 마감이 가까운데 덜 됐으면 빨갛게 보여요.</p>`;
 }
 
+/* RFP 평가 방식(차등점수제 등): 적용 여부·등급 비율·RFP 원문 근거 — 정기 작업이 RFP에서 찾아 채운다 */
+function evalRuleBox(p) {
+  if (!p.evalRule) return of('items', p.id).length ? '<p class="note" style="margin:0 2px 10px">차등점수제 등 평가 방식은 아직 RFP에서 확인 전이에요.</p>' : '';
+  return `<details class="box erule" ${S.eruleOpen ? 'open' : ''}><summary><b>평가 방식 (RFP)</b><small>차등점수제·등급 비율 · ${T_().tap} 원문 근거</small></summary><div class="eb">${esc(p.evalRule).replace(/\n/g, '<br>')}</div></details>`;
+}
 /* 검색창: 다시 그리지 않고 줄만 숨긴다(입력 중 글자판이 닫히지 않게) */
 const qBox = (k, ph) => `<div class="qbox"><input type="search" data-q="${k}" placeholder="${ph}" value="${esc(S['q' + k] || '')}" autocomplete="off"><small class="qn" hidden></small></div>`;
 const qAttr = (k, a) => { const t = a.filter(Boolean).join('\n'), q = (S['q' + k] || '').trim().toLowerCase(); return ` data-qt="${esc(t)}"${q && !t.toLowerCase().includes(q) ? ' hidden' : ''}`; };
