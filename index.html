@@ -109,8 +109,9 @@ button{touch-action:manipulation}
 .ak-sheet::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:200px;background:var(--solid)}
 .ak-grab{flex:none;padding:8px 0 12px;touch-action:none;cursor:grab}
 .ak-grab::before{content:"";display:block;width:40px;height:5px;border-radius:9px;margin:0 auto;background:color-mix(in srgb,var(--ink) 18%,transparent)}
-.ak-x{display:none;position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;place-items:center;border:0;border-radius:50%;
+.ak-x{display:grid;position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;place-items:center;border:0;border-radius:50%;
   background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.ak-sheet .body>:first-child{padding-right:38px}
 .ak-x:hover{background:color-mix(in srgb,var(--ink) 16%,transparent)}
 .ak-sheet .body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
@@ -220,8 +221,7 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
     transform:translate(-50%,calc(-50% + 30px));opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
   .ak-sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
   .ak-sheet::after,.ak-sheet .ak-grab{display:none}
-  .ak-sheet .body{padding-top:44px}
-  .ak-x{display:grid}
+  .ak-sheet .body{padding-top:22px}
 }
 
 
@@ -856,7 +856,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796616116';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796616983';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -2115,6 +2115,7 @@ function detailSheet(id) {
   const s = stats(p);
   openSheet(`<h2 class="sh-h">${brk(p.name)}</h2><div class="sh-sub">${esc(p.org)}${p.result ? ` · <b>${esc(p.result)}</b>` : ''}</div>
     <div class="stage">${STAGES.map((n, i) => `<button type="button" data-setstage="${i}" class="${i === p.stage ? 'on' : i < p.stage ? 'past' : ''}">${n}</button>`).join('')}</div>
+    <button class="btn" type="button" id="stsave" data-savestage="" hidden>단계 저장</button>
     <table class="kv"><tr><th>예산</th><td>${(+p.budget || 0).toLocaleString('ko-KR')}원 (${eok(p.budget)})</td></tr>
       ${p.posted ? `<tr><th>공고일</th><td>${md(p.posted)} ${gcalA('post', p, '＋캘린더')}</td></tr>` : ''}<tr><th>제출 마감</th><td>${md(p.due)} ${hm(p.due)} · ${ddTxt(dday(p.due))} ${gcalA('due', p, '＋캘린더')}</td></tr><tr><th>발표</th><td>${md(p.pt)} · ${ddTxt(dday(p.pt))} ${gcalA('pt', p, '＋캘린더')}</td></tr>
       <tr><th>제안 PM</th><td>${esc(p.pmName || nameOf(p.pm) || '-')}</td></tr>${p.sales ? `<tr><th>담당영업</th><td>${esc(p.sales)}</td></tr>` : ''}</table>
@@ -2274,7 +2275,7 @@ function pFormSheet(p) {
     <label class="fl"><span>공고일</span><input id="f-posted" type="date" value="${esc(String(p.posted || '').slice(0, 10))}"></label>
     <label class="fl"><span>제출 마감</span><input id="f-due" type="datetime-local" value="${esc(p.due)}"></label>
     <label class="fl"><span>발표일</span><input id="f-pt" type="date" value="${esc(p.pt)}"></label>
-    <button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>`);
+    ${n ? '' : `<div class="row2">`}${n ? '' : `<button class="btn ghost" type="button" data-back="${p.id}">이전 화면</button>`}<button class="btn" type="button" data-savep="${p.id}" data-new="${n ? 1 : ''}" data-notice="${esc(p.notice || '')}">${n ? '만들기 (기본 제출 목록도 넣어요)' : '저장'}</button>${n ? '' : '</div>'}`);
   if (from) { docsShow(p.notice); $('#f-pt')?.addEventListener('input', e => { e.target.dataset.touched = '1'; }); }
 }
 /* RFP 상세(평가기준·요구사항 상세설명): 없으면 그 제안의 RFP를 다시 읽어 한 번 채운다 */
@@ -2505,6 +2506,7 @@ document.addEventListener('click', async e => {
   if (d.nsort) { S.nsort = d.nsort; LS.set('nsort', d.nsort); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
   if (d.pickn) return pFormSheet(fromNotice(S.nlist[+d.pickn]));
   if (d.nclear != null) { await noticeFetch(''); const b = $('#nbody'); if (b) b.innerHTML = noticeBody(); return; }
+  if (d.back) return detailSheet(d.back);
   if (d.editp) return pFormSheet(db.proposals.find(p => p.id === d.editp));
   if (d.savep) {
     const name = val('f-name'); if (!name) return AppKit.toast('사업명을 적어 주세요');
@@ -2531,7 +2533,11 @@ document.addEventListener('click', async e => {
   if (d.delp) { const p = db.proposals.find(x => x.id === d.delp);   // 제안 삭제는 이름을 보여 주는 확인 창으로 한 번 더 묻는다
     if (!p || !confirm(`'${p.name}' 제안을 지울까요?\n평가항목·요구사항·제출 체크·할 일도 함께 지워져요.`)) return;
     sheet.close(); return save('del', { table: 'proposals', id: d.delp }, '삭제했어요. 관리자는 시트 휴지통에서 되살릴 수 있어요'); }
-  if (d.setstage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.setstage } }, `${STAGES[+d.setstage]} 단계로 바꿨어요`); return detailSheet(p.id); }
+  if (d.setstage) {   // 단계는 눌러서 고르고 '단계 저장'을 눌러야 저장
+    const p = db.proposals.find(x => x.id === S.cur), i = +d.setstage, b = $('#stsave');
+    t.parentNode.querySelectorAll('button').forEach((x, j) => x.className = j === i ? 'on' : j < i ? 'past' : '');
+    b.dataset.savestage = i; b.textContent = `'${STAGES[i]}' 단계로 저장`; b.hidden = i === +p.stage; return; }
+  if (d.savestage) { const p = db.proposals.find(x => x.id === S.cur); await save('put', { table: 'proposals', row: { id: p.id, stage: +d.savestage } }, `${STAGES[+d.savestage]} 단계로 바꿨어요`); return detailSheet(p.id); }
   if (d.result) { await save('put', { table: 'proposals', row: { id: S.cur, result: d.result } }, '결과를 적었어요'); return detailSheet(S.cur); }
   if (d.tglink != null) { try { const r = await api('tgLink'); if (r.url) window.open(r.url, '_blank'); else if (!S.demo) return AppKit.toast('관리자가 봇을 아직 연결하지 않았어요'); S.tgWait = true; draw(); } catch (er) { AppKit.toast(errText(er)); } return; }
   if (d.tgcheck != null) { try { DB().tg = await api('tgCheck'); S.tgWait = !DB().tg.on; draw(); AppKit.toast(DB().tg.on ? '연결됐어요. 시험 보내기로 확인해 보세요' : '아직 연결되지 않았어요. 텔레그램에서 시작(Start)을 눌렀는지 확인해 주세요'); } catch (er) { AppKit.toast(errText(er)); } return; }
