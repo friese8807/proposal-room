@@ -109,6 +109,9 @@ button{touch-action:manipulation}
 .ak-sheet::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:200px;background:var(--solid)}
 .ak-grab{flex:none;padding:8px 0 12px;touch-action:none;cursor:grab}
 .ak-grab::before{content:"";display:block;width:40px;height:5px;border-radius:9px;margin:0 auto;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.ak-x{display:none;position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;place-items:center;border:0;border-radius:50%;
+  background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.ak-x:hover{background:color-mix(in srgb,var(--ink) 16%,transparent)}
 .ak-sheet .body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 @media (prefers-reduced-motion:reduce){
@@ -217,7 +220,8 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
     transform:translate(-50%,calc(-50% + 30px));opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
   .ak-sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
   .ak-sheet::after,.ak-sheet .ak-grab{display:none}
-  .ak-sheet .body{padding-top:22px}
+  .ak-sheet .body{padding-top:44px}
+  .ak-x{display:grid}
 }
 
 
@@ -536,7 +540,7 @@ mark.qhit{background:#ffd54a;color:#111;border-radius:3px;padding:0 2px;font-wei
   <button type="button" data-tab="pt"><svg viewBox="0 0 24 24"><path d="M3 4.5h18M4.5 4.5v10h15v-10M12 14.5v3.5M8.5 21l3.5-3 3.5 3"/></svg>발표</button>
 </nav>
 
-<div class="ak-sheet" id="sheet"><div class="ak-grab"></div><div class="body" id="sb"></div></div>
+<div class="ak-sheet" id="sheet"><div class="ak-grab"></div><button class="ak-x" type="button" aria-label="닫기" title="닫기 (Esc)">×</button><div class="body" id="sb"></div></div>
 <input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden><input type="file" id="sbfile" accept=".xlsx,.xls" hidden><input type="file" id="ptfile" accept="application/pdf,.pdf" hidden>
 
 <div id="gate"><div class="in" id="gin"></div></div>
@@ -724,6 +728,7 @@ const AppKit = (() => {
     const open = () => { el.style.transform = ''; el.classList.add('on'); scrim.classList.add('on'); };
     const close = () => { el.style.transform = ''; el.classList.remove('on'); scrim.classList.remove('on'); };
     scrim.addEventListener('click', close);
+    el.querySelector('.ak-x')?.addEventListener('click', close);
     const g = el.querySelector('.ak-grab');
     if (g) {
       let y0 = null, moved = 0, t0 = 0;
@@ -851,7 +856,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796575620';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796616116';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
