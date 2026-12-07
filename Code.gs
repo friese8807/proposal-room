@@ -92,6 +92,7 @@ function handle_(req) {
     if (a === 'tgTest') { const ok = tgSend_(me.id, '[제안실] 텔레그램 알림 연결 시험이에요. 이 메시지가 보이면 성공!'); return ok ? { ok: true, data: {} } : fail_('보내지 못했어요. 연결을 다시 해 주세요'); }
     if (a === 'tgOff') { const m = tgMap_(); delete m[me.id]; tgSave_(m); return { ok: true, data: tgState_(me) }; }
     if (a === 'rivals') return { ok: true, data: rivals_(req.pid) };
+    if (a === 'doneBids') return { ok: true, data: doneBids_() };
     if (a === 'notices') return { ok: true, data: notices_(req.q) };
     if (a === 'noticeDocs') return { ok: true, data: noticeDocs_(req.no) };
     if (a === 'ptUp') return withLock_(() => ptUp_(req, me));
@@ -366,6 +367,22 @@ function g2b_() {
   return JSON.parse(j);
 }
 const words_ = t => String(t || '').replace(/[()·,\[\]]/g, ' ').split(/\s+/).map(w => w.replace(/(의|을|를|에|과|와)$/, '')).filter(w => w.length >= 2 && !STOP_.test(w));
+/* 끝난 제안 카드용 개찰 결과: 제안의 공고번호로 개찰알림 전적을 찾아 1순위·투찰률·우리 순위만 돌려준다 */
+function doneBids_() {
+  let d; try { d = g2b_(); } catch (e) { return {}; }
+  if (!d || !d.bids) return {};
+  const ours = (d.settings && d.settings.ours || []).map(coN_).filter(Boolean), out = {};
+  const isUs = (n, cons) => { n = coN_(n); return ours.some(o => n.indexOf(o) >= 0) || (cons && n.indexOf(coN_(cons)) >= 0); };
+  rows_('제안').filter(p => +p.stage >= 5 && p.notice).forEach(p => {
+    const b = d.bids.filter(x => x.no === String(p.notice).trim()).sort((x, y) => String(y.dt).localeCompare(String(x.dt)))[0];
+    if (!b) return;
+    const bd = (b.b || []).map(x => ({ rank: +x[0] || 0, name: String(x[1]), rate: +x[2] || 0, st: String(x[4] || '') }));
+    const w = bd.filter(x => x.rank === 1)[0] || null, us = bd.filter(x => isUs(x.name, b.cons))[0] || null;
+    out[p.id] = { dt: String(b.dt).slice(0, 16), status: b.status || '', n: b.prtcpt || bd.length, winner: w ? w.name : '', rate: w ? w.rate : 0,
+      us: us ? { rank: us.rank, rate: us.rate, st: us.rank ? '' : us.st } : null };
+  });
+  return out;
+}
 function rivals_(pid) {
   const p = rows_('제안').find(r => r.id === pid);
   if (!p) return { list: [], top: [], note: '제안을 찾지 못했어요' };
