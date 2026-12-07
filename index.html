@@ -245,6 +245,9 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 .calg .lb b{font-weight:900;margin-right:1px;opacity:.8;font-size:7.5px;vertical-align:1px}
 @media (max-width:999px){.calbox{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0;padding:4px 1px}.calg .lb{font-size:9.5px;letter-spacing:-.06em}}.calg .lb.past{opacity:.5}
 .calrow{border-left:4px solid var(--pc-bar)}.calrow .pk{flex:none;font-size:12px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--pc-bg);color:var(--pc-ink)}
+.calg .lb[data-g],.calrow[data-g]{--pc-bg:color-mix(in srgb,var(--gc) 18%,var(--solid));--pc-ink:color-mix(in srgb,var(--gc) 65%,var(--ink));--pc-bar:var(--gc)}
+.calg .lb .gi{display:inline-block;font-style:normal;background:var(--gc);color:#fff;border-radius:3px;padding:0 2px;margin-right:2px;font-weight:900;font-size:.85em}
+.calrow .gtag{flex:none}
 .calg .more{font-size:10px;color:var(--muted)}
 .calrow{cursor:pointer}.gcalgo{text-decoration:none;margin:0 0 10px;min-height:42px;font-size:14px}a.gcal{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px;padding:5px 8px;white-space:nowrap}.kv a.gcal{padding:2px 6px;margin-left:4px;font-size:11px}.calrow.past{opacity:.55}.sub2.tod{color:var(--accent)}
 @media (min-width:1000px){.calg .c{min-height:64px}.calg.lab .c{min-height:104px}.calg .lb{font-size:11.5px;word-break:keep-all;letter-spacing:0}}
@@ -858,7 +861,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796621902';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796625513';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1146,13 +1149,11 @@ const shortName = n => String(n).replace(/^['`’]?\d{2,4}(~['`’]?\d{2,4})?(�
 /* 달력 칸용 더 짧은 이름: 흔한 말(유지관리·운영·시스템·구축 등)을 빼고 핵심 낱말만 */
 const CAL_STOP = /^(및|유지관리|운영|운영지원|위탁운영|운영관리|통합유지관리|구축|구축용역|고도화|기능개선|개선|정보시스템|시스템|관리시스템|통합|지원|수립|용역|사업|정비사업)$/;
 const calName = n => { const w = shortName(n).split(' ').filter(x => !CAL_STOP.test(x)); return (w.length ? w : shortName(n).split(' ')).join(' '); };
-/* 제안마다 색 하나: 제안 순서대로 색상환을 황금각(137.5°)씩 돌려 서로 잘 구분되게 */
-function pHue(id) { const L = (DB()?.proposals || []).map(p => p.id).sort(), i = Math.max(0, L.indexOf(id)); return Math.round((i * 137.508 + 200) % 360); }
 function calHead(m) {
   const [y, mo] = m.split('-').map(Number);
   return `<div class="calh"><button class="ak-icon-btn" type="button" data-calm="-1" aria-label="지난달">${IC.l}</button><b>${y}년 ${mo}월</b>
     <button class="ak-icon-btn" type="button" data-calm="1" aria-label="다음달">${IC.r}</button><button class="chip sm" type="button" data-calm="0">오늘</button></div>
-    <div class="calleg">제안마다 색이 하나예요. 이름 앞 글자: <b>공</b> 공고 · <b>제</b> 제출 · <b>발</b> 발표</div>
+    <div class="calleg">본부별 색이에요(해양·SD·DX·기타). 이름 앞 글자: <b>공</b> 공고 · <b>제</b> 제출 · <b>발</b> 발표</div>
     ${DB()?.cal?.url ? `<a class="btn ghost gcalgo" href="${esc(DB().cal.url)}" target="_blank" rel="noopener">구글 캘린더 '제안 일정'으로 이동</a>`
       : DB()?.cal?.err ? `<p class="note" style="margin-top:0">구글 캘린더 '제안 일정'은 ${DB().me?.role === 'admin' ? '<b>설정 → 서버 권한 허용</b>을 누르면' : '관리자가 서버 권한을 허용하면'} 만들어져요.</p>` : ''}`;
 }
@@ -1173,7 +1174,7 @@ const gcalA = (k, p, label) => { const v = k === 'post' ? p.posted : k === 'due'
   const u = gcalURL(k, p); return u ? `<a class="gcal" href="${esc(u)}" target="_blank" rel="noopener">${label || '캘린더에 추가'}</a>` : ''; };
 function calDayList(L, empty) {
   if (!L.length) return `<div class="ak-empty">${empty}</div>`;
-  return L.map(e => `<div class="lr calrow ${e.done ? 'past' : ''}" role="button" tabindex="0" data-open="${e.p.id}" style="--h:${pHue(e.p.id)}"><span class="pk">${EVK[e.k][0]}</span>
+  return L.map(e => `<div class="lr calrow ${e.done ? 'past' : ''}" role="button" tabindex="0" data-open="${e.p.id}" data-g="${grpC(e.p)}"><span class="gtag">${grpC(e.p)}</span><span class="pk">${EVK[e.k][0]}</span>
     <span class="n"><b>${brk(e.p.name)}</b><small>${esc(e.p.org)}${e.t ? ' · ' + e.t : ''} · ${md(e.d)} ${ddTxt(dday(e.d))}</small></span>${gcalA(e.k, e.p)}</div>`).join('');
 }
 function calGrid(m, ev) {
@@ -1184,7 +1185,7 @@ function calGrid(m, ev) {
   for (let d = 1; d <= days; d++) {
     const ds = m + '-' + String(d).padStart(2, '0'), L = ev.filter(e => e.d === ds), wd = (start + d - 1) % 7;
     h += `<button type="button" class="c ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''}" data-cald="${ds}"><span class="dn">${d}</span>` +
-      L.slice(0, 3).map(e => `<span class="lb ${e.done ? 'past' : ''}" style="--h:${pHue(e.p.id)}" title="${esc(EVK[e.k][0] + ' · ' + e.p.name)}"><b>${EVK[e.k][0][0]}</b>${esc(calName(e.p.name))}</span>`).join('') + (L.length > 3 ? `<span class="more">+${L.length - 3}</span>` : '') + '</button>';
+      L.slice(0, 3).map(e => `<span class="lb ${e.done ? 'past' : ''}" data-g="${grpC(e.p)}" title="${esc(EVK[e.k][0] + ' · ' + e.p.name)}"><i class="gi">${grpC(e.p) === '해양' ? '해' : grpC(e.p) === '기타' ? '기' : grpC(e.p)[0]}</i><b>${EVK[e.k][0][0]}</b>${esc(calName(e.p.name))}</span>`).join('') + (L.length > 3 ? `<span class="more">+${L.length - 3}</span>` : '') + '</button>';
   }
   return h + '</div>';
 }
