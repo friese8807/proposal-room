@@ -286,6 +286,8 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 
 /* ── 첫 화면 A: 카드 목록 ── */
 .pc{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;cursor:pointer}
+.pc[data-g]{border-left:6px solid var(--gc)}
+.gtag{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;color:#fff;background:var(--gc)}
 .pc .tags{display:flex;gap:6px;align-items:center;margin-bottom:7px}
 .pc .tags .r{margin-left:auto}
 .pc h3{margin:0;font-size:16px;line-height:1.35;color:var(--title);word-break:keep-all;overflow-wrap:break-word}
@@ -856,7 +858,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796616983';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796618395';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1227,8 +1229,8 @@ function doneHTML(L) {
 function homeA(list) {
   return `<div class="sec"><i></i>진행 중인 제안 <small>${sortP(list).length}건</small>${srtBar()}</div><div class="pcs">` + sortP(list).map(p => {
     const s = stats(p), d = focusDay(p);
-    return `<button class="pc" type="button" data-open="${p.id}">
-      <div class="tags"><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
+    return `<button class="pc" type="button" data-open="${p.id}" data-g="${grpC(p)}">
+      <div class="tags"><span class="gtag">${grpC(p)}</span><span class="tag ${STAGE_T[p.stage]}">${STAGES[p.stage]}</span>${s.late ? `<span class="tag t-stop">늦은 항목 ${s.late}</span>` : ''}
         <span class="r tag dd ${d <= 3 ? 't-stop' : ''}">${focusLbl(p)} ${ddTxt(d)}</span></div>
       <h3>${brk(p.name)}</h3><div class="org">${esc([p.org, p.pmName && 'PM ' + p.pmName, p.sales && '영업 ' + p.sales].filter(Boolean).join(' · '))}</div>
       <div class="grid3"><div><small>예산</small><b>${eok(p.budget)}</b></div><div><small>제출 마감</small><b>${md(p.due)} ${hm(p.due)}</b></div><div><small>발표</small><b>${md(p.pt)}</b></div></div>
