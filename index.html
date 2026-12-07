@@ -858,7 +858,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796619800';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796621902';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -874,6 +874,14 @@ const S = {
   ptSeg: LS.get('ptSeg', 'qa'), qi: 0, order: null, reveal: false, onlyNew: false,
 };
 S.demo = !S.srv || location.hash === '#demo';
+/* 올포오션 공고 상세의 '제안실' 버튼 → #new=공고번호 로 열린다. 불러오기가 끝나면 그 공고로 새 제안 화면을 연다 */
+(() => { const m = location.hash.match(/^#new=([A-Za-z0-9-]{6,30})$/); if (m) { S.newNo = m[1]; history.replaceState(null, '', location.pathname + location.search); } })();
+async function openNewFor(no) {
+  const have = (DB()?.proposals || []).find(p => String(p.notice || '').split('-')[0] === no.split('-')[0]);
+  if (have) { S.cur = have.id; LS.set('cur', have.id); tabs.redraw(); return AppKit.toast('이미 제안실에 있는 공고예요: ' + have.name); }
+  await newProposal(); await noticeFetch(no); const b = $('#nbody'); if (b) b.innerHTML = noticeBody();
+  AppKit.toast('올포오션에서 넘어온 공고예요. 골라서 만들어 주세요');
+}
 
 /* ── 글·날짜 도우미 ── */
 const STAGES = ['공고 검토', '참여 결정', '작성', '제출', '발표', '결과'];
@@ -1087,6 +1095,7 @@ async function refresh() {
     const d = await AppKit.spin('#refresh', api('load'));
     if (!seq.is(mine)) return;
     S.lastOk = new Date();
+    if (S.newNo) { const no = S.newNo; S.newNo = ''; S.db = d; setTimeout(() => openNewFor(no).catch(e => AppKit.toast(errText(e))), 50); }
     $('#dot').className = 'ak-dot live'; $('#st').textContent = S.demo ? '예시 자료' : AppKit.hhmm(S.lastOk) + ' 갱신';
     const sig = JSON.stringify(d); if (sig === S.sig) return; S.sig = sig;
     S.db = d; if (!S.demo) LS.set('db', d);
@@ -2191,7 +2200,7 @@ function demoNotices(q) {
   const pre = [{ pre: true, no: 'R26BD0000201', name: '2027년 해양조사 자료 통합 플랫폼 구축', org: '조달청', demand: '국립해양조사원', price: 1650000000, postDt: addD(T, -6) + ' 09:00', closeDt: addD(T, -1) + ' 18:00', bidNos: 'R26BK0000101' },
     { pre: true, no: 'R26BD0000202', name: '해양 관측자료 품질관리 시스템 고도화', org: '조달청', demand: '국립해양조사원', price: 720000000, postDt: addD(T, -2) + ' 10:00', closeDt: addD(T, 3) + ' 18:00', bidNos: '' }];
   return { watch: mark(watch), found: t ? mark(pool.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase()))) : null,
-    pre: (t ? pre.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t)) : pre).filter(n => n.closeDt.slice(0, 10) >= T), note: '', src: 'ocean', at: T + ' 09:00' };
+    pre: (t ? pre.filter(n => n.name.replace(/\s/g, '').includes(t) || n.demand.includes(t) || n.no.includes(t.toUpperCase())) : pre).filter(n => n.closeDt.slice(0, 10) >= T), note: '', src: 'ocean', at: T + ' 09:00' };
 }
 async function noticeFetch(q) {
   S.nbusy = true; S.nq = q || ''; S.norg = '';
