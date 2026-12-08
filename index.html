@@ -394,6 +394,21 @@ blockquote.rq0{margin:0 0 8px;padding:9px 12px;border-left:3px solid var(--p-vio
 
 /* ── 발표 ── */
 .seg.s3{grid-template-columns:repeat(3,1fr)}.seg button small{font-size:11px;color:var(--muted);margin-left:2px}
+.tv-week{background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:12px 10px 9px;margin:0 0 12px}
+.tv-wk{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.tv-wk>div{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:9px;padding:3px 0;min-width:0}
+.tv-wk>div.sat{background:color-mix(in srgb,#3a78c8 12%,var(--solid))}.tv-wk>div.sat b,.tv-wk>div.sat small{color:#2f6cb8}
+.tv-wk>div.sun{background:color-mix(in srgb,#e04848 12%,var(--solid))}.tv-wk>div.sun b,.tv-wk>div.sun small{color:#c83a3a}
+@media (prefers-color-scheme:dark){.tv-wk>div.sat b,.tv-wk>div.sat small{color:#7fb0ee}.tv-wk>div.sun b,.tv-wk>div.sun small{color:#f08a8a}}
+.tv-wk>div.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.tv-wk em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);height:13px}
+.tv-col{position:relative;width:62%;height:46px;display:block}
+.tv-col i{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.tv-col i.j{background:var(--accent)}
+.tv-wk b{font-size:12px;font-variant-numeric:tabular-nums}.tv-wk small{font-size:9.5px;color:var(--muted)}
+.tv-lg{display:flex;justify-content:center;gap:14px;font-size:11.5px;color:var(--muted);margin-top:7px}
+.tv-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.tv-lg i.j{background:var(--accent)}
 .pc .when{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.dg3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;margin-top:10px}.dg3>div{background:var(--soft);border-radius:11px;padding:8px 10px;min-width:0}.dg3 small{display:block;font-size:11.5px;color:var(--muted)}.dg3 b{display:block;font-size:15px;word-break:keep-all;overflow-wrap:anywhere}.dg3 .us{background:color-mix(in srgb,#F5C84B 28%,var(--solid))}.dg3 .us small{color:color-mix(in srgb,#A07400 80%,var(--ink))}.dg3 .us.won{background:color-mix(in srgb,var(--p-go-ink) 16%,var(--solid))}.dsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.dsum>div{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dsum small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.dsum b{font-size:19px}.dsum b.g{color:var(--p-go-ink)}.dsum b.r{color:var(--p-stop-ink)}.dsum em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 .tgb{padding:12px 14px}
 .tgf{display:flex;gap:8px;flex-wrap:wrap}.tgk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tgk .i{font-size:20px}.tgk span:nth-child(2){flex:1;min-width:0}.tgk b{display:block;font-size:14px}.tgk small{color:var(--muted);font-size:12px}.tgb .tgf{margin-top:10px}
@@ -861,7 +876,7 @@ const AppKit = (() => {
 })();
 </script>
 <script>
-const BUILD = '1796625513';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
+const BUILD = '1796712560';            // version.txt 와 같은 숫자 — bump_version.py 가 함께 바꾼다
 AppKit.fixViewport({ gap: false });   // 높이 보정은 끈 채로 시작(탭바가 아래로 잘리던 문제). 휴대폰에서 아래 띠가 보일 때만 켠다
 AppKit.autoUpdate(BUILD);
 AppKit.showErrors(BUILD);
@@ -1214,10 +1229,22 @@ function homeHTML() {
   if (hv === 'cal') return seg + calHTML();
   if (hv === 'done') return seg + calGrpBar(done0) + doneHTML(done0.filter(p => calGOn().includes(grpC(p))));
   const on = calGOn(), list = list0.filter(p => on.includes(grpC(p))), done = done0.filter(p => on.includes(grpC(p)));
-  let h = seg + calGrpBar() + homeA(list);
+  let h = seg + calGrpBar() + weekStrip(list0) + homeA(list);
   if (!sortP(list).length) h += list0.length ? '<div class="ak-empty">고른 그룹·기관에 진행 중인 제안이 없어요.<br>위 체크박스나 기관을 바꿔 보세요.</div>' : '<div class="ak-empty">진행 중인 제안이 없어요.<br>아래에서 새 제안을 만들어 보세요.</div>';
   h += `<button class="add" type="button" data-newp>＋ 새 제안 만들기</button>`;
   return h;
+}
+/* 2주 마감 막대(올포오션 오늘 화면과 같은 모양): 날마다 마감 공고 수, 진행 중 제안(참여하기로 한 공고)은 진하게 */
+function weekStrip(mine) {
+  if (!S.nres && !S.nbusy) noticeFetch('').then(() => { if (tabs.current === 'home') draw(); });
+  const t = kToday(), days = Array.from({ length: 14 }, (_, i) => addD(t, i)), d10 = x => String(x || '').slice(0, 10);
+  const nos = new Set(mine.map(p => p.notice).filter(Boolean));
+  const ext = (S.nres?.watch || []).filter(n => !nos.has(n.no));   // 제안으로 만든 공고는 한 번만 센다
+  const by = d => [ext.filter(n => d10(n.closeDt) === d).length, mine.filter(p => d10(p.due) === d).length];
+  const mx = Math.max(1, ...days.map(d => by(d)[0] + by(d)[1]));
+  return `<div class="tv-week"><div class="tv-wk">${days.map(d => { const [a, j] = by(d), n = a + j, x = new Date(d + 'T00:00:00Z'), w = x.getUTCDay();
+      return `<div class="${d === t ? 'now' : ''} ${w === 6 ? 'sat' : w === 0 ? 'sun' : ''}"><em>${n || ''}</em><span class="tv-col">${n ? `<i style="height:${Math.round(n / mx * 100)}%"></i>${j ? `<i class="j" style="height:${Math.round(j / mx * 100)}%"></i>` : ''}` : ''}</span><b>${x.getUTCDate()}</b><small>${'일월화수목금토'[w]}</small></div>`; }).join('')}</div>
+    <div class="tv-lg"><span><i></i>마감 공고</span><span><i class="j"></i>참여하기로 한 공고</span></div></div>`;
 }
 /* 끝난 제안: 결과 4가지(수주·실주·유찰·결과 대기)로 나눠 본다. 최근 제출 순 */
 const RC = [['수주', 't-go'], ['실주', 't-stop'], ['유찰', 't-warn'], ['결과 대기', '']];
